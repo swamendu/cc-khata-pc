@@ -33,8 +33,9 @@ object Repo {
 
     fun totals(db: Db, fromMs: Long, toMs: Long): Totals {
         val rows = db.query(
-            """SELECT COUNT(*) AS n, IFNULL(SUM(total),0) AS s, IFNULL(SUM(cogs),0) AS c,
-                      SUM(CASE WHEN IFNULL(cogs,0) <= 0.004 THEN 1 ELSE 0 END) AS nc
+            // the columns hold PAISE; dividing here is what stops the dashboard reading 100x
+            """SELECT COUNT(*) AS n, IFNULL(SUM(total),0)/100.0 AS s, IFNULL(SUM(cogs),0)/100.0 AS c,
+                      SUM(CASE WHEN IFNULL(cogs,0) <= 400 THEN 1 ELSE 0 END) AS nc
                FROM bills WHERE ms >= ? AND ms < ? AND IFNULL(quote,0)=0 AND IFNULL(cancelled,0)=0""",
             fromMs, toMs
         )
