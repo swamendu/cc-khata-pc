@@ -56,6 +56,38 @@ jobs:
           Get-ChildItem out
           Write-Output "stage=$stage" >> $env:GITHUB_OUTPUT
 
+      - name: build a runnable app image
+        run: gradle :app:createDistributable --no-daemon --console=plain
+
+      - name: run the packaged app on real Windows
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem app\build\compose\binaries\main\app -Recurse -Filter "cc-khata.exe" |
+            Select-Object -First 1
+          if (-not $exe) { throw "no app image was produced" }
+          Write-Host "running $($exe.FullName) --selftest"
+          & $exe.FullName --selftest
+          if ($LASTEXITCODE -ne 0) { throw "self test failed with exit code $LASTEXITCODE" }
+
+      - name: install the MSI silently and run the installed app
+        shell: pwsh
+        run: |
+          $msi = Get-ChildItem out\*.msi | Select-Object -First 1
+          Write-Host "installing $($msi.Name)"
+          $p = Start-Process msiexec -ArgumentList "/i `"$($msi.FullName)`" /qn /norestart" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "msiexec failed with $($p.ExitCode)" }
+          $installed = Get-ChildItem "$env:LOCALAPPDATA\cc-khata" -Recurse -Filter "cc-khata.exe" -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          if (-not $installed) {
+            $installed = Get-ChildItem "C:\Program Files\cc-khata" -Recurse -Filter "cc-khata.exe" -ErrorAction SilentlyContinue |
+              Select-Object -First 1
+          }
+          if (-not $installed) { throw "the MSI did not install cc-khata.exe" }
+          Write-Host "installed at $($installed.FullName)"
+          & $installed.FullName --version
+          & $installed.FullName --selftest
+          if ($LASTEXITCODE -ne 0) { throw "the installed app failed its self test" }
+
       - name: sign the installers (only when a certificate is configured)
         if: env.HAS_CERT == 'true'
         shell: pwsh
