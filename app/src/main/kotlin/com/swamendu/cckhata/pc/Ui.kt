@@ -57,7 +57,7 @@ private val Bad = Color(0xFFC62828)
 private val Blue = Color(0xFF1565C0)
 
 enum class Screen(val label: String) {
-    Bill("New bill"), Dashboard("Dashboard"), Bills("Bills"), Margin("Margin"),
+    Bill("New bill"), Dashboard("Dashboard"), Bills("Bills"), Report("Sales report"), Margin("Margin"),
     Gst("GSTR-1"), Stock("Stock"), Serial("Serial lookup"), Grn("Receive"),
     Purchases("Purchases"), Master("Catalogue"),
     Schemes("Schemes"), PriceList("Price list"), Finance("Finance"), TradeIn("Trade-in"),
