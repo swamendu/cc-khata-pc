@@ -54,7 +54,8 @@ private val Blue = Color(0xFF1565C0)
 
 enum class Screen(val label: String) {
     Bill("New bill"), Dashboard("Dashboard"), Bills("Bills"), Margin("Margin"),
-    Gst("GSTR-1"), Stock("Stock"), Grn("Receive"), Schemes("Schemes"), Customers("Customers"), Backup("Backup"),
+    Gst("GSTR-1"), Stock("Stock"), Grn("Receive"), Schemes("Schemes"), TradeIn("Trade-in"),
+    Audit("Audit"), Customers("Customers"), Backup("Backup"),
     Settings("Printer"), About("About")
 }
 
@@ -87,6 +88,8 @@ fun App(db: Db, dbPath: String) {
                     Screen.Stock -> StockScreen(db, reload) { reload++ }
                     Screen.Grn -> GrnScreen(db, reload) { reload++ }
                     Screen.Schemes -> SchemesScreen(db, reload) { reload++ }
+                    Screen.TradeIn -> TradeInScreen(db, reload) { reload++ }
+                    Screen.Audit -> AuditScreen(db, reload) { reload++ }
                     Screen.Backup -> BackupScreen(db)
                     Screen.Settings -> SettingsScreen(db)
                     Screen.About -> About(dbPath)
@@ -839,6 +842,154 @@ private fun SchemesScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                         Text(com.swamendu.cckhata.domain.Paise(c.amountPaise).format(), fontSize = 12.sp,
                             color = ShopGreen, modifier = Modifier.width(120.dp))
                         Text(c.status, fontSize = 12.sp, color = Muted, modifier = Modifier.width(90.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TradeInScreen(db: Db, reload: Int, onChanged: () -> Unit) {
+    val branch = remember { db.query("SELECT code FROM branches ORDER BY code").firstOrNull()?.get("code") as? String ?: "S01" }
+    var model by remember { mutableStateOf("") }
+    var imei by remember { mutableStateOf("") }
+    var buyback by remember { mutableStateOf("") }
+    var condition by remember { mutableStateOf("Used") }
+    var seller by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(true) }
+    val rows = remember(reload) { com.swamendu.cckhata.data.TradeIn.list(db) }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
+        Heading("Trade-in", "A phone taken from a customer enters stock as second-hand, taxed on the margin")
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(model, { model = it }, label = { Text("Model") }, singleLine = true, modifier = Modifier.weight(1.4f))
+                    OutlinedTextField(imei, { imei = it }, label = { Text("IMEI") }, singleLine = true, modifier = Modifier.weight(1.4f))
+                    OutlinedTextField(buyback, { buyback = it }, label = { Text("Buyback") }, singleLine = true, modifier = Modifier.width(120.dp))
+                    OutlinedTextField(condition, { condition = it }, label = { Text("Condition") }, singleLine = true, modifier = Modifier.width(120.dp))
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(seller, { seller = it }, label = { Text("Seller name") }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(phone, { phone = it }, label = { Text("Seller phone") }, singleLine = true, modifier = Modifier.weight(1f))
+                    Button(onClick = {
+                        try {
+                            com.swamendu.cckhata.data.TradeIn.record(db, model, imei,
+                                buyback.toDoubleOrNull() ?: 0.0, condition, seller, phone, branch)
+                            ok = true; msg = "Taken in: " + model
+                            model = ""; imei = ""; buyback = ""; seller = ""; phone = ""
+                            onChanged()
+                        } catch (e: Exception) {
+                            ok = false; msg = "Could not record: " + (e.message ?: e.toString())
+                        }
+                    }) { Text("Take in") }
+                }
+                if (msg.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(10.dp)) {
+                if (rows.isEmpty()) Text("No trade-ins yet", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                rows.forEach { t ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
+                        Text(t.model, fontSize = 12.sp, modifier = Modifier.weight(1.4f))
+                        Text(t.imei, fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1.6f))
+                        Text(com.swamendu.cckhata.domain.Paise(t.buybackPaise).format(), fontSize = 12.sp, modifier = Modifier.width(110.dp))
+                        Text(t.condition, fontSize = 12.sp, color = Muted, modifier = Modifier.width(90.dp))
+                        Text(t.sellerName, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AuditScreen(db: Db, reload: Int, onChanged: () -> Unit) {
+    val branch = remember { db.query("SELECT code FROM branches ORDER BY code").firstOrNull()?.get("code") as? String ?: "S01" }
+    var auditId by remember { mutableStateOf(0L) }
+    var countedBy by remember { mutableStateOf("") }
+    var model by remember { mutableStateOf("") }
+    var counted by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf("") }
+    val audits = remember(reload) { com.swamendu.cckhata.data.Audit.list(db) }
+    val lines = remember(reload, auditId) {
+        if (auditId > 0) com.swamendu.cckhata.data.Audit.lines(db, auditId) else emptyList()
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
+        Heading("Stock audit", "Count the shelf. The variance is recorded, never quietly adjusted.")
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(countedBy, { countedBy = it }, label = { Text("Counted by") }, singleLine = true, modifier = Modifier.weight(1f))
+                    Button(onClick = {
+                        try {
+                            auditId = com.swamendu.cckhata.data.Audit.start(db, branch, countedBy)
+                            msg = "Audit started"; onChanged()
+                        } catch (e: Exception) { msg = "Could not start: " + (e.message ?: e.toString()) }
+                    }) { Text("Start audit") }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(model, { model = it }, label = { Text("Model") }, singleLine = true, modifier = Modifier.weight(1.6f))
+                    OutlinedTextField(counted, { counted = it }, label = { Text("Counted") }, singleLine = true, modifier = Modifier.width(120.dp))
+                    Button(onClick = {
+                        try {
+                            require(auditId > 0) { "start an audit first" }
+                            com.swamendu.cckhata.data.Audit.addLine(db, auditId, model,
+                                counted.toDoubleOrNull() ?: 0.0, branch)
+                            msg = "Counted " + model
+                            model = ""; counted = ""
+                            onChanged()
+                        } catch (e: Exception) { msg = "Could not add: " + (e.message ?: e.toString()) }
+                    }) { Text("Add count") }
+                }
+                if (msg.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(msg, fontSize = 11.sp, color = Muted)
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(10.dp)) {
+                if (lines.isEmpty()) Text("No counts yet for this audit", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                lines.forEach { l ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
+                        Text(l.model, fontSize = 12.sp, modifier = Modifier.weight(2f))
+                        Text("book " + l.bookQty.toInt(), fontSize = 12.sp, color = Muted, modifier = Modifier.width(100.dp))
+                        Text("counted " + l.countedQty.toInt(), fontSize = 12.sp, modifier = Modifier.width(120.dp))
+                        Text(if (l.variance == 0.0) "ok" else "variance " + l.variance.toInt(),
+                            fontSize = 12.sp, color = if (l.variance == 0.0) ShopGreen else Bad,
+                            modifier = Modifier.width(130.dp))
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Text("Past audits", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Spacer(Modifier.height(6.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(10.dp)) {
+                if (audits.isEmpty()) Text("None yet", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                audits.forEach { a ->
+                    Row(Modifier.fillMaxWidth().clickable { auditId = a.id; onChanged() }
+                        .padding(horizontal = 6.dp, vertical = 6.dp)) {
+                        Text("#" + a.id, fontSize = 12.sp, modifier = Modifier.width(60.dp))
+                        Text(a.date, fontSize = 12.sp, color = Muted, modifier = Modifier.width(110.dp))
+                        Text(a.countedBy, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        Text(a.note, fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1f))
                     }
                 }
             }

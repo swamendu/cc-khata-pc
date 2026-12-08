@@ -48,6 +48,16 @@ object Schema {
            taxable INTEGER DEFAULT 0, gst INTEGER DEFAULT 0, total INTEGER DEFAULT 0,
            creditDays INTEGER DEFAULT 0, status TEXT DEFAULT 'OPEN', branch TEXT DEFAULT '',
            createdAt TEXT DEFAULT '')""",
+        """CREATE TABLE IF NOT EXISTS trade_ins(id INTEGER PRIMARY KEY AUTOINCREMENT, imei TEXT,
+           model TEXT, buyback INTEGER DEFAULT 0, sellerName TEXT DEFAULT '', sellerPhone TEXT DEFAULT '',
+           condition TEXT DEFAULT '', declaration TEXT DEFAULT '', ms INTEGER DEFAULT 0,
+           resaleMs INTEGER DEFAULT 0, resalePrice INTEGER DEFAULT 0, vendorId INTEGER DEFAULT 0,
+           vendorRate INTEGER DEFAULT 0, note TEXT DEFAULT '', branch TEXT DEFAULT '')""",
+        """CREATE TABLE IF NOT EXISTS audits(id INTEGER PRIMARY KEY AUTOINCREMENT, ms INTEGER, date TEXT,
+           branch TEXT, countedBy TEXT, note TEXT DEFAULT '', bookUnits REAL DEFAULT 0,
+           countedUnits REAL DEFAULT 0, varianceUnits REAL DEFAULT 0)""",
+        """CREATE TABLE IF NOT EXISTS audit_lines(id INTEGER PRIMARY KEY AUTOINCREMENT, auditId INTEGER,
+           model TEXT, bookQty REAL DEFAULT 0, countedQty REAL DEFAULT 0, cost INTEGER DEFAULT 0)""",
         """CREATE TABLE IF NOT EXISTS scheme_slabs(id INTEGER PRIMARY KEY AUTOINCREMENT, schemeId INTEGER,
            fromQty REAL DEFAULT 0, toQty REAL DEFAULT 0, perUnit INTEGER DEFAULT 0)""",
         """CREATE TABLE IF NOT EXISTS scheme_models(id INTEGER PRIMARY KEY AUTOINCREMENT, schemeId INTEGER,
@@ -76,7 +86,8 @@ object Schema {
     private val ADDED_COLUMNS = listOf(
         "ALTER TABLE units ADD COLUMN mrp INTEGER DEFAULT 0",
         "ALTER TABLE units ADD COLUMN branch TEXT DEFAULT ''",
-        "ALTER TABLE bills ADD COLUMN gstin TEXT DEFAULT ''"
+        "ALTER TABLE bills ADD COLUMN gstin TEXT DEFAULT ''",
+        "ALTER TABLE units ADD COLUMN cls TEXT DEFAULT ''"
     )
 
     /**
@@ -95,7 +106,9 @@ object Schema {
         "units" to listOf("cost", "mrp"),
         "grn" to listOf("total", "taxable", "gst", "paperTotal"),
         "grn_lines" to listOf("price", "taxable"),
-        "scheme_slabs" to listOf("perUnit")
+        "scheme_slabs" to listOf("perUnit"),
+        "trade_ins" to listOf("buyback", "resalePrice", "vendorRate"),
+        "audit_lines" to listOf("cost")
     )
 
     fun migrateToPaise(db: Db) {
