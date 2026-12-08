@@ -68,10 +68,11 @@ object Purchase {
         return db.tx {
             val id = db.update(
                 """INSERT INTO grn(no, distributor, brand, date, docType, paperTotal, taxable, gst, total,
-                   creditDays, status, branch, createdAt)
-                   VALUES(?,?,?,?,'INVOICE',?,?,0,?,?,'OPEN',?,?)""",
+                   creditDays, status, branch, createdAt, createdMs)
+                   VALUES(?,?,?,?,'INVOICE',?,?,0,?,?,'OPEN',?,?,?)""",
                 draft.invoiceNo.trim(), draft.distributor.trim(), draft.brand, draft.date,
-                totalPaise, totalPaise, totalPaise, draft.creditDays, draft.branch, Billing.today()
+                totalPaise, totalPaise, totalPaise, draft.creditDays, draft.branch, Billing.today(),
+                System.currentTimeMillis()
             )
             val grnId = (db.query("SELECT last_insert_rowid() AS id").firstOrNull()?.get("id") as? Number)?.toLong() ?: 0L
 

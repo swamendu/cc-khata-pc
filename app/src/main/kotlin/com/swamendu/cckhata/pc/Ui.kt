@@ -58,8 +58,8 @@ private val Blue = Color(0xFF1565C0)
 
 enum class Screen(val label: String) {
     Bill("New bill"), Dashboard("Dashboard"), Bills("Bills"), Margin("Margin"),
-    Gst("GSTR-1"), Stock("Stock"), Grn("Receive"), Schemes("Schemes"), PriceList("Price list"),
-    TradeIn("Trade-in"),
+    Gst("GSTR-1"), Stock("Stock"), Grn("Receive"), Purchases("Purchases"),
+    Schemes("Schemes"), PriceList("Price list"), TradeIn("Trade-in"),
     Audit("Audit"), Customers("Customers"), Backup("Backup"),
     Server("Hub"), Users("People"), Settings("Printer"), About("About")
 }
@@ -92,6 +92,7 @@ fun App(db: Db, dbPath: String, user: UserRow, onLogout: () -> Unit, initialScre
                     Screen.Customers -> CustomersScreen(db, reload)
                     Screen.Stock -> StockScreen(db, reload) { reload++ }
                     Screen.Grn -> GrnScreen(db, reload) { reload++ }
+                    Screen.Purchases -> PurchasesScreen(db, reload) { reload++ }
                     Screen.Schemes -> SchemesScreen(db, reload) { reload++ }
                     Screen.PriceList -> PriceListScreen(db, reload) { reload++ }
                     Screen.TradeIn -> TradeInScreen(db, reload) { reload++ }
@@ -1434,6 +1435,131 @@ private fun PriceListScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                         Text(com.swamendu.cckhata.domain.Paise(r.cashPaise).format(), fontSize = 12.sp, modifier = Modifier.width(100.dp))
                         Text(com.swamendu.cckhata.domain.Paise(r.cardPaise).format(), fontSize = 12.sp, modifier = Modifier.width(100.dp))
                         Text(com.swamendu.cckhata.domain.Paise(r.financePaise).format(), fontSize = 12.sp, modifier = Modifier.width(100.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PurchasesScreen(db: Db, reload: Int, onChanged: () -> Unit) {
+    val owed = remember(reload) { com.swamendu.cckhata.data.Payables.outstanding(db) }
+    val register = remember(reload) { com.swamendu.cckhata.data.Payables.register(db) }
+    val payments = remember(reload) { com.swamendu.cckhata.data.Payables.payments(db) }
+    var distributor by remember { mutableStateOf("") }
+    var amount by remember { mutableStateOf("") }
+    var mode by remember { mutableStateOf("NEFT") }
+    var ref by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(true) }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
+        Heading("Purchases", "What was received, and what is still owed to each distributor")
+        Spacer(Modifier.height(12.dp))
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("Owed to distributors", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
+                    Text("Distributor", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(2f))
+                    Text("Received", fontSize = 10.sp, color = Muted, modifier = Modifier.width(120.dp))
+                    Text("Paid", fontSize = 10.sp, color = Muted, modifier = Modifier.width(120.dp))
+                    Text("Balance", fontSize = 10.sp, color = Muted, modifier = Modifier.width(130.dp))
+                    Text("Age", fontSize = 10.sp, color = Muted, modifier = Modifier.width(90.dp))
+                }
+                if (owed.isEmpty()) {
+                    Text("Nothing received yet. Receive a distributor invoice first.",
+                        fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                }
+                owed.forEach { d ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
+                        Text(d.distributor, fontSize = 12.sp, modifier = Modifier.weight(2f))
+                        Text(com.swamendu.cckhata.domain.Paise(d.billedPaise).format(), fontSize = 12.sp, modifier = Modifier.width(120.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(d.paidPaise).format(), fontSize = 12.sp, modifier = Modifier.width(120.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(d.balancePaise).format(), fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (d.balancePaise > 0) Warn else ShopGreen,
+                            modifier = Modifier.width(130.dp))
+                        Text(d.bucket, fontSize = 12.sp, color = Muted, modifier = Modifier.width(90.dp))
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("Record a payment", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(distributor, { distributor = it }, label = { Text("Distributor") },
+                        singleLine = true, modifier = Modifier.weight(1.6f))
+                    OutlinedTextField(amount, { amount = it }, label = { Text("Amount") },
+                        singleLine = true, modifier = Modifier.width(140.dp))
+                    OutlinedTextField(mode, { mode = it }, label = { Text("Mode") },
+                        singleLine = true, modifier = Modifier.width(120.dp))
+                    OutlinedTextField(ref, { ref = it }, label = { Text("UTR / ref") },
+                        singleLine = true, modifier = Modifier.weight(1f))
+                    Button(onClick = {
+                        try {
+                            com.swamendu.cckhata.data.Payables.recordPayment(db, distributor,
+                                amount.toDoubleOrNull() ?: 0.0, mode, ref)
+                            ok = true; msg = "Paid " + amount + " to " + distributor
+                            amount = ""; ref = ""
+                            onChanged()
+                        } catch (e: Exception) {
+                            ok = false; msg = "Could not record: " + (e.message ?: e.toString())
+                        }
+                    }) { Text("Record") }
+                }
+                if (msg.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(10.dp)) {
+                Text("Purchase register", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
+                    Text("Invoice", fontSize = 10.sp, color = Muted, modifier = Modifier.width(160.dp))
+                    Text("Distributor", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(2f))
+                    Text("Date", fontSize = 10.sp, color = Muted, modifier = Modifier.width(110.dp))
+                    Text("Total", fontSize = 10.sp, color = Muted, modifier = Modifier.width(130.dp))
+                }
+                if (register.isEmpty()) {
+                    Text("No receipts yet", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                }
+                register.forEach { g ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
+                        Text(g.no, fontSize = 12.sp, modifier = Modifier.width(160.dp))
+                        Text(g.distributor, fontSize = 12.sp, modifier = Modifier.weight(2f))
+                        Text(g.date, fontSize = 12.sp, color = Muted, modifier = Modifier.width(110.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(g.totalPaise).format(), fontSize = 12.sp, modifier = Modifier.width(130.dp))
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(10.dp)) {
+                Text("Payments made", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                if (payments.isEmpty()) {
+                    Text("None yet", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                }
+                payments.forEach { p ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
+                        Text(p.distributor, fontSize = 12.sp, modifier = Modifier.weight(2f))
+                        Text(p.mode, fontSize = 12.sp, color = Muted, modifier = Modifier.width(90.dp))
+                        Text(p.ref, fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1f))
+                        Text(com.swamendu.cckhata.domain.Paise(p.amountPaise).format(), fontSize = 12.sp, modifier = Modifier.width(130.dp))
                     }
                 }
             }

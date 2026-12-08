@@ -48,7 +48,7 @@ object Schema {
            brand TEXT DEFAULT '', date TEXT, docType TEXT DEFAULT 'INVOICE', paperTotal INTEGER DEFAULT 0,
            taxable INTEGER DEFAULT 0, gst INTEGER DEFAULT 0, total INTEGER DEFAULT 0,
            creditDays INTEGER DEFAULT 0, status TEXT DEFAULT 'OPEN', branch TEXT DEFAULT '',
-           createdAt TEXT DEFAULT '')""",
+           createdAt TEXT DEFAULT '', createdMs INTEGER DEFAULT 0)""",
         """CREATE TABLE IF NOT EXISTS devices(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT,
            tokenHash TEXT UNIQUE, pairedMs INTEGER DEFAULT 0, lastSeenMs INTEGER DEFAULT 0,
            revoked INTEGER DEFAULT 0)""",
@@ -80,6 +80,10 @@ object Schema {
            identType TEXT DEFAULT 'SERIAL', modelId INTEGER DEFAULT 0, modelCode TEXT DEFAULT '',
            dp INTEGER DEFAULT 0, mop INTEGER DEFAULT 0, cashPrice INTEGER DEFAULT 0,
            cardPrice INTEGER DEFAULT 0, financePrice INTEGER DEFAULT 0)""",
+        """CREATE TABLE IF NOT EXISTS grn_payments(id INTEGER PRIMARY KEY AUTOINCREMENT, grnId INTEGER DEFAULT 0,
+           distributor TEXT DEFAULT '', ms INTEGER DEFAULT 0, amount INTEGER DEFAULT 0,
+           mode TEXT DEFAULT 'NEFT', ref TEXT DEFAULT '', note TEXT DEFAULT '',
+           kind TEXT DEFAULT 'CHALLAN')""",
         """CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT)""",
         "CREATE INDEX IF NOT EXISTS idx_bills_ms ON bills(ms)",
         "CREATE INDEX IF NOT EXISTS idx_bills_inv ON bills(inv)",
@@ -103,7 +107,8 @@ object Schema {
         "ALTER TABLE bills ADD COLUMN baddr1 TEXT DEFAULT ''",
         "ALTER TABLE bills ADD COLUMN baddr2 TEXT DEFAULT ''",
         "ALTER TABLE bills ADD COLUMN blmk TEXT DEFAULT ''",
-        "ALTER TABLE bills ADD COLUMN bpin TEXT DEFAULT ''"
+        "ALTER TABLE bills ADD COLUMN bpin TEXT DEFAULT ''",
+        "ALTER TABLE grn ADD COLUMN createdMs INTEGER DEFAULT 0"
     )
 
     /**
@@ -124,6 +129,7 @@ object Schema {
         "grn_lines" to listOf("price", "taxable"),
         "scheme_slabs" to listOf("perUnit"),
         "skus" to listOf("mrp", "dp", "mop", "cashPrice", "cardPrice", "financePrice"),
+        "grn_payments" to listOf("amount"),
         "trade_ins" to listOf("buyback", "resalePrice", "vendorRate"),
         "audit_lines" to listOf("cost")
     )
