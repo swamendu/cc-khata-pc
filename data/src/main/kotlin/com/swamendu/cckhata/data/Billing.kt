@@ -83,6 +83,11 @@ object Billing {
 
     fun saveBill(db: Db, outletCode: String, bill: NewBill, now: Long = System.currentTimeMillis()): SavedBill =
         db.tx {
+            // ms is the primary key, so two bills in the same millisecond would collide.
+            // Take the later of the clock and one past the last bill already saved.
+            val lastMs = (db.query("SELECT IFNULL(MAX(ms),0) AS m FROM bills")
+                .firstOrNull()?.get("m") as? Number)?.toLong() ?: 0L
+            val billMs = maxOf(now, lastMs + 1)
             val inv = allocateInvoiceNo(db, outletCode, now)
             val branch = db.query("SELECT state, gstin, series FROM branches WHERE code = ?", outletCode)
                 .firstOrNull()
@@ -115,14 +120,14 @@ object Billing {
                    total, taxable, cgst, sgst, igst, tax, interState, cogs, profit, paid, balance,
                    cash, upi, card, seller, lines, cancelled, branch, series, salesman, gstin)
                    VALUES(?,0,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?)""",
-                now, inv, today(now), mode, bill.buyerName, bill.buyerGst, bill.buyerPhone, bill.buyerState,
+                billMs, inv, today(billMs), mode, bill.buyerName, bill.buyerGst, bill.buyerPhone, bill.buyerState,
                 t.grand.value, t.taxable.value, t.cgst.value, t.sgst.value, t.igst.value, t.tax.value,
                 if (t.interState) 1 else 0, cogs.value, profit.value, t.paid.value, t.balance.value,
                 Paise.of(bill.cash).value, Paise.of(bill.upi).value, Paise.of(bill.card).value,
                 outletCode, linesJson(bill.lines), outletCode, series, bill.salesman, gstin
             )
-            Stock.markSold(db, bill.lines.map { it.serial }.filter { it.isNotBlank() }, now)
-            Schemes.applyForBill(db, now, inv, bill.lines)
+            Stock.markSold(db, bill.lines.map { it.serial }.filter { it.isNotBlank() }, billMs)
+            Schemes.applyForBill(db, billMs, inv, bill.lines)
             SavedBill(inv, t)
         }
 
