@@ -48,7 +48,7 @@ fun main(args: Array<String>) {
             if (signedIn == null) {
                 LoginScreen(db) { user = it }
             } else {
-                App(db, file.absolutePath, signedIn) { user = null }
+                App(db, file.absolutePath, signedIn, onLogout = { user = null })
             }
         }
     }
