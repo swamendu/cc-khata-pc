@@ -58,7 +58,7 @@ class SchemesTest {
             Stock.receive(db, "Model SAMSUNG", "350600000000310", 12000.0, 15000.0, "S01")
             Billing.saveBill(db, "S01", billWith("SAMSUNG", "350600000000310"), now)
 
-            val m = marginNumbers(db, now - 86_400_000L, now + 86_400_000L)
+            val m = marginTotals(db, now - 86_400_000L, now + 86_400_000L)
             assertEquals(700.0, m.scheme, 0.01, "the scheme shows as income")
             assertEquals(200.0, m.dealerShare, 0.01, "and the dealer share as a cost")
             assertEquals(15000.0 - 12000.0 + 700.0 - 200.0, m.net, 0.01, "true margin includes both")

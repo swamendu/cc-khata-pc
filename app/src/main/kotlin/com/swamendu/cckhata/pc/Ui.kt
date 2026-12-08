@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.swamendu.cckhata.data.Db
+import com.swamendu.cckhata.data.marginTotals
 import com.swamendu.cckhata.domain.ageBucket
 import com.swamendu.cckhata.domain.cashGuard
 import java.text.SimpleDateFormat
@@ -250,7 +251,7 @@ private fun BillTable(bills: List<BillRow>, onPrint: ((BillRow) -> Unit)? = null
 
 @Composable
 private fun MarginScreen(db: Db, reload: Int) {
-    val m = remember(reload) { marginNumbers(db, dayStart(-30), dayStart(1)) }
+    val m = remember(reload) { marginTotals(db, dayStart(-30), dayStart(1)) }
     Column(Modifier.fillMaxSize().padding(20.dp)) {
         Heading("Margin", "Last 30 days - the same formula as the Android app")
         Spacer(Modifier.height(14.dp))
