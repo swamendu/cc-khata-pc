@@ -56,7 +56,7 @@ enum class Screen(val label: String) {
     Bill("New bill"), Dashboard("Dashboard"), Bills("Bills"), Margin("Margin"),
     Gst("GSTR-1"), Stock("Stock"), Grn("Receive"), Schemes("Schemes"), TradeIn("Trade-in"),
     Audit("Audit"), Customers("Customers"), Backup("Backup"),
-    Settings("Printer"), About("About")
+    Server("Hub"), Settings("Printer"), About("About")
 }
 
 fun inr(v: Double): String =
@@ -91,6 +91,7 @@ fun App(db: Db, dbPath: String) {
                     Screen.TradeIn -> TradeInScreen(db, reload) { reload++ }
                     Screen.Audit -> AuditScreen(db, reload) { reload++ }
                     Screen.Backup -> BackupScreen(db)
+                    Screen.Server -> ServerScreen(db)
                     Screen.Settings -> SettingsScreen(db)
                     Screen.About -> About(dbPath)
                 }
@@ -992,6 +993,83 @@ private fun AuditScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                         Text(a.note, fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1f))
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ServerScreen(db: Db) {
+    val hub = remember { Hub(db) }
+    var running by remember { mutableStateOf(false) }
+    var port by remember { mutableStateOf(Hub.DEFAULT_PORT) }
+    var code by remember { mutableStateOf(hub.code) }
+    var msg by remember { mutableStateOf("") }
+    val addresses = remember { Hub.lanAddresses() }
+
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { hub.stop() }
+    }
+
+    Column(Modifier.fillMaxSize().padding(20.dp)) {
+        Heading("Hub", "Phones on this shop's network talk to this PC, and only after the code is read out")
+        Spacer(Modifier.height(14.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(onClick = {
+                        if (!running) {
+                            try {
+                                port = hub.start(port)
+                                running = true
+                                msg = "Listening on port " + port
+                            } catch (e: Exception) {
+                                running = false
+                                msg = "Could not start: " + (e.message ?: e.toString())
+                            }
+                        } else {
+                            hub.stop(); running = false; msg = "Stopped"
+                        }
+                    }) { Text(if (running) "Disconnect" else "Connect") }
+
+                    OutlinedButton(onClick = { code = hub.newCode() }) { Text("New pairing code") }
+                }
+                Spacer(Modifier.height(12.dp))
+                Text(if (running) "RUNNING" else "STOPPED", fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                    color = if (running) ShopGreen else Muted)
+                Spacer(Modifier.height(8.dp))
+                Text("Pairing code", fontSize = 10.sp, color = Muted)
+                Text(code.chunked(3).joinToString(" "), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Ink)
+                Spacer(Modifier.height(10.dp))
+                Text("Port", fontSize = 10.sp, color = Muted)
+                Text(port.toString(), fontSize = 13.sp)
+                Spacer(Modifier.height(8.dp))
+                Text("This PC answers on", fontSize = 10.sp, color = Muted)
+                if (addresses.isEmpty()) Text("no network address found", fontSize = 12.sp, color = Warn)
+                addresses.forEach { Text("http://" + it + ":" + port, fontSize = 13.sp) }
+                Spacer(Modifier.height(8.dp))
+                Text("Devices paired: " + hub.devices, fontSize = 12.sp)
+                if (msg.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(msg, fontSize = 11.sp, color = Muted)
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp)) {
+                Text("What a phone can ask for", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Spacer(Modifier.height(6.dp))
+                listOf(
+                    "GET /health - open, no pairing, so a phone can find the hub",
+                    "POST /pair with {\"code\":\"123456\"} - returns a token, once",
+                    "GET /summary - needs the token; sales, cost, scheme, true margin",
+                    "GET /bills - needs the token; the last fifty bills"
+                ).forEach { Text("- " + it, fontSize = 11.sp, color = Muted) }
+                Spacer(Modifier.height(8.dp))
+                Text("Windows will ask whether to allow this app through the firewall the first time it " +
+                     "listens. That prompt is expected. Nothing here is reachable from the internet.",
+                    fontSize = 10.sp, color = Warn)
             }
         }
     }

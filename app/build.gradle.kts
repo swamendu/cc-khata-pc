@@ -13,6 +13,9 @@ dependencies {
     implementation(project(":data"))
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)
+    implementation("io.ktor:ktor-server-core-jvm:3.6.2")
+    implementation("io.ktor:ktor-server-cio-jvm:3.6.2")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
 }
 
 compose.desktop {
