@@ -383,32 +383,85 @@ private fun GstScreen(db: Db, reload: Int) {
 
 @Composable
 private fun CustomersScreen(db: Db, reload: Int) {
-    val rows = remember(reload) { customers(db) }
-    val now = System.currentTimeMillis()
-    Column(Modifier.fillMaxSize().padding(20.dp)) {
-        Heading("Customers", "Ageing since the last bill")
+    var query by remember { mutableStateOf("") }
+    var letter by remember { mutableStateOf("") }
+    val all = remember(reload) { com.swamendu.cckhata.data.Crm.customers(db) }
+    val matrix = remember(reload) { com.swamendu.cckhata.data.Crm.matrix(db) }
+    val rows = remember(reload, query, letter) {
+        val base = if (query.isBlank()) all else all.filter { it.name.contains(query, true) || it.phone.contains(query) }
+        if (letter.isBlank()) base else base.filter { it.letter == letter }
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
+        Heading("Customers", "Who buys, how much, and how long since they were last here")
+        Spacer(Modifier.height(10.dp))
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("Spend against recency", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Each cell counts customers. A cell with a big number and an old column is money walking away.",
+                    fontSize = 10.sp, color = Muted)
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth()) {
+                    Text("", modifier = Modifier.width(110.dp))
+                    com.swamendu.cckhata.domain.RECENCY_BAND_LABELS.forEach { h ->
+                        Text(h, fontSize = 9.sp, color = Muted, modifier = Modifier.weight(1f))
+                    }
+                }
+                com.swamendu.cckhata.domain.SPEND_BAND_LABELS.forEachIndexed { si, label ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                        Text(label, fontSize = 10.sp, color = Muted, modifier = Modifier.width(110.dp))
+                        for (ri in 0..4) {
+                            val n = matrix.at(si, ri)
+                            Box(Modifier.weight(1f).padding(2.dp).background(
+                                if (n == 0) Color(0xFFF3F4F6) else Color(0xFFDCEFE0)
+                            ).padding(6.dp)) {
+                                Text(if (n == 0) "" else n.toString(), fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (n == 0) Muted else ShopGreen)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(query, { query = it }, label = { Text("Name or phone") },
+                singleLine = true, modifier = Modifier.width(320.dp))
+            OutlinedButton(onClick = { letter = "" }) {
+                Text(if (letter.isBlank()) "\u25CF All" else "\u25CB All", fontSize = 10.sp)
+            }
+            listOf("A", "B", "C", "M", "R", "S", "V").forEach { l ->
+                OutlinedButton(onClick = { letter = if (letter == l) "" else l }) {
+                    Text((if (letter == l) "\u25CF " else "") + l, fontSize = 10.sp)
+                }
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp)) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp)) {
-                    Text("Name", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f))
-                    Text("Phone", fontSize = 10.sp, color = Muted, modifier = Modifier.width(110.dp))
-                    Text("Days", fontSize = 10.sp, color = Muted, modifier = Modifier.width(60.dp))
-                    Text("Bucket", fontSize = 10.sp, color = Muted, modifier = Modifier.width(80.dp))
+                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
+                    Text("Name", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(2f))
+                    Text("Phone", fontSize = 10.sp, color = Muted, modifier = Modifier.width(140.dp))
+                    Text("Bills", fontSize = 10.sp, color = Muted, modifier = Modifier.width(70.dp))
+                    Text("Spend", fontSize = 10.sp, color = Muted, modifier = Modifier.width(130.dp))
+                    Text("Last seen", fontSize = 10.sp, color = Muted, modifier = Modifier.width(120.dp))
                 }
                 if (rows.isEmpty()) {
-                    Text("No customers yet", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                    Text("No customers match.", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
                 }
                 rows.forEach { c ->
-                    val days = if (c.lastMs <= 0) 0 else ((now - c.lastMs) / 86_400_000L).toInt()
-                    val bucket = ageBucket(days)
                     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
-                        Text(c.name, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                        Text(c.phone, fontSize = 12.sp, color = Muted, modifier = Modifier.width(110.dp))
-                        Text(days.toString(), fontSize = 12.sp, modifier = Modifier.width(60.dp))
-                        Text(bucket, fontSize = 12.sp,
-                            color = if (bucket == "over 90") Warn else Ink,
-                            modifier = Modifier.width(80.dp))
+                        Text(c.name, fontSize = 12.sp, modifier = Modifier.weight(2f))
+                        Text(c.phone, fontSize = 12.sp, color = Muted, modifier = Modifier.width(140.dp))
+                        Text(c.bills.toString(), fontSize = 12.sp, modifier = Modifier.width(70.dp))
+                        Text(com.swamendu.cckhata.domain.shortMoney(com.swamendu.cckhata.domain.Paise(c.spendPaise)),
+                            fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(130.dp))
+                        Text(if (c.days >= 9999) "-" else c.days.toString() + " days", fontSize = 12.sp,
+                            color = if (c.days > 180) Warn else Muted, modifier = Modifier.width(120.dp))
                     }
                 }
             }
