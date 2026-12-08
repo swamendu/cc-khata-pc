@@ -55,6 +55,11 @@ object Printing {
     <div><b>$inv</b></div>
     <div>Date: $date</div>
     <div>Buyer: ${esc(bill.buyerName.ifBlank { "Walk-in customer" })}</div>
+    ${if (bill.buyerAddr1.isNotBlank()) "<div>" + esc(bill.buyerAddr1) + "</div>" else ""}
+    ${if (bill.buyerAddr2.isNotBlank()) "<div>" + esc(bill.buyerAddr2) + "</div>" else ""}
+    ${if (bill.buyerLandmark.isNotBlank()) "<div>Near " + esc(bill.buyerLandmark) + "</div>" else ""}
+    ${if (bill.buyerPin.isNotBlank() || bill.buyerState.isNotBlank())
+        "<div>" + esc(bill.buyerPin) + " " + esc(com.swamendu.cckhata.domain.stateName(bill.buyerState)) + "</div>" else ""}
     ${if (bill.buyerPhone.isNotBlank()) "<div>Phone: " + esc(bill.buyerPhone) + "</div>" else ""}
     ${if (bill.buyerGst.isNotBlank()) "<div>GSTIN: " + esc(bill.buyerGst) + "</div>" else ""}
   </div>

@@ -13,6 +13,7 @@ object Schema {
            role TEXT, branch TEXT, phone TEXT, active INTEGER DEFAULT 1)""",
         """CREATE TABLE IF NOT EXISTS bills(ms INTEGER PRIMARY KEY, quote INTEGER, inv TEXT, date TEXT,
            payMode TEXT, buyer TEXT, bgst TEXT, bphone TEXT, bstate TEXT,
+           baddr1 TEXT DEFAULT '', baddr2 TEXT DEFAULT '', blmk TEXT DEFAULT '', bpin TEXT DEFAULT '',
            total REAL, taxable REAL, cgst REAL, sgst REAL, igst REAL, tax REAL, interState INTEGER,
            cogs REAL, profit REAL, paid REAL, balance REAL, cash REAL, upi REAL, card REAL,
            seller TEXT, lines TEXT, cancelled INTEGER DEFAULT 0, cancelReason TEXT DEFAULT '',
@@ -93,7 +94,11 @@ object Schema {
         "ALTER TABLE units ADD COLUMN mrp INTEGER DEFAULT 0",
         "ALTER TABLE units ADD COLUMN branch TEXT DEFAULT ''",
         "ALTER TABLE bills ADD COLUMN gstin TEXT DEFAULT ''",
-        "ALTER TABLE units ADD COLUMN cls TEXT DEFAULT ''"
+        "ALTER TABLE units ADD COLUMN cls TEXT DEFAULT ''",
+        "ALTER TABLE bills ADD COLUMN baddr1 TEXT DEFAULT ''",
+        "ALTER TABLE bills ADD COLUMN baddr2 TEXT DEFAULT ''",
+        "ALTER TABLE bills ADD COLUMN blmk TEXT DEFAULT ''",
+        "ALTER TABLE bills ADD COLUMN bpin TEXT DEFAULT ''"
     )
 
     /**
