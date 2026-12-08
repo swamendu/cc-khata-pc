@@ -67,7 +67,7 @@ class CrmDataTest {
             val m = Crm.matrix(db, now)
             assertEquals(3, m.cells.sum(), "three customers, three cells counted")
             assertEquals(1, m.at(4, 0), "nothing spent, seen this month")
-            assertEquals(1, m.at(4, 1), "nothing spent, 100 days ago")
+            assertEquals(1, m.at(4, 2), "nothing spent, 100 days ago sits in the 91-180 column")
             assertEquals(1, m.at(4, 4), "nothing spent, over a year")
         } finally { db.close() }
     }
