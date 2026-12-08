@@ -31,8 +31,8 @@ jobs:
             Write-Host "skipped: Android source is not in this repository; :domain:test is the gate here"
           }
 
-      - name: domain tests (ported Kotlin)
-        run: gradle :domain:test --no-daemon --console=plain
+      - name: domain and data tests
+        run: gradle :domain:test :data:test --no-daemon --console=plain
 
       - name: package exe and msi
         run: gradle :app:packageExe :app:packageMsi --no-daemon --console=plain
