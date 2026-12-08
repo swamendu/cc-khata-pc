@@ -91,8 +91,8 @@ fun App(db: Db, dbPath: String, user: UserRow, onLogout: () -> Unit, initialScre
                     Screen.Margin -> MarginScreen(db, reload)
                     Screen.Gst -> GstScreen(db, reload)
                     Screen.Customers -> CustomersScreen(db, reload)
-                    Screen.Stock -> StockScreen(db, reload)
-                    Screen.Serial -> SerialScreen(db, reload) { reload++ }
+                    Screen.Stock -> StockScreen(db, reload) { reload++ }
+                    Screen.Serial -> SerialScreen(db, reload)
                     Screen.Grn -> GrnScreen(db, reload) { reload++ }
                     Screen.Purchases -> PurchasesScreen(db, reload) { reload++ }
                     Screen.Master -> MasterScreen(db, reload) { reload++ }
