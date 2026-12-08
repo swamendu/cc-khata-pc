@@ -48,6 +48,10 @@ object Schema {
            taxable INTEGER DEFAULT 0, gst INTEGER DEFAULT 0, total INTEGER DEFAULT 0,
            creditDays INTEGER DEFAULT 0, status TEXT DEFAULT 'OPEN', branch TEXT DEFAULT '',
            createdAt TEXT DEFAULT '')""",
+        """CREATE TABLE IF NOT EXISTS scheme_slabs(id INTEGER PRIMARY KEY AUTOINCREMENT, schemeId INTEGER,
+           fromQty REAL DEFAULT 0, toQty REAL DEFAULT 0, perUnit INTEGER DEFAULT 0)""",
+        """CREATE TABLE IF NOT EXISTS scheme_models(id INTEGER PRIMARY KEY AUTOINCREMENT, schemeId INTEGER,
+           modelCode TEXT DEFAULT '', modelName TEXT DEFAULT '', perUnit INTEGER DEFAULT 0)""",
         """CREATE TABLE IF NOT EXISTS grn_lines(id INTEGER PRIMARY KEY AUTOINCREMENT, grnId INTEGER,
            sku TEXT, model TEXT, variant TEXT DEFAULT '', category TEXT DEFAULT 'mobile',
            hsn TEXT DEFAULT '', gstRate REAL DEFAULT 18, units REAL DEFAULT 0,
@@ -90,7 +94,8 @@ object Schema {
         "stock" to listOf("cost", "mrp"),
         "units" to listOf("cost", "mrp"),
         "grn" to listOf("total", "taxable", "gst", "paperTotal"),
-        "grn_lines" to listOf("price", "taxable")
+        "grn_lines" to listOf("price", "taxable"),
+        "scheme_slabs" to listOf("perUnit")
     )
 
     fun migrateToPaise(db: Db) {

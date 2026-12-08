@@ -29,9 +29,15 @@ class SchemesTest {
     private fun at(y: Int, m: Int, d: Int): Long =
         Calendar.getInstance().apply { clear(); set(y, m - 1, d, 12, 0, 0) }.timeInMillis
 
-    private fun billWith(brand: String, serial: String, qty: Double = 1.0, rate: Double = 15000.0): NewBill =
-        NewBill(lines = listOf(NewBillLine(model = "Model " + brand, qty = qty, rate = rate,
-            serial = serial, brand = brand)))
+    private fun billWith(
+        brand: String,
+        serial: String,
+        qty: Double = 1.0,
+        rate: Double = 15000.0,
+        cost: Double = 12000.0,
+        model: String = "Model " + brand
+    ): NewBill = NewBill(lines = listOf(NewBillLine(model = model, qty = qty, rate = rate,
+        serial = serial, brand = brand, cost = cost)))
 
     @Test fun aPerUnitSchemePaysWhenTheBillIsSaved() {
         val db = seeded()
@@ -79,7 +85,7 @@ class SchemesTest {
         val db = seeded()
         try {
             Schemes.createPerUnit(db, "Store wide", "", 100.0, 0.0, at(2026, 4, 1), at(2027, 3, 31))
-            Stock.receive(db, "Any Phone", "350600000000310", 10000.0, 12000.0, "S01")
+            Stock.receive(db, "Model VIVO", "350600000000310", 10000.0, 12000.0, "S01")
             Billing.saveBill(db, "S01", billWith("VIVO", "350600000000310"), at(2026, 12, 8))
             assertEquals(1, Schemes.claims(db).size, "a blank brand matches any line")
         } finally { db.close() }
@@ -96,11 +102,13 @@ class SchemesTest {
             db.update("INSERT INTO scheme_slabs(schemeId,fromQty,toQty,perUnit) VALUES(?,4,6,40000)", id)
 
             Stock.receive(db, "Model SAMSUNG", "350600000000301", 10000.0, 12000.0, "S01")
-            Billing.saveBill(db, "S01", billWith("SAMSUNG", "350600000000301", qty = 3.0), now)
+            Billing.saveBill(db, "S01", billWith("SAMSUNG", "350600000000301", qty = 3.0,
+                rate = 36000.0, cost = 30000.0), now)
             assertEquals(30000L, Schemes.claims(db)[0].amountPaise, "three units at the first slab")
 
             Stock.receive(db, "Model SAMSUNG", "350600000000302", 10000.0, 12000.0, "S01")
-            Billing.saveBill(db, "S01", billWith("SAMSUNG", "350600000000302", qty = 1.0), now)
+            Billing.saveBill(db, "S01", billWith("SAMSUNG", "350600000000302", qty = 1.0,
+                rate = 12000.0, cost = 10000.0), now)
             val total = Schemes.claims(db).sumOf { it.amountPaise }
             assertEquals(160000L, total, "four units earn 1,600 in total, not 1,600 on top of 300")
         } finally { db.close() }
