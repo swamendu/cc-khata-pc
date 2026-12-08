@@ -11,7 +11,10 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.call
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.EmbeddedServer
+import com.swamendu.cckhata.data.Tls
+import io.ktor.server.application.serverConfig
 import io.ktor.server.engine.embeddedServer
+import io.ktor.server.engine.sslConnector
 import io.ktor.server.request.receiveText
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
@@ -42,6 +45,10 @@ class Hub(private val db: Db) {
     @Volatile var port: Int = DEFAULT_PORT
         private set
 
+    /** True when the hub is serving HTTPS. */
+    @Volatile var tlsOn: Boolean = false
+        private set
+
     val isRunning: Boolean get() = server != null
     val devices: Int get() = Devices.active(db)
 
@@ -53,16 +60,28 @@ class Hub(private val db: Db) {
     /**
      * Starts the hub.
      *
-     * HTTP only for now. The self-signed certificate in data/Tls.kt is built and tested, but the
-     * Ktor 3.6 connector API differs from the documented one and could not be verified from here,
-     * so serving HTTPS is deferred rather than shipped blind. See the README.
+     * With [useTls] the hub serves HTTPS only, using a certificate it signs for itself and which
+     * the phone accepts when it pairs. Without it, plain HTTP on the shop's own network.
      */
-    fun start(requestedPort: Int = DEFAULT_PORT): Int {
+    fun start(requestedPort: Int = DEFAULT_PORT, useTls: Boolean = false): Int {
         if (server != null) return port
-        val s = embeddedServer(CIO, port = requestedPort, host = "0.0.0.0") { routes() }
+        val s = if (!useTls) {
+            embeddedServer(CIO, port = requestedPort, host = "0.0.0.0") { routes() }
+        } else {
+            val ks = Tls.selfSigned(password = TLS_PASSWORD)
+            embeddedServer(CIO, serverConfig { module { routes() } }) {
+                sslConnector(ks, Tls.ALIAS,
+                    { TLS_PASSWORD.toCharArray() },
+                    { TLS_PASSWORD.toCharArray() }) {
+                    host = "0.0.0.0"
+                    port = requestedPort
+                }
+            }
+        }
         s.start(wait = false)
         server = s
         port = requestedPort
+        tlsOn = useTls
         return port
     }
 
@@ -173,6 +192,7 @@ class Hub(private val db: Db) {
 
     companion object {
         const val DEFAULT_PORT = 8787
+        private const val TLS_PASSWORD = "cckhata-hub"
         private const val TLS_PASSWORD = "cckhata-hub"
 
         /** Every IPv4 address this machine answers on, so the screen can show the right one. */

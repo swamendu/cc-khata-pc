@@ -32,7 +32,7 @@ jobs:
           }
 
       - name: domain and data tests
-        run: gradle :domain:test :data:test --no-daemon --console=plain
+        run: gradle :domain:test :data:test :app:test --no-daemon --console=plain
 
       - name: package exe and msi
         run: gradle :app:packageExe :app:packageMsi --no-daemon --console=plain
