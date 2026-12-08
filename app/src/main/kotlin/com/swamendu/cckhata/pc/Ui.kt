@@ -47,7 +47,7 @@ private val Bad = Color(0xFFC62828)
 private val Blue = Color(0xFF1565C0)
 
 enum class Screen(val label: String) {
-    Dashboard("Dashboard"), Bills("Bills"), Margin("Margin"),
+    Bill("New bill"), Dashboard("Dashboard"), Bills("Bills"), Margin("Margin"),
     Gst("GSTR-1"), Customers("Customers"), About("About")
 }
 
@@ -71,6 +71,7 @@ fun App(db: Db, dbPath: String) {
             Sidebar(screen) { screen = it }
             Box(Modifier.weight(1f).fillMaxHeight().background(Page)) {
                 when (screen) {
+                    Screen.Bill -> BillScreen(db) { reload++ }
                     Screen.Dashboard -> Dashboard(db, reload) { Repo.seedSample(db); reload++ }
                     Screen.Bills -> Bills(db, reload)
                     Screen.Margin -> MarginScreen(db, reload)

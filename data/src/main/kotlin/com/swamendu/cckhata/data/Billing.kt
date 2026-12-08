@@ -1,0 +1,124 @@
+package com.swamendu.cckhata.data
+
+import com.swamendu.cckhata.domain.BillItem
+import com.swamendu.cckhata.domain.BillTotalsPaise
+import com.swamendu.cckhata.domain.InvoiceNumber
+import com.swamendu.cckhata.domain.Paise
+import com.swamendu.cckhata.domain.computeBillPaise
+import java.util.Calendar
+
+data class NewBillLine(
+    val model: String = "",
+    val qty: Double = 1.0,
+    val rate: Double = 0.0,
+    val discount: Double = 0.0,
+    val gstRate: Double = 18.0,
+    val cost: Double = 0.0
+)
+
+data class NewBill(
+    val buyerName: String = "",
+    val buyerPhone: String = "",
+    val buyerGst: String = "",
+    val buyerState: String = "",
+    val lines: List<NewBillLine> = emptyList(),
+    val billDiscount: Double = 0.0,
+    val exchange: Double = 0.0,
+    val cash: Double = 0.0,
+    val upi: Double = 0.0,
+    val card: Double = 0.0,
+    val financed: Double = 0.0,
+    val salesman: String = ""
+)
+
+data class SavedBill(val inv: String, val totals: BillTotalsPaise)
+
+object Billing {
+
+    fun currentFy(now: Long = System.currentTimeMillis()): String {
+        val c = Calendar.getInstance().apply { timeInMillis = now }
+        return InvoiceNumber.financialYear(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1)
+    }
+
+    fun today(now: Long = System.currentTimeMillis()): String {
+        val c = Calendar.getInstance().apply { timeInMillis = now }
+        return String.format("%02d/%02d/%04d", c.get(Calendar.DAY_OF_MONTH),
+            c.get(Calendar.MONTH) + 1, c.get(Calendar.YEAR))
+    }
+
+    /**
+     * The next invoice number for this outlet.
+     *
+     * The counter lives on the branch row and is moved in the same transaction as the bill, so two
+     * tills cannot mint the same number. A unique index on bills(inv) is the second guard: if this
+     * ever loses a race, the insert fails instead of printing a duplicate.
+     */
+    fun allocateInvoiceNo(db: Db, outletCode: String, now: Long = System.currentTimeMillis()): String {
+        val row = db.query("SELECT nextSerial, serialMonth FROM branches WHERE code = ?", outletCode)
+            .firstOrNull() ?: throw IllegalStateException("no outlet " + outletCode)
+        val fy = currentFy(now)
+        val storedFy = row["serialMonth"] as? String ?: ""
+        // serialMonth now holds the financial year; a new year restarts at one
+        val serial = if (storedFy == fy) ((row["nextSerial"] as? Number)?.toInt() ?: 1) else 1
+        val inv = InvoiceNumber.format(outletCode, fy, serial)
+        db.update("UPDATE branches SET nextSerial = ?, serialMonth = ? WHERE code = ?",
+            serial + 1, fy, outletCode)
+        return inv
+    }
+
+    fun totalsFor(bill: NewBill, sellerState: String): BillTotalsPaise = computeBillPaise(
+        items = bill.lines.map { BillItem(it.qty, it.rate, it.discount, it.gstRate) },
+        billDiscountRupees = bill.billDiscount,
+        exchangeRupees = bill.exchange,
+        cashRupees = bill.cash,
+        upiRupees = bill.upi,
+        cardRupees = bill.card,
+        sellerState = sellerState,
+        buyerState = bill.buyerState,
+        financedRupees = bill.financed
+    )
+
+    fun saveBill(db: Db, outletCode: String, bill: NewBill, now: Long = System.currentTimeMillis()): SavedBill =
+        db.tx {
+            val inv = allocateInvoiceNo(db, outletCode, now)
+            val branch = db.query("SELECT state, gstin, series FROM branches WHERE code = ?", outletCode)
+                .firstOrNull()
+            val sellerState = branch?.get("state") as? String ?: "21"
+            val gstin = branch?.get("gstin") as? String ?: ""
+            val series = inv.substringBeforeLast('/', inv)
+
+            val t = totalsFor(bill, sellerState)
+            val cogs = Paise.of(bill.lines.sumOf { it.cost * it.qty })
+            val profit = t.grand - cogs
+            val mode = when {
+                bill.financed > 0 -> "Finance"
+                bill.card > 0 && bill.cash <= 0 && bill.upi <= 0 -> "Card"
+                bill.upi > 0 && bill.cash <= 0 && bill.card <= 0 -> "UPI"
+                else -> "Cash"
+            }
+
+            db.update(
+                """INSERT INTO bills(ms, quote, inv, date, payMode, buyer, bgst, bphone, bstate,
+                   total, taxable, cgst, sgst, igst, tax, interState, cogs, profit, paid, balance,
+                   cash, upi, card, seller, lines, cancelled, branch, series, salesman, gstin)
+                   VALUES(?,0,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?)""",
+                now, inv, today(now), mode, bill.buyerName, bill.buyerGst, bill.buyerPhone, bill.buyerState,
+                t.grand.value, t.taxable.value, t.cgst.value, t.sgst.value, t.igst.value, t.tax.value,
+                if (t.interState) 1 else 0, cogs.value, profit.value, t.paid.value, t.balance.value,
+                Paise.of(bill.cash).value, Paise.of(bill.upi).value, Paise.of(bill.card).value,
+                outletCode, linesJson(bill.lines), outletCode, series, bill.salesman, gstin
+            )
+            SavedBill(inv, t)
+        }
+
+    /** The line items as the Android app stores them, so a backup round-trips. */
+    fun linesJson(lines: List<NewBillLine>): String =
+        lines.joinToString(prefix = "[", postfix = "]", separator = ",") { l ->
+            "{\"model\":\"" + esc(l.model) + "\",\"qty\":" + l.qty +
+            ",\"rate\":" + l.rate + ",\"discount\":" + l.discount +
+            ",\"gstRate\":" + l.gstRate + ",\"cost\":" + l.cost + "}"
+        }
+
+    private fun esc(s: String): String =
+        s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ")
+}
