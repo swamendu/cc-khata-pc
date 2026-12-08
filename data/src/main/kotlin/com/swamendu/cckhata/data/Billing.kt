@@ -162,7 +162,10 @@ object Billing {
     /** The line items as the Android app stores them, so a backup round-trips. */
     fun linesJson(lines: List<NewBillLine>): String =
         lines.joinToString(prefix = "[", postfix = "]", separator = ",") { l ->
-            "{\"model\":\"" + esc(l.model) + "\",\"brand\":\"" + esc(l.brand) + "\",\"qty\":" + l.qty +
+            // the serial belongs on the line: without it a saved bill cannot say which handset
+            // went out on which row, and a backup would lose the link
+            "{\"model\":\"" + esc(l.model) + "\",\"brand\":\"" + esc(l.brand) +
+            "\",\"serial\":\"" + esc(l.serial) + "\",\"qty\":" + l.qty +
             ",\"rate\":" + l.rate + ",\"discount\":" + l.discount +
             ",\"gstRate\":" + l.gstRate + ",\"cost\":" + l.cost + "}"
         }
