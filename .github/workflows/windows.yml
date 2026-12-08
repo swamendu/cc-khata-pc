@@ -19,7 +19,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: money rules (python mirror)
-        run: python money_test.py
+        shell: pwsh
+        run: |
+          # money_test.py reads MainActivity.kt, which lives in the Android repo.
+          # Here the same rules are enforced by :domain:test instead.
+          if (Test-Path "app/src/main/java/com/swamendu/cckhata/MainActivity.kt") {
+            python money_test.py
+          } else {
+            Write-Host "skipped: Android source is not in this repository; :domain:test is the gate here"
+          }
 
       - name: domain tests (ported Kotlin)
         run: ./gradlew :domain:test --no-daemon --console=plain
