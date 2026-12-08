@@ -1,0 +1,8 @@
+.gradle/
+build/
+*/build/
+local.properties
+*.db
+*.db-wal
+*.db-shm
+.sqlite_version

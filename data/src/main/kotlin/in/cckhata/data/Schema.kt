@@ -1,0 +1,51 @@
+package in.cckhata.data
+
+/**
+ * The tables carried over from the Android app, verbatim where they still make sense.
+ * Money stays REAL for now - moving to integer paise is PP-2.1 and is the one irreversible job.
+ */
+object Schema {
+    private val DDL = listOf(
+        """CREATE TABLE IF NOT EXISTS branches(code TEXT PRIMARY KEY, name TEXT, address TEXT,
+           pincode TEXT, gstin TEXT, phone TEXT, state TEXT, series TEXT, nextSerial INTEGER DEFAULT 1,
+           invCode TEXT DEFAULT '', serialMonth TEXT DEFAULT '')""",
+        """CREATE TABLE IF NOT EXISTS people(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT,
+           role TEXT, branch TEXT, phone TEXT, active INTEGER DEFAULT 1)""",
+        """CREATE TABLE IF NOT EXISTS bills(ms INTEGER PRIMARY KEY, quote INTEGER, inv TEXT, date TEXT,
+           payMode TEXT, buyer TEXT, bgst TEXT, bphone TEXT, bstate TEXT,
+           total REAL, taxable REAL, cgst REAL, sgst REAL, igst REAL, tax REAL, interState INTEGER,
+           cogs REAL, profit REAL, paid REAL, balance REAL, cash REAL, upi REAL, card REAL,
+           seller TEXT, lines TEXT, cancelled INTEGER DEFAULT 0, cancelReason TEXT DEFAULT '',
+           branch TEXT DEFAULT '', series TEXT DEFAULT '', salesman TEXT DEFAULT '', gstin TEXT DEFAULT '')""",
+        """CREATE TABLE IF NOT EXISTS customers(phone TEXT PRIMARY KEY, name TEXT, addr1 TEXT, addr2 TEXT,
+           pin TEXT, gst TEXT, state TEXT, firstMs INTEGER DEFAULT 0, lastMs INTEGER DEFAULT 0,
+           bills INTEGER DEFAULT 0)""",
+        """CREATE TABLE IF NOT EXISTS stock(id INTEGER PRIMARY KEY AUTOINCREMENT, model TEXT, imei TEXT,
+           hsn TEXT, cost REAL, mrp REAL, qty INTEGER, supplier TEXT, addedOn TEXT,
+           brand TEXT DEFAULT '', cls TEXT DEFAULT '', branch TEXT DEFAULT '')""",
+        """CREATE TABLE IF NOT EXISTS units(id INTEGER PRIMARY KEY AUTOINCREMENT, grnId INTEGER,
+           lineId INTEGER, sku TEXT, serial1 TEXT, serial2 TEXT, cost REAL DEFAULT 0, dateIn TEXT,
+           status TEXT DEFAULT 'PENDING', billMs INTEGER DEFAULT 0, branch TEXT DEFAULT '')""",
+        """CREATE TABLE IF NOT EXISTS schemes(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT,
+           brand TEXT DEFAULT '', kind TEXT DEFAULT 'SLAB', fromMs INTEGER DEFAULT 0,
+           toMs INTEGER DEFAULT 0, perUnit REAL DEFAULT 0, dealerShare REAL DEFAULT 0,
+           status TEXT DEFAULT 'OPEN', note TEXT DEFAULT '')""",
+        """CREATE TABLE IF NOT EXISTS scheme_claims(id INTEGER PRIMARY KEY AUTOINCREMENT,
+           schemeId INTEGER, billMs INTEGER, inv TEXT DEFAULT '', day TEXT DEFAULT '',
+           modelCode TEXT DEFAULT '', imei TEXT DEFAULT '', qty REAL DEFAULT 0,
+           amount REAL DEFAULT 0, status TEXT DEFAULT 'ELIGIBLE', note TEXT DEFAULT '',
+           createdMs INTEGER DEFAULT 0)""",
+        """CREATE TABLE IF NOT EXISTS credit_notes(id INTEGER PRIMARY KEY AUTOINCREMENT, cnNo TEXT,
+           billInv TEXT, billMs INTEGER, date TEXT, ms INTEGER, taxable REAL, cgst REAL, sgst REAL,
+           igst REAL, tax REAL, total REAL, reason TEXT, who TEXT)""",
+        """CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT)""",
+        "CREATE INDEX IF NOT EXISTS idx_bills_ms ON bills(ms)",
+        "CREATE INDEX IF NOT EXISTS idx_bills_inv ON bills(inv)",
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_bills_inv ON bills(inv) WHERE inv IS NOT NULL AND inv <> ''",
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_units_serial ON units(serial1) WHERE serial1 IS NOT NULL AND serial1 <> ''"
+    )
+
+    fun create(db: Db) {
+        DDL.forEach { db.exec(it) }
+    }
+}
