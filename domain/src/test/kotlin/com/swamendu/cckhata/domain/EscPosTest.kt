@@ -42,11 +42,35 @@ class EscPosTest {
         assertTrue(s.contains("\u001B\u0045\u0000"), "and turned off again")
     }
 
+    /**
+     * Walk the byte stream the way a printer does: ESC and GS commands are not text and do not
+     * occupy columns. Stripping control characters instead would leave the command letters
+     * ("a", "E", "V") glued to the line and make a correct receipt look too wide.
+     */
+    private fun printableLines(bytes: ByteArray): List<String> {
+        val out = mutableListOf<String>()
+        val cur = StringBuilder()
+        var i = 0
+        while (i < bytes.size) {
+            val b = bytes[i].toInt() and 0xFF
+            when {
+                b == 0x1B -> {
+                    val cmd = if (i + 1 < bytes.size) bytes[i + 1].toInt() and 0xFF else 0x40
+                    i += if (cmd == 0x40) 2 else 3
+                }
+                b == 0x1D -> i += 3
+                b == 0x0A -> { out.add(cur.toString()); cur.clear(); i += 1 }
+                b in 0x20..0x7E -> { cur.append(b.toChar()); i += 1 }
+                else -> i += 1
+            }
+        }
+        if (cur.isNotEmpty()) out.add(cur.toString())
+        return out
+    }
+
     @Test fun everyTextLineFitsThePaper() {
         for (w in listOf(EscPos.W80, EscPos.W58)) {
-            val s = String(EscPos.receipt(sample(), w), Charsets.ISO_8859_1)
-            val lines = s.split('\n').map { it.replace(Regex("[\u0000-\u001F]"), "") }
-            for (l in lines) {
+            for (l in printableLines(EscPos.receipt(sample(), w))) {
                 assertTrue(l.length <= w, "line of " + l.length + " does not fit " + w + " columns: " + l)
             }
         }
@@ -76,8 +100,8 @@ class EscPosTest {
 
     @Test fun aLongNameIsTruncatedNotWrapped() {
         val r = sample().copy(outletName = "A".repeat(80))
-        val s = String(EscPos.receipt(r, EscPos.W58), Charsets.ISO_8859_1)
-        val first = s.split('\n').first { it.contains("AAAA") }.replace(Regex("[\u0000-\u001F]"), "")
+        val first = printableLines(EscPos.receipt(r, EscPos.W58)).first { it.contains("AAAA") }
         assertTrue(first.length <= EscPos.W58, "the shop name never breaks the paper width")
+        assertTrue(first.endsWith("?"), "a truncated name is marked with the ellipsis the printer can show")
     }
 }
