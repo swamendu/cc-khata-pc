@@ -49,7 +49,7 @@ class DraftLine {
 private fun num(s: String): Double = s.trim().toDoubleOrNull() ?: 0.0
 
 @Composable
-fun BillScreen(db: Db, onSaved: () -> Unit) {
+fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
     val outlet = remember { db.query("SELECT code, name, gstin, state FROM branches ORDER BY code").firstOrNull() }
     val outletCode = outlet?.get("code") as? String ?: "S01"
     val outletName = outlet?.get("name") as? String ?: "cc khata"
@@ -70,6 +70,7 @@ fun BillScreen(db: Db, onSaved: () -> Unit) {
     var printedPath by remember { mutableStateOf("") }
 
     fun buildBill(): NewBill = NewBill(
+        salesman = userName,
         buyerName = buyer, buyerPhone = phone, buyerGst = bgst, buyerState = bstate,
         lines = drafts.map {
             NewBillLine(

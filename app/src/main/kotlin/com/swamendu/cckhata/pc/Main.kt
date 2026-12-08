@@ -1,6 +1,9 @@
 package com.swamendu.cckhata.pc
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
@@ -10,7 +13,7 @@ import com.swamendu.cckhata.data.Db
 import com.swamendu.cckhata.data.Schema
 import java.io.File
 
-const val APP_VERSION = "1.0.0-PP4.4"
+const val APP_VERSION = "1.0.0-PP5.1"
 
 fun dbFile(): File {
     val base = System.getenv("APPDATA")?.let { File(it) }
@@ -28,12 +31,18 @@ fun main(args: Array<String>) {
     val file = dbFile()
     application {
         val db = remember { Db.open(file.absolutePath).also { Schema.create(it); Schema.migrateToPaise(it) } }
+        var user by remember { mutableStateOf<com.swamendu.cckhata.data.UserRow?>(null) }
         Window(
             onCloseRequest = ::exitApplication,
             title = "cc khata $APP_VERSION",
             state = WindowState(size = DpSize(1200.dp, 800.dp))
         ) {
-            App(db, file.absolutePath)
+            val signedIn = user
+            if (signedIn == null) {
+                LoginScreen(db) { user = it }
+            } else {
+                App(db, file.absolutePath, signedIn) { user = null }
+            }
         }
     }
 }

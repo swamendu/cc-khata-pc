@@ -52,3 +52,14 @@ gradle :app:packageExe
 No wrapper is committed yet: run `gradle wrapper` once on Windows to add one.
 
 CI does this on every push and uploads `cc-khata-pc-v1.0.0-PP1.1-release.exe`.
+
+## Parked - do not delete
+
+These were planned and deliberately postponed, not dropped.
+
+| Stage | What it is | Why parked |
+|---|---|---|
+| **PP-4.5** | Persist the hub certificate to disk and reuse it, so the fingerprint is stable | Small, in-repo, worth doing before any phone pins a certificate |
+| **PP-4.6** | The Android client that pairs with the hub | Lives in the cc-khata repo, needs the Android toolchain |
+
+PP-5.x was completed first because roles block a real shop going live; these two do not.

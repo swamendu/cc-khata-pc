@@ -35,6 +35,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.swamendu.cckhata.data.Db
+import com.swamendu.cckhata.data.UserRow
+import com.swamendu.cckhata.data.Users
+import com.swamendu.cckhata.domain.Role
 import com.swamendu.cckhata.data.marginTotals
 import com.swamendu.cckhata.domain.ageBucket
 import com.swamendu.cckhata.domain.cashGuard
@@ -56,7 +59,7 @@ enum class Screen(val label: String) {
     Bill("New bill"), Dashboard("Dashboard"), Bills("Bills"), Margin("Margin"),
     Gst("GSTR-1"), Stock("Stock"), Grn("Receive"), Schemes("Schemes"), TradeIn("Trade-in"),
     Audit("Audit"), Customers("Customers"), Backup("Backup"),
-    Server("Hub"), Settings("Printer"), About("About")
+    Server("Hub"), Users("People"), Settings("Printer"), About("About")
 }
 
 fun inr(v: Double): String =
@@ -71,15 +74,15 @@ private fun dayStart(offset: Int = 0): Long {
 }
 
 @Composable
-fun App(db: Db, dbPath: String) {
+fun App(db: Db, dbPath: String, user: UserRow, onLogout: () -> Unit) {
     var screen by remember { mutableStateOf(Screen.Dashboard) }
     var reload by remember { mutableStateOf(0) }
     MaterialTheme {
         Row(Modifier.fillMaxSize()) {
-            Sidebar(screen) { screen = it }
+            Sidebar(screen, user, onLogout) { screen = it }
             Box(Modifier.weight(1f).fillMaxHeight().background(Page)) {
                 when (screen) {
-                    Screen.Bill -> BillScreen(db) { reload++ }
+                    Screen.Bill -> BillScreen(db, user.name) { reload++ }
                     Screen.Dashboard -> Dashboard(db, reload) { Repo.seedSample(db); reload++ }
                     Screen.Bills -> Bills(db, reload)
                     Screen.Margin -> MarginScreen(db, reload)
@@ -92,6 +95,7 @@ fun App(db: Db, dbPath: String) {
                     Screen.Audit -> AuditScreen(db, reload) { reload++ }
                     Screen.Backup -> BackupScreen(db)
                     Screen.Server -> ServerScreen(db)
+                    Screen.Users -> UsersScreen(db, reload, user) { reload++ }
                     Screen.Settings -> SettingsScreen(db)
                     Screen.About -> About(dbPath)
                 }
@@ -101,11 +105,14 @@ fun App(db: Db, dbPath: String) {
 }
 
 @Composable
-private fun Sidebar(current: Screen, onPick: (Screen) -> Unit) {
+private fun Sidebar(current: Screen, user: UserRow, onLogout: () -> Unit, onPick: (Screen) -> Unit) {
     Column(Modifier.width(210.dp).fillMaxHeight().background(Rail).padding(14.dp)) {
         Text("cc khata", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Text("Windows till  " + APP_VERSION, color = Color(0xFF8FA396), fontSize = 10.sp)
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(10.dp))
+        Text(user.name, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(user.role.label, color = Color(0xFF8FA396), fontSize = 10.sp)
+        Spacer(Modifier.height(16.dp))
         Screen.entries.forEach { s ->
             val on = s == current
             Box(
@@ -117,6 +124,10 @@ private fun Sidebar(current: Screen, onPick: (Screen) -> Unit) {
                 Text(s.label, color = Color.White, fontSize = 13.sp,
                     fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
             }
+        }
+        Spacer(Modifier.weight(1f))
+        Box(Modifier.fillMaxWidth().clickable { onLogout() }.padding(vertical = 8.dp)) {
+            Text("Sign out", color = Color(0xFFB8C4BB), fontSize = 11.sp)
         }
     }
 }
@@ -1103,6 +1114,132 @@ private fun DevicesCard(db: Db, running: Boolean) {
                         OutlinedButton(onClick = {
                             com.swamendu.cckhata.data.Devices.revoke(db, d.id); tick++
                         }) { Text("revoke", fontSize = 10.sp) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun LoginScreen(db: Db, onLogin: (UserRow) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var pin by remember { mutableStateOf("") }
+    var err by remember { mutableStateOf("") }
+    val firstRun = remember { Users.count(db) == 0 }
+
+    Box(Modifier.fillMaxSize().background(Rail), contentAlignment = androidx.compose.ui.Alignment.Center) {
+        Card(Modifier.width(360.dp)) {
+            Column(Modifier.padding(20.dp)) {
+                Text("cc khata", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Ink)
+                Text(
+                    if (firstRun) "First run - create the owner of this shop"
+                    else "Sign in",
+                    fontSize = 11.sp, color = Muted
+                )
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(name, { name = it; err = "" }, label = { Text("Name") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(pin, { pin = it; err = "" }, label = { Text("PIN") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(12.dp))
+                Button(onClick = {
+                    try {
+                        if (firstRun) {
+                            val id = Users.create(db, name, pin, Role.OWNER)
+                            onLogin(UserRow(id, name.trim(), Role.OWNER, true))
+                        } else {
+                            val u = Users.verify(db, name, pin)
+                            if (u == null) err = "Wrong name or PIN" else onLogin(u)
+                        }
+                    } catch (e: Exception) {
+                        err = e.message ?: e.toString()
+                    }
+                }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (firstRun) "Create the owner" else "Sign in")
+                }
+                if (err.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(err, fontSize = 11.sp, color = Bad)
+                }
+                if (firstRun) {
+                    Spacer(Modifier.height(8.dp))
+                    Text("The PIN is at least four digits. It is stored hashed, never as typed.",
+                        fontSize = 10.sp, color = Muted)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UsersScreen(db: Db, reload: Int, me: UserRow, onChanged: () -> Unit) {
+    val people = remember(reload) { Users.list(db) }
+    var name by remember { mutableStateOf("") }
+    var pin by remember { mutableStateOf("") }
+    var role by remember { mutableStateOf(Role.CASHIER) }
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(true) }
+    val mayManage = me.role.can(com.swamendu.cckhata.domain.Action.MANAGE_USERS)
+
+    Column(Modifier.fillMaxSize().padding(20.dp)) {
+        Heading("People", "Who works here, and what each of them may do")
+        Spacer(Modifier.height(12.dp))
+        if (mayManage) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(name, { name = it }, label = { Text("Name") },
+                            singleLine = true, modifier = Modifier.weight(1.4f))
+                        OutlinedTextField(pin, { pin = it }, label = { Text("PIN") },
+                            singleLine = true, modifier = Modifier.width(120.dp))
+                        Button(onClick = {
+                            try {
+                                Users.create(db, name, pin, role)
+                                ok = true; msg = "Added " + name
+                                name = ""; pin = ""; onChanged()
+                            } catch (e: Exception) {
+                                ok = false; msg = "Could not add: " + (e.message ?: e.toString())
+                            }
+                        }) { Text("Add person") }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Role.entries.forEach { r ->
+                            OutlinedButton(onClick = { role = r }) {
+                                Text((if (role == r) "\u25CF " else "\u25CB ") + r.label, fontSize = 10.sp)
+                            }
+                        }
+                    }
+                    if (msg.isNotBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
+                    }
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+        } else {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp)) {
+                    Text("Only the owner can add or remove people.", fontSize = 12.sp, color = Muted)
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+        }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(10.dp)) {
+                people.forEach { p ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
+                        Text(p.name, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        Text(p.role.label, fontSize = 12.sp, color = Muted, modifier = Modifier.width(180.dp))
+                        Text(if (p.active) "active" else "left", fontSize = 11.sp,
+                            color = if (p.active) ShopGreen else Muted, modifier = Modifier.width(80.dp))
+                        if (mayManage && p.active && p.id != me.id) {
+                            OutlinedButton(onClick = { Users.deactivate(db, p.id); onChanged() }) {
+                                Text("deactivate", fontSize = 10.sp)
+                            }
+                        }
                     }
                 }
             }
