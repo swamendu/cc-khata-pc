@@ -47,6 +47,27 @@ object Billing {
         return InvoiceNumber.financialYear(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1)
     }
 
+    /**
+     * A cancelled bill never happened, but its number did.
+     *
+     * The stock comes back to the shelf, the reason is recorded, and the number stays spent - a
+     * voided invoice is never reissued, because the series must stay consecutive and honest.
+     */
+    fun cancel(db: Db, inv: String, reason: String): Long {
+        require(reason.isNotBlank()) { "a cancellation needs a reason" }
+        val row = db.query("SELECT ms, IFNULL(cancelled,0) AS c FROM bills WHERE inv = ?", inv.trim())
+            .firstOrNull() ?: throw IllegalStateException("no bill numbered " + inv)
+        if (((row["c"] as? Number)?.toInt() ?: 0) != 0) {
+            throw IllegalStateException("that bill is already cancelled")
+        }
+        val ms = (row["ms"] as? Number)?.toLong() ?: 0L
+        db.tx {
+            db.update("UPDATE bills SET cancelled = 1, cancelReason = ? WHERE ms = ?", reason.trim(), ms)
+            db.update("UPDATE units SET status = 'IN_STOCK', billMs = 0 WHERE billMs = ?", ms)
+        }
+        return ms
+    }
+
     fun today(now: Long = System.currentTimeMillis()): String {
         val c = Calendar.getInstance().apply { timeInMillis = now }
         return String.format("%02d/%02d/%04d", c.get(Calendar.DAY_OF_MONTH),

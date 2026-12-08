@@ -226,23 +226,110 @@ private fun Dashboard(db: Db, reload: Int, onSeed: () -> Unit) {
 
 @Composable
 private fun Bills(db: Db, reload: Int) {
-    val bills = remember(reload) { Repo.recentBills(db) }
-    Column(Modifier.fillMaxSize().padding(20.dp)) {
-        Heading("Bills", bills.size.toString() + " shown - the print button reprints from the saved row")
-        Spacer(Modifier.height(12.dp))
-        BillTable(bills, onPrint = { row -> Reprint.receipt(db, row.inv)?.let { r ->
+    var selected by remember { mutableStateOf<String?>(null) }
+    var reason by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(true) }
+    var local by remember { mutableStateOf(0) }
+    val bills = remember(reload, local) { Repo.recentBills(db) }
+    val detail = remember(selected, local) { selected?.let { com.swamendu.cckhata.data.BillView.byInv(db, it) } }
+
+    fun printRow(inv: String) {
+        Reprint.receipt(db, inv)?.let { r ->
             val cfg = Printer.load(db)
-            if (cfg.mode == PrinterMode.HTML) Printing.open(
-                Printing.billHtml(r.inv, r.date, r.outletName, r.gstin,
-                    com.swamendu.cckhata.data.NewBill(buyerName = r.buyer, buyerPhone = r.buyerPhone, buyerGst = r.buyerGst),
+            if (cfg.mode == PrinterMode.HTML) {
+                Printing.open(Printing.billHtml(r.inv, r.date, r.outletName, r.gstin,
+                    com.swamendu.cckhata.data.NewBill(buyerName = r.buyer, buyerPhone = r.buyerPhone,
+                        buyerGst = r.buyerGst),
                     com.swamendu.cckhata.domain.computeBillPaise(emptyList())), r.inv)
-            else Printer.send(com.swamendu.cckhata.domain.EscPos.receipt(r, cfg.width), cfg, r.inv)
-        } })
+            } else {
+                Printer.send(com.swamendu.cckhata.domain.EscPos.receipt(r, cfg.width), cfg, r.inv)
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
+        Heading("Bills", bills.size.toString() + " shown - tap a bill to open it")
+        Spacer(Modifier.height(12.dp))
+
+        val d = detail
+        if (d != null) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp)) {
+                    Row(Modifier.fillMaxWidth()) {
+                        Column(Modifier.weight(1f)) {
+                            Text(d.inv, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Ink)
+                            Text(d.date + (if (d.phone.isBlank()) "" else "  ·  " + d.phone), fontSize = 10.sp, color = Muted)
+                            Text(if (d.buyer.isBlank()) "Walk-in customer" else d.buyer,
+                                fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                        OutlinedButton(onClick = { selected = null }) { Text("close", fontSize = 10.sp) }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    if (d.cancelled) {
+                        Text("CANCELLED  ·  " + d.cancelReason, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Bad)
+                        Spacer(Modifier.height(6.dp))
+                    }
+                    d.lines.forEach { l ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                            Text(l.model, fontSize = 12.sp, modifier = Modifier.weight(2f))
+                            Text(l.serial, fontSize = 11.sp, color = Muted, modifier = Modifier.weight(1.4f))
+                            Text(com.swamendu.cckhata.domain.Paise(l.amountPaise).format(), fontSize = 12.sp,
+                                modifier = Modifier.width(120.dp))
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(Modifier.fillMaxWidth()) {
+                        Text("Taxable", fontSize = 11.sp, color = Muted, modifier = Modifier.width(120.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(d.taxablePaise).format(), fontSize = 11.sp)
+                    }
+                    Row(Modifier.fillMaxWidth()) {
+                        Text(if (d.interState) "IGST" else "CGST + SGST", fontSize = 11.sp, color = Muted,
+                            modifier = Modifier.width(120.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(d.cgstPaise + d.sgstPaise + d.igstPaise).format(),
+                            fontSize = 11.sp)
+                    }
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                        Text("Total", fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(120.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(d.totalPaise).format(), fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold)
+                    }
+                    Text("Paid " + com.swamendu.cckhata.domain.Paise(d.paidPaise).format() +
+                        "  ·  balance " + com.swamendu.cckhata.domain.Paise(d.balancePaise).format(),
+                        fontSize = 11.sp, color = if (d.balancePaise != 0L) Warn else ShopGreen)
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { printRow(d.inv) }) { Text("Print") }
+                        if (!d.cancelled) {
+                            OutlinedTextField(reason, { reason = it }, label = { Text("Reason for cancelling") },
+                                singleLine = true, modifier = Modifier.weight(1f))
+                            OutlinedButton(onClick = {
+                                try {
+                                    com.swamendu.cckhata.data.Billing.cancel(db, d.inv, reason)
+                                    ok = true; msg = "Cancelled " + d.inv + " - the stock is back"
+                                    reason = ""
+                                    local++
+                                } catch (e: Exception) {
+                                    ok = false; msg = "Could not cancel: " + (e.message ?: e.toString())
+                                }
+                            }) { Text("Cancel bill", fontSize = 11.sp) }
+                        }
+                    }
+                    if (msg.isNotBlank()) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+
+        BillTable(bills, onPrint = { row -> printRow(row.inv) }, onSelect = { row -> selected = row.inv })
     }
 }
 
 @Composable
-private fun BillTable(bills: List<BillRow>, onPrint: ((BillRow) -> Unit)? = null) {
+private fun BillTable(bills: List<BillRow>, onPrint: ((BillRow) -> Unit)? = null, onSelect: ((BillRow) -> Unit)? = null) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(6.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
@@ -255,7 +342,9 @@ private fun BillTable(bills: List<BillRow>, onPrint: ((BillRow) -> Unit)? = null
             Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFE6EAE6)))
             LazyColumn(Modifier.fillMaxWidth().height(400.dp)) {
                 items(bills) { b ->
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp)) {
+                    Row(Modifier.fillMaxWidth()
+                        .then(if (onSelect != null) Modifier.clickable { onSelect(b) } else Modifier)
+                        .padding(horizontal = 8.dp, vertical = 7.dp)) {
                         Text(b.inv, fontSize = 12.sp, modifier = Modifier.width(150.dp))
                         Text(if (b.buyer.isBlank()) "Walk-in" else b.buyer, fontSize = 12.sp,
                             modifier = Modifier.weight(1f))
