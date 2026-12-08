@@ -25,7 +25,8 @@ object Schema {
            brand TEXT DEFAULT '', cls TEXT DEFAULT '', branch TEXT DEFAULT '')""",
         """CREATE TABLE IF NOT EXISTS units(id INTEGER PRIMARY KEY AUTOINCREMENT, grnId INTEGER,
            lineId INTEGER, sku TEXT, serial1 TEXT, serial2 TEXT, cost REAL DEFAULT 0, dateIn TEXT,
-           status TEXT DEFAULT 'PENDING', billMs INTEGER DEFAULT 0, branch TEXT DEFAULT '')""",
+           status TEXT DEFAULT 'PENDING', billMs INTEGER DEFAULT 0, branch TEXT DEFAULT '',
+           mrp INTEGER DEFAULT 0)""",
         """CREATE TABLE IF NOT EXISTS schemes(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT,
            brand TEXT DEFAULT '', kind TEXT DEFAULT 'SLAB', fromMs INTEGER DEFAULT 0,
            toMs INTEGER DEFAULT 0, perUnit REAL DEFAULT 0, dealerShare REAL DEFAULT 0,
@@ -51,7 +52,17 @@ object Schema {
 
     fun create(db: Db) {
         DDL.forEach { db.exec(it) }
+        // columns added after a table already exists: CREATE TABLE IF NOT EXISTS will not add them
+        for (sql in ADDED_COLUMNS) {
+            try { db.exec(sql) } catch (e: Exception) { /* already there */ }
+        }
     }
+
+    private val ADDED_COLUMNS = listOf(
+        "ALTER TABLE units ADD COLUMN mrp INTEGER DEFAULT 0",
+        "ALTER TABLE units ADD COLUMN branch TEXT DEFAULT ''",
+        "ALTER TABLE bills ADD COLUMN gstin TEXT DEFAULT ''"
+    )
 
     /**
      * The columns that hold money. They store PAISE, not rupees.
@@ -66,7 +77,7 @@ object Schema {
         "schemes" to listOf("perUnit", "dealerShare"),
         "scheme_claims" to listOf("amount"),
         "stock" to listOf("cost", "mrp"),
-        "units" to listOf("cost")
+        "units" to listOf("cost", "mrp")
     )
 
     fun migrateToPaise(db: Db) {

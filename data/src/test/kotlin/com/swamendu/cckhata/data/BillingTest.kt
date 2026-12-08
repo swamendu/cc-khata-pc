@@ -117,7 +117,7 @@ class BillingTest {
                 ), at(2026, 12, 8))
             } catch (e: Exception) { threw = true }
             assertTrue(threw, "an invoice for goods the shop never received must be impossible")
-            assertEquals(0L, db.query("SELECT COUNT(*) AS n FROM bills").first()["n"] as Long,
+            assertEquals(0L, (db.query("SELECT COUNT(*) AS n FROM bills").first()["n"] as Number).toLong(),
                 "and no bill row is left behind")
         } finally { db.close() }
     }
