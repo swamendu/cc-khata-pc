@@ -1072,5 +1072,38 @@ private fun ServerScreen(db: Db) {
                     fontSize = 10.sp, color = Warn)
             }
         }
+        Spacer(Modifier.height(14.dp))
+        DevicesCard(db, running)
+    }
+}
+
+@Composable
+private fun DevicesCard(db: Db, running: Boolean) {
+    var tick by remember { mutableStateOf(0) }
+    val devices = remember(tick, running) { com.swamendu.cckhata.data.Devices.list(db) }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Paired devices", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                OutlinedButton(onClick = { tick++ }) { Text("Refresh") }
+            }
+            Spacer(Modifier.height(6.dp))
+            if (devices.isEmpty()) {
+                Text("No phone has paired yet. A phone reads the code above and posts it to /pair.",
+                    fontSize = 11.sp, color = Muted)
+            }
+            devices.forEach { d ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    Text(d.name, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    Text(if (d.revoked) "revoked" else "paired", fontSize = 11.sp,
+                        color = if (d.revoked) Muted else ShopGreen, modifier = Modifier.width(80.dp))
+                    if (!d.revoked) {
+                        OutlinedButton(onClick = {
+                            com.swamendu.cckhata.data.Devices.revoke(db, d.id); tick++
+                        }) { Text("revoke", fontSize = 10.sp) }
+                    }
+                }
+            }
+        }
     }
 }

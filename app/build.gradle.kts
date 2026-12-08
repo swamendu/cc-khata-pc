@@ -16,6 +16,7 @@ dependencies {
     implementation("io.ktor:ktor-server-core-jvm:3.6.2")
     implementation("io.ktor:ktor-server-cio-jvm:3.6.2")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
+    implementation("org.json:json:20260814")
 }
 
 compose.desktop {
