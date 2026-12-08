@@ -58,7 +58,8 @@ private val Blue = Color(0xFF1565C0)
 
 enum class Screen(val label: String) {
     Bill("New bill"), Dashboard("Dashboard"), Bills("Bills"), Margin("Margin"),
-    Gst("GSTR-1"), Stock("Stock"), Grn("Receive"), Purchases("Purchases"), Master("Catalogue"),
+    Gst("GSTR-1"), Stock("Stock"), Serial("Serial lookup"), Grn("Receive"),
+    Purchases("Purchases"), Master("Catalogue"),
     Schemes("Schemes"), PriceList("Price list"), Finance("Finance"), TradeIn("Trade-in"),
     Audit("Audit"), Customers("Customers"), Backup("Backup"),
     Server("Hub"), Users("People"), Settings("Printer"), About("About")
@@ -90,7 +91,8 @@ fun App(db: Db, dbPath: String, user: UserRow, onLogout: () -> Unit, initialScre
                     Screen.Margin -> MarginScreen(db, reload)
                     Screen.Gst -> GstScreen(db, reload)
                     Screen.Customers -> CustomersScreen(db, reload)
-                    Screen.Stock -> StockScreen(db, reload) { reload++ }
+                    Screen.Stock -> StockScreen(db, reload)
+                    Screen.Serial -> SerialScreen(db, reload) { reload++ }
                     Screen.Grn -> GrnScreen(db, reload) { reload++ }
                     Screen.Purchases -> PurchasesScreen(db, reload) { reload++ }
                     Screen.Master -> MasterScreen(db, reload) { reload++ }
@@ -1805,6 +1807,106 @@ private fun MasterScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                         Text(m.gstRate.toInt().toString() + "%", fontSize = 12.sp, modifier = Modifier.width(70.dp))
                         Text(m.warrantyMonths.toString() + " months", fontSize = 12.sp, color = Muted,
                             modifier = Modifier.width(100.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SerialScreen(db: Db, reload: Int) {
+    var query by remember { mutableStateOf("") }
+    var hit by remember { mutableStateOf<com.swamendu.cckhata.data.SerialHit?>(null) }
+    var loose by remember { mutableStateOf<List<com.swamendu.cckhata.data.SerialHit>>(emptyList()) }
+    var warranty by remember { mutableStateOf<String?>(null) }
+    var searched by remember { mutableStateOf(false) }
+    val recent = remember(reload) { com.swamendu.cckhata.data.Serials.recent(db, 40) }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
+        Heading("Serial lookup", "Type an IMEI to see where the handset came from and who took it")
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(query, { query = it }, label = { Text("IMEI or serial") },
+                        singleLine = true, modifier = Modifier.weight(1f))
+                    Button(onClick = {
+                        searched = true
+                        val exact = com.swamendu.cckhata.data.Serials.find(db, query)
+                        hit = exact
+                        loose = if (exact == null) com.swamendu.cckhata.data.Serials.findLoose(db, query) else emptyList()
+                        warranty = exact?.let { com.swamendu.cckhata.data.Serials.warrantyEndsOn(db, it) }
+                    }) { Text("Find") }
+                }
+                Spacer(Modifier.height(10.dp))
+                val h = hit
+                if (h != null) {
+                    Text(h.model, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Ink)
+                    Text(h.serial, fontSize = 11.sp, color = Muted)
+                    Spacer(Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(30.dp)) {
+                        Column {
+                            Text("STATUS", fontSize = 10.sp, color = Muted)
+                            Text(if (h.sold) "Sold" else "In stock", fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (h.sold) Warn else ShopGreen)
+                        }
+                        Column {
+                            Text("BILL", fontSize = 10.sp, color = Muted)
+                            Text(if (h.inv.isBlank()) "-" else h.inv, fontSize = 14.sp)
+                        }
+                        Column {
+                            Text("BUYER", fontSize = 10.sp, color = Muted)
+                            Text(if (h.buyer.isBlank()) "-" else h.buyer + (if (h.phone.isBlank()) "" else "  " + h.phone), fontSize = 14.sp)
+                        }
+                        Column {
+                            Text("COST", fontSize = 10.sp, color = Muted)
+                            Text(com.swamendu.cckhata.domain.Paise(h.costPaise).format(), fontSize = 14.sp)
+                        }
+                        Column {
+                            Text("WARRANTY TO", fontSize = 10.sp, color = Muted)
+                            Text(warranty ?: "-", fontSize = 14.sp)
+                        }
+                    }
+                } else if (searched) {
+                    Text(
+                        if (loose.isEmpty()) "No handset with that serial."
+                        else loose.size.toString() + " possible matches - type more digits.",
+                        fontSize = 12.sp, color = Warn
+                    )
+                    loose.take(5).forEach { l ->
+                        Text("- " + l.serial + "  " + l.model + "  " + l.status, fontSize = 11.sp, color = Muted)
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(10.dp)) {
+                Text("Recently handled", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
+                    Text("Serial", fontSize = 10.sp, color = Muted, modifier = Modifier.width(180.dp))
+                    Text("Model", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1.6f))
+                    Text("Status", fontSize = 10.sp, color = Muted, modifier = Modifier.width(100.dp))
+                    Text("Bill", fontSize = 10.sp, color = Muted, modifier = Modifier.width(170.dp))
+                    Text("Buyer", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f))
+                }
+                if (recent.isEmpty()) {
+                    Text("No handsets yet. Receive stock first.", fontSize = 11.sp, color = Muted,
+                        modifier = Modifier.padding(8.dp))
+                }
+                recent.forEach { r ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
+                        Text(r.serial, fontSize = 12.sp, modifier = Modifier.width(180.dp))
+                        Text(r.model, fontSize = 12.sp, modifier = Modifier.weight(1.6f))
+                        Text(if (r.sold) "Sold" else "In stock", fontSize = 12.sp,
+                            color = if (r.sold) Warn else ShopGreen, modifier = Modifier.width(100.dp))
+                        Text(if (r.inv.isBlank()) "-" else r.inv, fontSize = 12.sp, color = Muted,
+                            modifier = Modifier.width(170.dp))
+                        Text(if (r.buyer.isBlank()) "-" else r.buyer, fontSize = 12.sp, modifier = Modifier.weight(1f))
                     }
                 }
             }
