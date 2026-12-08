@@ -59,7 +59,7 @@ private val Blue = Color(0xFF1565C0)
 enum class Screen(val label: String) {
     Bill("New bill"), Dashboard("Dashboard"), Bills("Bills"), Margin("Margin"),
     Gst("GSTR-1"), Stock("Stock"), Grn("Receive"), Purchases("Purchases"),
-    Schemes("Schemes"), PriceList("Price list"), TradeIn("Trade-in"),
+    Schemes("Schemes"), PriceList("Price list"), Finance("Finance"), TradeIn("Trade-in"),
     Audit("Audit"), Customers("Customers"), Backup("Backup"),
     Server("Hub"), Users("People"), Settings("Printer"), About("About")
 }
@@ -95,6 +95,7 @@ fun App(db: Db, dbPath: String, user: UserRow, onLogout: () -> Unit, initialScre
                     Screen.Purchases -> PurchasesScreen(db, reload) { reload++ }
                     Screen.Schemes -> SchemesScreen(db, reload) { reload++ }
                     Screen.PriceList -> PriceListScreen(db, reload) { reload++ }
+                    Screen.Finance -> FinanceScreen(db, reload) { reload++ }
                     Screen.TradeIn -> TradeInScreen(db, reload) { reload++ }
                     Screen.Audit -> AuditScreen(db, reload) { reload++ }
                     Screen.Backup -> BackupScreen(db)
@@ -1560,6 +1561,126 @@ private fun PurchasesScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                         Text(p.mode, fontSize = 12.sp, color = Muted, modifier = Modifier.width(90.dp))
                         Text(p.ref, fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1f))
                         Text(com.swamendu.cckhata.domain.Paise(p.amountPaise).format(), fontSize = 12.sp, modifier = Modifier.width(130.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FinanceScreen(db: Db, reload: Int, onChanged: () -> Unit) {
+    val rows = remember(reload) { com.swamendu.cckhata.data.Finance.list(db) }
+    val sum = remember(reload) { com.swamendu.cckhata.data.Finance.summary(db) }
+    var inv by remember { mutableStateOf("") }
+    var buyer by remember { mutableStateOf("") }
+    var lender by remember { mutableStateOf("") }
+    var tenure by remember { mutableStateOf("9") }
+    var financed by remember { mutableStateOf("") }
+    var disbursed by remember { mutableStateOf("") }
+    var settleInv by remember { mutableStateOf("") }
+    var received by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(true) }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
+        Heading("Finance", "A financed sale pays later, sometimes short. The shortfall is a cost.")
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Tile(Modifier.weight(1f), "Financed", com.swamendu.cckhata.domain.Paise(sum.financedPaise).format())
+            Tile(Modifier.weight(1f), "Received", com.swamendu.cckhata.domain.Paise(sum.receivedPaise).format(), ShopGreen)
+            Tile(Modifier.weight(1f), "Pending", com.swamendu.cckhata.domain.Paise(sum.pendingPaise).format(), Warn)
+            Tile(Modifier.weight(1f), "Subsidy borne", com.swamendu.cckhata.domain.Paise(sum.subsidyPaise).format(),
+                if (sum.subsidyPaise > 0) Warn else ShopGreen)
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("Add a finance line", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(inv, { inv = it }, label = { Text("Invoice") }, singleLine = true, modifier = Modifier.weight(1.6f))
+                    OutlinedTextField(buyer, { buyer = it }, label = { Text("Buyer") }, singleLine = true, modifier = Modifier.weight(1.2f))
+                    OutlinedTextField(lender, { lender = it }, label = { Text("Lender") }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(tenure, { tenure = it }, label = { Text("Tenure") }, singleLine = true, modifier = Modifier.width(100.dp))
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(financed, { financed = it }, label = { Text("Financed") }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(disbursed, { disbursed = it }, label = { Text("Disbursed") }, singleLine = true, modifier = Modifier.weight(1f))
+                    Button(onClick = {
+                        try {
+                            com.swamendu.cckhata.data.Finance.record(db, inv, buyer, "", lender,
+                                tenure.toIntOrNull() ?: 0, "",
+                                financed.toDoubleOrNull() ?: 0.0, disbursed.toDoubleOrNull() ?: 0.0)
+                            ok = true; msg = "Added " + inv
+                            inv = ""; buyer = ""; lender = ""; financed = ""; disbursed = ""
+                            onChanged()
+                        } catch (e: Exception) {
+                            ok = false; msg = "Could not add: " + (e.message ?: e.toString())
+                        }
+                    }) { Text("Add") }
+                }
+                if (msg.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("Settle a line", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("The lender has paid. Enter what actually arrived; anything short is the shop's cost.",
+                    fontSize = 10.sp, color = Muted)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(settleInv, { settleInv = it }, label = { Text("Invoice") },
+                        singleLine = true, modifier = Modifier.weight(1.6f))
+                    OutlinedTextField(received, { received = it }, label = { Text("Received") },
+                        singleLine = true, modifier = Modifier.weight(1f))
+                    Button(onClick = {
+                        try {
+                            val row = rows.firstOrNull { it.inv.equals(settleInv.trim(), true) }
+                                ?: throw IllegalStateException("no finance line for " + settleInv)
+                            com.swamendu.cckhata.data.Finance.settle(db, row.ms, received.toDoubleOrNull() ?: 0.0)
+                            ok = true; msg = "Settled " + settleInv
+                            settleInv = ""; received = ""
+                            onChanged()
+                        } catch (e: Exception) {
+                            ok = false; msg = "Could not settle: " + (e.message ?: e.toString())
+                        }
+                    }) { Text("Settle") }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(10.dp)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
+                    Text("Invoice", fontSize = 10.sp, color = Muted, modifier = Modifier.width(160.dp))
+                    Text("Buyer", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1.4f))
+                    Text("Lender", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f))
+                    Text("Financed", fontSize = 10.sp, color = Muted, modifier = Modifier.width(120.dp))
+                    Text("Received", fontSize = 10.sp, color = Muted, modifier = Modifier.width(120.dp))
+                    Text("Status", fontSize = 10.sp, color = Muted, modifier = Modifier.width(100.dp))
+                }
+                if (rows.isEmpty()) {
+                    Text("No finance lines yet", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                }
+                rows.forEach { f ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
+                        Text(f.inv, fontSize = 12.sp, modifier = Modifier.width(160.dp))
+                        Text(f.buyer, fontSize = 12.sp, modifier = Modifier.weight(1.4f))
+                        Text(f.lender, fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1f))
+                        Text(com.swamendu.cckhata.domain.Paise(f.financedPaise).format(), fontSize = 12.sp, modifier = Modifier.width(120.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(f.receivedPaise).format(), fontSize = 12.sp, modifier = Modifier.width(120.dp))
+                        Text(f.status, fontSize = 12.sp,
+                            color = if (f.settled) ShopGreen else Warn,
+                            modifier = Modifier.width(100.dp))
                     }
                 }
             }
