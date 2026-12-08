@@ -692,6 +692,31 @@ private fun StockScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 }
             }
         }
+        Spacer(Modifier.height(12.dp))
+        var csv by remember { mutableStateOf("") }
+        var report by remember { mutableStateOf("") }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("Import a price list", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Paste rows as: model,brand,hsn,gst,mrp,dp,mop,cash,card,finance",
+                    fontSize = 10.sp, color = Muted)
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(csv, { csv = it }, label = { Text("Rows") },
+                    modifier = Modifier.fillMaxWidth().height(120.dp))
+                Spacer(Modifier.height(6.dp))
+                Button(onClick = {
+                    val r = com.swamendu.cckhata.data.PriceImport.into(db, csv)
+                    report = "Imported " + r.imported + ", skipped " + r.skipped +
+                        (if (r.problems.isEmpty()) "" else "  ·  " + r.problems.take(3).joinToString("; "))
+                    if (r.imported > 0) { csv = ""; onChanged() }
+                }) { Text("Import") }
+                if (report.isNotBlank()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(report, fontSize = 11.sp, color = Ink)
+                }
+            }
+        }
+
         Spacer(Modifier.height(14.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp)) {
@@ -1466,6 +1491,31 @@ private fun PriceListScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 }
             }
         }
+        Spacer(Modifier.height(12.dp))
+        var csv by remember { mutableStateOf("") }
+        var report by remember { mutableStateOf("") }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("Import a price list", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Paste rows as: model,brand,hsn,gst,mrp,dp,mop,cash,card,finance",
+                    fontSize = 10.sp, color = Muted)
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(csv, { csv = it }, label = { Text("Rows") },
+                    modifier = Modifier.fillMaxWidth().height(120.dp))
+                Spacer(Modifier.height(6.dp))
+                Button(onClick = {
+                    val r = com.swamendu.cckhata.data.PriceImport.into(db, csv)
+                    report = "Imported " + r.imported + ", skipped " + r.skipped +
+                        (if (r.problems.isEmpty()) "" else "  ·  " + r.problems.take(3).joinToString("; "))
+                    if (r.imported > 0) { csv = ""; onChanged() }
+                }) { Text("Import") }
+                if (report.isNotBlank()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(report, fontSize = 11.sp, color = Ink)
+                }
+            }
+        }
+
         Spacer(Modifier.height(14.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp)) {
@@ -2048,6 +2098,65 @@ private fun ReportScreen(db: Db, reload: Int) {
                         Text(inr(d.salesPaise), fontSize = 12.sp, fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f))
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun OnboardingScreen(db: Db, onDone: () -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var address by remember { mutableStateOf("") }
+    var gstin by remember { mutableStateOf("") }
+    var prefix by remember { mutableStateOf("S01") }
+    var phone by remember { mutableStateOf("") }
+    var err by remember { mutableStateOf("") }
+    val state = com.swamendu.cckhata.domain.stateFromGstin(gstin)
+
+    Box(Modifier.fillMaxSize().background(Rail), contentAlignment = androidx.compose.ui.Alignment.Center) {
+        Card(Modifier.width(560.dp)) {
+            Column(Modifier.padding(20.dp)) {
+                Text("Set up this shop", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Ink)
+                Text("The GSTIN decides the State, and the State decides the tax on every bill.",
+                    fontSize = 11.sp, color = Muted)
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(name, { name = it; err = "" }, label = { Text("Shop name") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(address, { address = it; err = "" }, label = { Text("Address") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(gstin, { gstin = it.uppercase().take(15); err = "" },
+                        label = { Text("GSTIN") }, singleLine = true, modifier = Modifier.weight(2f))
+                    OutlinedTextField(phone, { phone = it }, label = { Text("Phone") },
+                        singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(prefix, { prefix = it.uppercase().take(3); err = "" },
+                        label = { Text("Invoice prefix") }, singleLine = true, modifier = Modifier.width(150.dp))
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    if (state == null) "Enter the 15-character GSTIN"
+                    else "State " + state + " - " + com.swamendu.cckhata.domain.stateName(state),
+                    fontSize = 11.sp,
+                    color = if (state == null) Muted else ShopGreen
+                )
+                Spacer(Modifier.height(12.dp))
+                Button(onClick = {
+                    try {
+                        com.swamendu.cckhata.data.Onboarding.setup(db, com.swamendu.cckhata.data.ShopSetup(
+                            name = name, address = address, gstin = gstin, state = state ?: "",
+                            invoicePrefix = prefix, phone = phone
+                        ))
+                        onDone()
+                    } catch (e: Exception) {
+                        err = e.message ?: e.toString()
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text("Save and start") }
+                if (err.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(err, fontSize = 11.sp, color = Bad)
                 }
             }
         }
