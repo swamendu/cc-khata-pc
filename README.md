@@ -15,7 +15,7 @@ toolchain, the packaging and the platform APIs.
 
 ```
 cc-khata-pc-v<version>-<stage>-release.exe
-cc-khata-pc-v<version>-<stage>-release.msi     e.g. cc-khata-pc-v1.0.0-PP1.0-release.exe
+cc-khata-pc-v<version>-<stage>-release.msi     e.g. cc-khata-pc-v1.0.0-PP1.1-release.exe
 ```
 
 `PP` is Port Phase, kept separate from PenKhata's Phase 1-4 so "P2" always means PenKhata's
@@ -25,8 +25,8 @@ memory phase and "PP-1" always means a port step.
 
 | Phase | Stage | What it does | Status |
 |---|---|---|---|
-| PP-1 Foundation | PP-1.0 | Project skeleton, domain ported, SQLite over JDBC, Compose shell, `.exe` pipeline | **current** |
-| | PP-1.1 | Domain parity: every money_test.py rule mirrored in Kotlin | pending |
+| PP-1 Foundation | PP-1.0 | Project skeleton, domain ported, SQLite over JDBC, Compose shell, `.exe` pipeline | done - `1.0.0-PP1.0` |
+| | PP-1.1 | Domain parity: finance, schemes, ageing, price list, GSTR-1, merge, cash limit, credit note | **current** - `1.0.0-PP1.1` |
 | PP-2 The bill | PP-2.1 | Money to integer paise (the irreversible one) | pending |
 | | PP-2.2 | Billing form and the printed bill | pending |
 | | PP-2.3 | Thermal printer, ESC/POS | pending |
@@ -51,4 +51,4 @@ gradle :app:packageExe
 
 No wrapper is committed yet: run `gradle wrapper` once on Windows to add one.
 
-CI does this on every push and uploads `cc-khata-pc-v1.0.0-PP1.0-release.exe`.
+CI does this on every push and uploads `cc-khata-pc-v1.0.0-PP1.1-release.exe`.

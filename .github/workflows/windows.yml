@@ -40,8 +40,10 @@ jobs:
       - name: rename to the phase-stage convention
         shell: pwsh
         run: |
-          $ver   = "1.0.0"
-          $stage = "PP1.0"
+          # one source for the build name, the same idea as versionName on Android
+          $ver   = (Select-String -Path gradle.properties -Pattern '^cckhata.version=').Line -replace 'cckhata.version=',''
+          $stage = (Select-String -Path gradle.properties -Pattern '^cckhata.stage=').Line   -replace 'cckhata.stage=',''
+          Write-Host "building cc-khata-pc v$ver-$stage"
           New-Item -ItemType Directory -Force -Path out | Out-Null
           Get-ChildItem app/build/compose/binaries/main/exe -Filter *.exe -ErrorAction SilentlyContinue |
             ForEach-Object { Copy-Item $_.FullName "out/cc-khata-pc-v$ver-$stage-release.exe" }
