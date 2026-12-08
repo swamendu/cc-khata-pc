@@ -38,6 +38,7 @@ jobs:
         run: gradle :app:packageExe :app:packageMsi --no-daemon --console=plain
 
       - name: rename to the phase-stage convention
+        id: name
         shell: pwsh
         run: |
           # one source for the build name, the same idea as versionName on Android
@@ -50,8 +51,9 @@ jobs:
           Get-ChildItem app/build/compose/binaries/main/msi -Filter *.msi -ErrorAction SilentlyContinue |
             ForEach-Object { Copy-Item $_.FullName "out/cc-khata-pc-v$ver-$stage-release.msi" }
           Get-ChildItem out
+          Write-Output "stage=$stage" >> $env:GITHUB_OUTPUT
 
       - uses: actions/upload-artifact@v4
         with:
-          name: cc-khata-pc-PP1.0
+          name: cc-khata-pc-${{ steps.name.outputs.stage }}
           path: out/*
