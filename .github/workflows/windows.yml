@@ -66,8 +66,11 @@ jobs:
             Select-Object -First 1
           if (-not $exe) { throw "no app image was produced" }
           Write-Host "running $($exe.FullName) --selftest"
-          & $exe.FullName --selftest
-          if ($LASTEXITCODE -ne 0) { throw "self test failed with exit code $LASTEXITCODE" }
+          # a jpackage app image is a GUI-subsystem exe, so PowerShell does not wait for it and
+          # $LASTEXITCODE is stale. Start-Process -Wait is the only reliable way to read its code.
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList "--selftest" -Wait -PassThru -NoNewWindow
+          if ($p.ExitCode -ne 0) { throw "self test failed with exit code $($p.ExitCode)" }
+          Write-Host "the packaged app passed its self test"
 
       - name: install the MSI silently and run the installed app
         shell: pwsh
@@ -84,9 +87,11 @@ jobs:
           }
           if (-not $installed) { throw "the MSI did not install cc-khata.exe" }
           Write-Host "installed at $($installed.FullName)"
-          & $installed.FullName --version
-          & $installed.FullName --selftest
-          if ($LASTEXITCODE -ne 0) { throw "the installed app failed its self test" }
+          $v = Start-Process -FilePath $installed.FullName -ArgumentList "--version" -Wait -PassThru -NoNewWindow
+          if ($v.ExitCode -ne 0) { throw "the installed app would not even print its version" }
+          $t = Start-Process -FilePath $installed.FullName -ArgumentList "--selftest" -Wait -PassThru -NoNewWindow
+          if ($t.ExitCode -ne 0) { throw "the installed app failed its self test with $($t.ExitCode)" }
+          Write-Host "the installed app passed its self test"
 
       - name: sign the installers (only when a certificate is configured)
         if: env.HAS_CERT == 'true'
