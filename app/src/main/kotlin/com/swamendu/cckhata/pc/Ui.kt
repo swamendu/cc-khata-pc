@@ -240,7 +240,7 @@ private fun BillTable(bills: List<BillRow>, onPrint: ((BillRow) -> Unit)? = null
                 Text("Buyer", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f))
                 Text("Total", fontSize = 10.sp, color = Muted, modifier = Modifier.width(90.dp))
                 Text("Margin", fontSize = 10.sp, color = Muted, modifier = Modifier.width(90.dp))
-                if (onPrint != null) Text("", fontSize = 10.sp, modifier = Modifier.width(60.dp))
+                if (onPrint != null) Text("", fontSize = 10.sp, modifier = Modifier.width(90.dp))
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFE6EAE6)))
             LazyColumn(Modifier.fillMaxWidth().height(400.dp)) {
@@ -254,8 +254,10 @@ private fun BillTable(bills: List<BillRow>, onPrint: ((BillRow) -> Unit)? = null
                             color = if (b.cogs <= 0.004) Warn else ShopGreen,
                             modifier = Modifier.width(90.dp))
                         if (onPrint != null) {
-                            Box(Modifier.width(60.dp)) {
-                                OutlinedButton(onClick = { onPrint(b) }) { Text("print", fontSize = 10.sp) }
+                            Box(Modifier.width(90.dp)) {
+                                OutlinedButton(onClick = { onPrint(b) }) {
+                                    Text("print", fontSize = 10.sp, maxLines = 1)
+                                }
                             }
                         }
                     }
@@ -415,7 +417,7 @@ private fun About(db: Db, dbPath: String) {
             Column(Modifier.padding(16.dp)) {
                 Line("Version", APP_VERSION)
                 Line("Database", dbPath)
-                Line("Build", "PP-1.2 - the rules are wired into the screens")
+                Line("Build", "PP-5.6 - screens render, the hub answers, the app self-tests")
                 Line("Port", "Kotlin + Compose Multiplatform (desktop JVM)")
                 Line("Rules", "money, GST, invoice number, finance, schemes, ageing, cash limit, credit note")
             }
@@ -424,16 +426,15 @@ private fun About(db: Db, dbPath: String) {
         Spacer(Modifier.height(14.dp))
         UpdateCard(db)
         Spacer(Modifier.height(14.dp))
-        Text("What is not ported yet", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Text("What this build still does not do", fontWeight = FontWeight.Bold, fontSize = 13.sp)
         Spacer(Modifier.height(6.dp))
         listOf(
-            "Money to integer paise (PP-2.1)",
-            "Billing form and printed bill (PP-2.2)",
-            "Thermal printer / ESC-POS (PP-2.3)",
-            "Backup and restore of .pkh files (PP-2.4)",
-            "GRN, purchases, schemes, trade-ins, CRM (PP-3)",
-            "Embedded server, pairing and Android sync (PP-4)",
-            "Users and roles, code signing (PP-5)"
+            "The hub certificate is regenerated each launch (PP-4.5, parked)",
+            "The Android client is not built (PP-4.6, parked)",
+            "The installer does not add the firewall rule - use the Hub screen",
+            "Bills are not e-invoiced; no IRP connection yet",
+            "The build is unsigned until a certificate is added to CI",
+            "Permissions are checked in the screen, not in the database"
         ).forEach { Text("- " + it, fontSize = 11.sp, color = Muted) }
     }
 }
