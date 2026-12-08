@@ -1,4 +1,4 @@
-package in.cckhata.data
+package com.swamendu.cckhata.data
 
 /**
  * The tables carried over from the Android app, verbatim where they still make sense.

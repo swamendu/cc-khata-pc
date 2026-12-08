@@ -1,6 +1,6 @@
-package in.cckhata.pc
+package com.swamendu.cckhata.pc
 
-import in.cckhata.data.Db
+import com.swamendu.cckhata.data.Db
 
 data class BillRow(
     val ms: Long, val inv: String, val date: String, val buyer: String,

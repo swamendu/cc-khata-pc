@@ -1,4 +1,4 @@
-package in.cckhata.data
+package com.swamendu.cckhata.data
 
 import java.sql.Connection
 import java.sql.DriverManager

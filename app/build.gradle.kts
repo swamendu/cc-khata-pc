@@ -17,7 +17,7 @@ dependencies {
 
 compose.desktop {
     application {
-        mainClass = "in.cckhata.pc.MainKt"
+        mainClass = "com.swamendu.cckhata.pc.MainKt"
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)
             packageName = "cc-khata"

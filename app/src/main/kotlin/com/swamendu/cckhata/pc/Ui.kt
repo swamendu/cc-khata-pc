@@ -1,4 +1,4 @@
-package in.cckhata.pc
+package com.swamendu.cckhata.pc
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,7 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import in.cckhata.data.Db
+import com.swamendu.cckhata.data.Db
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date

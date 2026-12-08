@@ -1,4 +1,4 @@
-package in.cckhata.domain
+package com.swamendu.cckhata.domain
 
 import kotlin.math.ceil
 

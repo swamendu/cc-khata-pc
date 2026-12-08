@@ -1,4 +1,4 @@
-package in.cckhata.pc
+package com.swamendu.cckhata.pc
 
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.DpSize
@@ -6,8 +6,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.application
-import in.cckhata.data.Db
-import in.cckhata.data.Schema
+import com.swamendu.cckhata.data.Db
+import com.swamendu.cckhata.data.Schema
 import java.io.File
 
 const val APP_VERSION = "1.0.0-PP1.0"

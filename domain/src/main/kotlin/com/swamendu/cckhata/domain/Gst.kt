@@ -1,4 +1,4 @@
-package in.cckhata.domain
+package com.swamendu.cckhata.domain
 
 /**
  * Place of supply decides the tax. The buyer's registration state never decides it alone -

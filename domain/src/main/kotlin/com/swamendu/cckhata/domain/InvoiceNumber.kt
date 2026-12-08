@@ -1,4 +1,4 @@
-package in.cckhata.domain
+package com.swamendu.cckhata.domain
 
 /**
  * Rule 46(b): serially numbered, at most sixteen characters, only letters, digits, '-' and '/',
