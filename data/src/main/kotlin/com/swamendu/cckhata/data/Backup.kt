@@ -1,0 +1,214 @@
+package com.swamendu.cckhata.data
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.security.SecureRandom
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+import javax.crypto.Cipher
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.PBEKeySpec
+import javax.crypto.spec.SecretKeySpec
+
+data class ImportResult(val tables: Map<String, Int>, val bills: Int, val totalPaise: Long)
+
+/**
+ * The `.pkh` file, read and written.
+ *
+ * Money crosses this boundary as RUPEES, because that is what the Android app writes and what an
+ * existing PenPhata backup holds. Inside this app money is paise. The conversion happens here, in
+ * one place, so a restore can never leave a shop with a hundredth of its money.
+ */
+object Backup {
+
+    private const val MAGIC = "PKH1"
+
+    /** Tables we can carry, with the columns that exist in both apps. */
+    private val TABLES: Map<String, List<String>> = mapOf(
+        "branches" to listOf("code", "name", "address", "pincode", "gstin", "phone", "state", "series", "nextSerial", "invCode", "serialMonth"),
+        "people" to listOf("id", "name", "role", "branch", "phone", "active"),
+        "customers" to listOf("phone", "name", "addr1", "addr2", "pin", "gst", "state", "firstMs", "lastMs", "bills"),
+        "stock" to listOf("id", "model", "imei", "hsn", "cost", "mrp", "qty", "supplier", "addedOn", "brand", "cls"),
+        "units" to listOf("id", "grnId", "lineId", "sku", "serial1", "serial2", "cost", "dateIn", "status", "billMs"),
+        "schemes" to listOf("id", "name", "brand", "kind", "fromMs", "toMs", "perUnit", "dealerShare", "status", "note"),
+        "scheme_claims" to listOf("id", "schemeId", "billMs", "inv", "day", "modelCode", "imei", "qty", "amount", "status", "note", "createdMs"),
+        "credit_notes" to listOf("id", "cnNo", "billInv", "billMs", "date", "ms", "taxable", "cgst", "sgst", "igst", "tax", "total", "reason", "who"),
+        "finance" to listOf("ms", "inv", "date", "buyer", "phone", "lender", "tenure", "loanId", "financed", "disbursed", "receivedAmt", "status", "note")
+    )
+
+    private val BILL_COLUMNS = listOf("ms", "quote", "inv", "date", "payMode", "buyer", "bgst", "bphone", "bstate",
+        "total", "taxable", "cgst", "sgst", "igst", "tax", "interState", "cogs", "profit", "paid", "balance",
+        "cash", "upi", "card", "seller", "lines", "cancelled", "cancelReason", "branch", "series", "salesman", "gstin")
+
+    /** Columns that hold money and therefore need converting. */
+    private val MONEY = setOf("total", "taxable", "cgst", "sgst", "igst", "tax", "cogs", "profit",
+        "paid", "balance", "cash", "upi", "card", "cost", "mrp", "perUnit", "dealerShare", "amount",
+        "financed", "disbursed", "receivedAmt")
+
+    // ------------------------------------------------------------------ writing
+
+    fun toJson(db: Db): String {
+        val root = JSONObject()
+        root.put("type", "penkhata-backup")
+        root.put("format", 1)
+        root.put("money", "rupees")
+        root.put("source", "cc-khata-pc")
+        root.put("savedAt", java.util.Date().toString())
+
+        val invoices = JSONArray()
+        for (r in db.query("SELECT " + BILL_COLUMNS.joinToString(",") + " FROM bills ORDER BY ms")) {
+            val o = JSONObject()
+            for (c in BILL_COLUMNS) putCell(o, c, r[c], toRupees = true)
+            invoices.put(o)
+        }
+        root.put("invoices", invoices)
+
+        for ((table, cols) in TABLES) {
+            val arr = JSONArray()
+            for (r in db.query("SELECT " + cols.joinToString(",") + " FROM " + table)) {
+                val o = JSONObject()
+                for (c in cols) putCell(o, c, r[c], toRupees = true)
+                arr.put(o)
+            }
+            root.put(table, arr)
+        }
+        return root.toString(1)
+    }
+
+    private fun putCell(o: JSONObject, col: String, v: Any?, toRupees: Boolean) {
+        when {
+            v == null -> o.put(col, JSONObject.NULL)
+            col in MONEY && v is Number ->
+                o.put(col, if (toRupees) v.toLong() / 100.0 else v.toDouble())
+            v is Number -> o.put(col, v)
+            else -> o.put(col, v.toString())
+        }
+    }
+
+    // ------------------------------------------------------------------ reading
+
+    fun fromJson(db: Db, json: String): ImportResult {
+        val root = JSONObject(json)
+        require(root.optString("type") == "penkhata-backup") { "not a PenKhata backup" }
+        val counts = LinkedHashMap<String, Int>()
+
+        db.tx {
+            val invoices = root.optJSONArray("invoices") ?: JSONArray()
+            var n = 0
+            for (i in 0 until invoices.length()) {
+                val o = invoices.optJSONObject(i) ?: continue
+                insertRow(db, "bills", BILL_COLUMNS, o, fromRupees = true)
+                n++
+            }
+            counts["bills"] = n
+
+            for ((table, cols) in TABLES) {
+                val arr = root.optJSONArray(table) ?: continue
+                var c = 0
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    insertRow(db, table, cols, o, fromRupees = true)
+                    c++
+                }
+                counts[table] = c
+            }
+        }
+        val total = (db.query("SELECT IFNULL(SUM(total),0) AS v FROM bills").firstOrNull()?.get("v") as? Number)?.toLong() ?: 0L
+        val bills = (db.query("SELECT COUNT(*) AS n FROM bills").firstOrNull()?.get("n") as? Number)?.toInt() ?: 0
+        return ImportResult(counts, bills, total)
+    }
+
+    private fun insertRow(db: Db, table: String, cols: List<String>, o: JSONObject, fromRupees: Boolean) {
+        val present = cols.filter { o.has(it) && !o.isNull(it) }
+        if (present.isEmpty()) return
+        val sql = "INSERT OR REPLACE INTO " + table + "(" + present.joinToString(",") + ") VALUES(" +
+            present.joinToString(",") { "?" } + ")"
+        val args = present.map { c ->
+            val v = o.get(c)
+            when {
+                c in MONEY && v is Number -> Math.round(v.toDouble() * 100.0)
+                v is Number -> v
+                else -> v.toString()
+            }
+        }.toTypedArray()
+        db.update(sql, *args)
+    }
+
+    // ------------------------------------------------------------------ the file
+
+    fun writeFile(db: Db, target: File, password: String?): File {
+        val json = toJson(db).toByteArray(Charsets.UTF_8)
+        val zip = ByteArrayOutputStream()
+        ZipOutputStream(zip).use { z ->
+            z.putNextEntry(ZipEntry("backup.json"))
+            z.write(json)
+            z.closeEntry()
+        }
+        val bytes = if (password.isNullOrEmpty()) zip.toByteArray() else encrypt(zip.toByteArray(), password)
+        target.writeBytes(bytes)
+        return target
+    }
+
+    fun readFile(db: Db, source: File, password: String?): ImportResult {
+        val raw = source.readBytes()
+        val body = when {
+            isEncrypted(raw) -> {
+                require(!password.isNullOrEmpty()) { "this backup is encrypted - a password is needed" }
+                decrypt(raw, password) ?: throw IllegalStateException("wrong password, or the file is damaged")
+            }
+            else -> raw
+        }
+        val json = unzipOrPlain(body)
+        return fromJson(db, json)
+    }
+
+    private fun unzipOrPlain(bytes: ByteArray): String {
+        // a zip starts with PK\u0003\u0004
+        if (bytes.size > 4 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()) {
+            ZipInputStream(bytes.inputStream()).use { z ->
+                var e = z.nextEntry
+                while (e != null) {
+                    if (e.name == "backup.json") return z.readBytes().toString(Charsets.UTF_8)
+                    e = z.nextEntry
+                }
+            }
+            throw IllegalStateException("the zip holds no backup.json")
+        }
+        return bytes.toString(Charsets.UTF_8)
+    }
+
+    // ------------------------------------------------------------------ encryption, same as Android
+
+    fun isEncrypted(data: ByteArray): Boolean =
+        data.size > 32 && data[0] == 'P'.code.toByte() && data[1] == 'K'.code.toByte() &&
+            data[2] == 'H'.code.toByte() && data[3] == '1'.code.toByte()
+
+    fun encrypt(data: ByteArray, password: String): ByteArray {
+        val salt = ByteArray(16); SecureRandom().nextBytes(salt)
+        val iv = ByteArray(12); SecureRandom().nextBytes(iv)
+        val spec = PBEKeySpec(password.toCharArray(), salt, 120000, 256)
+        val key = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key.encoded, "AES"), GCMParameterSpec(128, iv))
+        val out = ByteArrayOutputStream()
+        out.write(MAGIC.toByteArray()); out.write(salt); out.write(iv); out.write(cipher.doFinal(data))
+        return out.toByteArray()
+    }
+
+    fun decrypt(data: ByteArray, password: String): ByteArray? = try {
+        val salt = data.copyOfRange(4, 20)
+        val iv = data.copyOfRange(20, 32)
+        val body = data.copyOfRange(32, data.size)
+        val spec = PBEKeySpec(password.toCharArray(), salt, 120000, 256)
+        val key = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key.encoded, "AES"), GCMParameterSpec(128, iv))
+        cipher.doFinal(body)
+    } catch (e: Exception) {
+        null
+    }
+}

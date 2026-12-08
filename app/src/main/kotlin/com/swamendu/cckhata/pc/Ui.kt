@@ -50,7 +50,7 @@ private val Blue = Color(0xFF1565C0)
 
 enum class Screen(val label: String) {
     Bill("New bill"), Dashboard("Dashboard"), Bills("Bills"), Margin("Margin"),
-    Gst("GSTR-1"), Customers("Customers"), Settings("Printer"), About("About")
+    Gst("GSTR-1"), Customers("Customers"), Backup("Backup"), Settings("Printer"), About("About")
 }
 
 fun inr(v: Double): String =
@@ -79,6 +79,7 @@ fun App(db: Db, dbPath: String) {
                     Screen.Margin -> MarginScreen(db, reload)
                     Screen.Gst -> GstScreen(db, reload)
                     Screen.Customers -> CustomersScreen(db, reload)
+                    Screen.Backup -> BackupScreen(db)
                     Screen.Settings -> SettingsScreen(db)
                     Screen.About -> About(dbPath)
                 }
@@ -497,5 +498,66 @@ private fun SettingsScreen(db: Db) {
         Spacer(Modifier.height(14.dp))
         Text("A network printer answers on port 9100 unless you give another. A shared printer is " +
              "printed through Windows, so it must already be shared from this PC.", fontSize = 11.sp, color = Muted)
+    }
+}
+
+@Composable
+private fun BackupScreen(db: Db) {
+    val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.ENGLISH).format(java.util.Date())
+    var path by remember {
+        mutableStateOf(java.io.File(System.getProperty("user.home"), "cc-khata-backup-" + stamp + ".pkh").absolutePath)
+    }
+    var password by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(true) }
+
+    Column(Modifier.fillMaxSize().padding(20.dp)) {
+        Heading("Backup", "One file holds the shop. Without it, one dead disk is the end of the ledger.")
+        Spacer(Modifier.height(14.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp)) {
+                OutlinedTextField(path, { path = it }, label = { Text("File") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(password, { password = it }, label = { Text("Password (optional)") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth())
+                Text("A password encrypts the file with AES-GCM. There is no recovery if it is forgotten.",
+                    fontSize = 10.sp, color = Muted)
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(onClick = {
+                        try {
+                            val f = com.swamendu.cckhata.data.Backup.writeFile(db, java.io.File(path),
+                                password.ifBlank { null })
+                            ok = true
+                            msg = "Saved " + f.absolutePath + "  ·  " + f.length() + " bytes"
+                        } catch (e: Exception) {
+                            ok = false
+                            msg = "Could not save: " + (e.message ?: e.toString())
+                        }
+                    }) { Text("Write backup") }
+
+                    OutlinedButton(onClick = {
+                        try {
+                            val r = com.swamendu.cckhata.data.Backup.readFile(db, java.io.File(path),
+                                password.ifBlank { null })
+                            ok = true
+                            msg = "Restored " + r.bills + " bills  ·  total \u20B9" +
+                                com.swamendu.cckhata.domain.Paise(r.totalPaise).format()
+                        } catch (e: Exception) {
+                            ok = false
+                            msg = "Could not restore: " + (e.message ?: e.toString())
+                        }
+                    }) { Text("Restore from this file") }
+                }
+                if (msg.isNotBlank()) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Text("Restore replaces matching rows and adds the rest. Take a backup of the current data first - " +
+             "a restore into a shop that already has bills will merge, not clear.", fontSize = 11.sp, color = Muted)
     }
 }
