@@ -9,7 +9,7 @@ import com.swamendu.cckhata.domain.PairingCode
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.call
-import io.ktor.server.cio.CIO
+import io.ktor.server.netty.Netty
 import io.ktor.server.engine.EmbeddedServer
 import com.swamendu.cckhata.data.Tls
 import io.ktor.server.application.ServerConfig
@@ -67,11 +67,11 @@ class Hub(private val db: Db) {
     fun start(requestedPort: Int = DEFAULT_PORT, useTls: Boolean = false): Int {
         if (server != null) return port
         val s = if (!useTls) {
-            embeddedServer(CIO, port = requestedPort, host = "0.0.0.0") { routes() }
+            embeddedServer(Netty, port = requestedPort, host = "0.0.0.0") { routes() }
         } else {
             val ks = Tls.selfSigned(password = TLS_PASSWORD)
             val config: ServerConfig = serverConfig { module { routes() } }
-            embeddedServer(CIO, config) {
+            embeddedServer(Netty, config) {
                 sslConnector(ks, Tls.ALIAS,
                     { TLS_PASSWORD.toCharArray() },
                     { TLS_PASSWORD.toCharArray() }) {
