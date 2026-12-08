@@ -37,6 +37,7 @@ import com.swamendu.cckhata.domain.Paise
 
 class DraftLine {
     var model by mutableStateOf("")
+    var serial by mutableStateOf("")
     var qty by mutableStateOf("1")
     var rate by mutableStateOf("")
     var disc by mutableStateOf("0")
@@ -72,7 +73,8 @@ fun BillScreen(db: Db, onSaved: () -> Unit) {
         lines = drafts.map {
             NewBillLine(
                 model = it.model, qty = num(it.qty), rate = num(it.rate),
-                discount = num(it.disc), gstRate = num(it.gst), cost = num(it.cost)
+                discount = num(it.disc), gstRate = num(it.gst), cost = num(it.cost),
+                serial = it.serial
             )
         },
         billDiscount = num(billDisc), exchange = num(exchange),
@@ -106,6 +108,8 @@ fun BillScreen(db: Db, onSaved: () -> Unit) {
                 }
                 Text("Delivery state decides IGST: leave it blank for a sale inside the shop's own state.",
                     fontSize = 10.sp, color = Color(0xFF6B7280))
+                Text("A serialised item must carry the IMEI that was received into stock, or the bill is refused.",
+                    fontSize = 10.sp, color = Color(0xFFB26A00))
             }
         }
 
@@ -115,8 +119,9 @@ fun BillScreen(db: Db, onSaved: () -> Unit) {
                 Text("Items", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth()) {
-                    Text("Model", fontSize = 10.sp, color = Color(0xFF6B7280), modifier = Modifier.weight(2f))
-                    Text("Qty", fontSize = 10.sp, color = Color(0xFF6B7280), modifier = Modifier.width(70.dp))
+                    Text("Model", fontSize = 10.sp, color = Color(0xFF6B7280), modifier = Modifier.weight(1.6f))
+                    Text("Serial / IMEI", fontSize = 10.sp, color = Color(0xFF6B7280), modifier = Modifier.weight(1.6f))
+                    Text("Qty", fontSize = 10.sp, color = Color(0xFF6B7280), modifier = Modifier.width(60.dp))
                     Text("Rate", fontSize = 10.sp, color = Color(0xFF6B7280), modifier = Modifier.width(100.dp))
                     Text("Disc %", fontSize = 10.sp, color = Color(0xFF6B7280), modifier = Modifier.width(70.dp))
                     Text("GST %", fontSize = 10.sp, color = Color(0xFF6B7280), modifier = Modifier.width(70.dp))
@@ -124,12 +129,13 @@ fun BillScreen(db: Db, onSaved: () -> Unit) {
                 }
                 drafts.forEachIndexed { i, d ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        OutlinedTextField(d.model, { d.model = it }, singleLine = true, modifier = Modifier.weight(2f))
-                        OutlinedTextField(d.qty, { d.qty = it }, singleLine = true, modifier = Modifier.width(70.dp))
-                        OutlinedTextField(d.rate, { d.rate = it }, singleLine = true, modifier = Modifier.width(100.dp))
-                        OutlinedTextField(d.disc, { d.disc = it }, singleLine = true, modifier = Modifier.width(70.dp))
-                        OutlinedTextField(d.gst, { d.gst = it }, singleLine = true, modifier = Modifier.width(70.dp))
-                        OutlinedTextField(d.cost, { d.cost = it }, singleLine = true, modifier = Modifier.width(100.dp))
+                        OutlinedTextField(d.model, { d.model = it }, singleLine = true, modifier = Modifier.weight(1.6f))
+                        OutlinedTextField(d.serial, { d.serial = it }, singleLine = true, modifier = Modifier.weight(1.6f))
+                        OutlinedTextField(d.qty, { d.qty = it }, singleLine = true, modifier = Modifier.width(60.dp))
+                        OutlinedTextField(d.rate, { d.rate = it }, singleLine = true, modifier = Modifier.width(90.dp))
+                        OutlinedTextField(d.disc, { d.disc = it }, singleLine = true, modifier = Modifier.width(60.dp))
+                        OutlinedTextField(d.gst, { d.gst = it }, singleLine = true, modifier = Modifier.width(60.dp))
+                        OutlinedTextField(d.cost, { d.cost = it }, singleLine = true, modifier = Modifier.width(90.dp))
                         OutlinedButton(onClick = { if (drafts.size > 1) drafts.removeAt(i) }) { Text("x") }
                     }
                 }

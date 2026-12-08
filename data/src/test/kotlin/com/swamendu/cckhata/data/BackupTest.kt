@@ -25,9 +25,11 @@ class BackupTest {
         Schema.migrateToPaise(db)
         db.update("INSERT INTO branches(code,name,state,series,nextSerial,gstin) VALUES('S01','Mobile Mania','21','S01',2,'21ABCDE1234F1Z5')")
         val now = Calendar.getInstance().apply { clear(); set(2026, 11, 8, 12, 0, 0) }.timeInMillis
+        Stock.receive(db, "Samsung A57", "350600000000310", 71000.0, 79999.0, "S01")
         val b = Billing.saveBill(db, "S01", NewBill(
             buyerName = "Ramesh",
-            lines = listOf(NewBillLine(model = "Samsung A57", qty = 1.0, rate = 79999.0, gstRate = 18.0, cost = 71000.0)),
+            lines = listOf(NewBillLine(model = "Samsung A57", qty = 1.0, rate = 79999.0, gstRate = 18.0,
+                cost = 71000.0, serial = "350600000000310")),
             cash = 79999.0
         ), now)
         assertEquals(7999900L, b.totals.grand.value)

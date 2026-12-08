@@ -13,7 +13,9 @@ data class NewBillLine(
     val rate: Double = 0.0,
     val discount: Double = 0.0,
     val gstRate: Double = 18.0,
-    val cost: Double = 0.0
+    val cost: Double = 0.0,
+    val serial: String = "",
+    val category: String = "mobile"
 )
 
 data class NewBill(
@@ -87,6 +89,16 @@ object Billing {
             val gstin = branch?.get("gstin") as? String ?: ""
             val series = inv.substringBeforeLast('/', inv)
 
+            // the one rule that blocks: no serial in stock, no bill
+            val entries = Stock.entries(db, outletCode)
+            for (l in bill.lines) {
+                if (l.serial.isBlank() && l.model.isBlank()) continue
+                val problem = com.swamendu.cckhata.domain.billLineProblem(
+                    entries, l.category, l.serial, l.model, l.qty
+                )
+                if (problem != null) throw IllegalStateException(l.model + ": " + problem.message)
+            }
+
             val t = totalsFor(bill, sellerState)
             val cogs = Paise.of(bill.lines.sumOf { it.cost * it.qty })
             val profit = t.grand - cogs
@@ -108,6 +120,7 @@ object Billing {
                 Paise.of(bill.cash).value, Paise.of(bill.upi).value, Paise.of(bill.card).value,
                 outletCode, linesJson(bill.lines), outletCode, series, bill.salesman, gstin
             )
+            Stock.markSold(db, bill.lines.map { it.serial }.filter { it.isNotBlank() }, now)
             SavedBill(inv, t)
         }
 

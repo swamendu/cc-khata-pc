@@ -50,7 +50,7 @@ private val Blue = Color(0xFF1565C0)
 
 enum class Screen(val label: String) {
     Bill("New bill"), Dashboard("Dashboard"), Bills("Bills"), Margin("Margin"),
-    Gst("GSTR-1"), Customers("Customers"), Backup("Backup"), Settings("Printer"), About("About")
+    Gst("GSTR-1"), Stock("Stock"), Customers("Customers"), Backup("Backup"), Settings("Printer"), About("About")
 }
 
 fun inr(v: Double): String =
@@ -79,6 +79,7 @@ fun App(db: Db, dbPath: String) {
                     Screen.Margin -> MarginScreen(db, reload)
                     Screen.Gst -> GstScreen(db, reload)
                     Screen.Customers -> CustomersScreen(db, reload)
+                    Screen.Stock -> StockScreen(db, reload) { reload++ }
                     Screen.Backup -> BackupScreen(db)
                     Screen.Settings -> SettingsScreen(db)
                     Screen.About -> About(dbPath)
@@ -559,5 +560,77 @@ private fun BackupScreen(db: Db) {
         Spacer(Modifier.height(14.dp))
         Text("Restore replaces matching rows and adds the rest. Take a backup of the current data first - " +
              "a restore into a shop that already has bills will merge, not clear.", fontSize = 11.sp, color = Muted)
+    }
+}
+
+@Composable
+private fun StockScreen(db: Db, reload: Int, onChanged: () -> Unit) {
+    val units = remember(reload) { com.swamendu.cckhata.data.Stock.units(db) }
+    var model by remember { mutableStateOf("") }
+    var serial by remember { mutableStateOf("") }
+    var cost by remember { mutableStateOf("") }
+    var mrp by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(true) }
+    val branch = remember { db.query("SELECT code FROM branches ORDER BY code").firstOrNull()?.get("code") as? String ?: "S01" }
+
+    Column(Modifier.fillMaxSize().padding(20.dp)) {
+        Heading("Stock", units.count { it.status != "SOLD" }.toString() + " units on the shelf, " + units.size + " rows")
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("Receive one unit", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(model, { model = it }, label = { Text("Model") }, singleLine = true, modifier = Modifier.weight(1.6f))
+                    OutlinedTextField(serial, { serial = it }, label = { Text("Serial / IMEI") }, singleLine = true, modifier = Modifier.weight(1.6f))
+                    OutlinedTextField(cost, { cost = it }, label = { Text("Cost") }, singleLine = true, modifier = Modifier.width(110.dp))
+                    OutlinedTextField(mrp, { mrp = it }, label = { Text("MRP") }, singleLine = true, modifier = Modifier.width(110.dp))
+                    Button(onClick = {
+                        try {
+                            com.swamendu.cckhata.data.Stock.receive(db, model, serial,
+                                cost.toDoubleOrNull() ?: 0.0, mrp.toDoubleOrNull() ?: 0.0, branch)
+                            ok = true; msg = "Received " + serial
+                            model = ""; serial = ""; cost = ""; mrp = ""
+                            onChanged()
+                        } catch (e: Exception) {
+                            ok = false; msg = "Could not receive: " + (e.message ?: e.toString())
+                        }
+                    }) { Text("Receive") }
+                }
+                if (msg.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(10.dp)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp)) {
+                    Text("Model", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(2f))
+                    Text("Serial", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(2f))
+                    Text("Cost", fontSize = 10.sp, color = Muted, modifier = Modifier.width(100.dp))
+                    Text("Status", fontSize = 10.sp, color = Muted, modifier = Modifier.width(90.dp))
+                }
+                if (units.isEmpty()) {
+                    Text("No units yet. Receive one above, or restore a backup.", fontSize = 11.sp,
+                        color = Muted, modifier = Modifier.padding(8.dp))
+                }
+                LazyColumn(Modifier.fillMaxWidth().height(380.dp)) {
+                    items(units) { u ->
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
+                            Text(u.model, fontSize = 12.sp, modifier = Modifier.weight(2f))
+                            Text(u.serial, fontSize = 12.sp, modifier = Modifier.weight(2f))
+                            Text("\u20B9" + com.swamendu.cckhata.domain.Paise(u.costPaise).format(),
+                                fontSize = 12.sp, modifier = Modifier.width(100.dp))
+                            Text(u.status, fontSize = 12.sp,
+                                color = if (u.status == "SOLD") Muted else ShopGreen,
+                                modifier = Modifier.width(90.dp))
+                        }
+                    }
+                }
+            }
+        }
     }
 }
