@@ -125,7 +125,7 @@ private fun Heading(title: String, sub: String) {
 private fun Dashboard(db: Db, reload: Int, onSeed: () -> Unit) {
     val t = remember(reload) { Repo.totals(db, dayStart(0), dayStart(1)) }
     val units = remember(reload) { Repo.stockUnits(db) }
-    val cash = remember(reload) { Repo.cashInRange(db, dayStart(0), dayStart(1)) }
+    val cash = remember(reload) { cashInRange(db, dayStart(0), dayStart(1)) }
     val guard = cashGuard(0.0, cash)
     val bills = remember(reload) { Repo.recentBills(db, 40) }
 
