@@ -52,4 +52,39 @@ object Schema {
     fun create(db: Db) {
         DDL.forEach { db.exec(it) }
     }
+
+    /**
+     * The columns that hold money. They store PAISE, not rupees.
+     * A database written before PP-2.1 holds rupees, so it is multiplied once and marked.
+     * The marker is what stops a second run doubling the shop's money.
+     */
+    private val MONEY_COLUMNS: Map<String, List<String>> = mapOf(
+        "bills" to listOf("total", "taxable", "cgst", "sgst", "igst", "tax", "cogs", "profit",
+            "paid", "balance", "cash", "upi", "card"),
+        "credit_notes" to listOf("taxable", "cgst", "sgst", "igst", "tax", "total"),
+        "finance" to listOf("financed", "disbursed", "receivedAmt"),
+        "schemes" to listOf("perUnit", "dealerShare"),
+        "scheme_claims" to listOf("amount"),
+        "stock" to listOf("cost", "mrp"),
+        "units" to listOf("cost")
+    )
+
+    fun migrateToPaise(db: Db) {
+        val already = db.query("SELECT v FROM meta WHERE k = 'money_unit'")
+            .firstOrNull()?.get("v") as? String
+        if (already == "paise") return
+        db.tx {
+            for ((table, cols) in MONEY_COLUMNS) {
+                for (c in cols) {
+                    try {
+                        db.exec("UPDATE " + table + " SET " + c + " = CAST(ROUND(IFNULL(" + c +
+                            ",0) * 100) AS INTEGER) WHERE " + c + " IS NOT NULL")
+                    } catch (e: Exception) {
+                        // a table this build does not have yet must not stop the rest
+                    }
+                }
+            }
+            db.update("INSERT OR REPLACE INTO meta(k, v) VALUES('money_unit', 'paise')")
+        }
+    }
 }

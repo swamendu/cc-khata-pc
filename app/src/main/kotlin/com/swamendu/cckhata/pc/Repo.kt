@@ -15,7 +15,7 @@ object Repo {
 
     fun recentBills(db: Db, limit: Int = 200): List<BillRow> =
         db.query(
-            """SELECT ms, inv, date, buyer, total, cogs, branch, salesman FROM bills
+            """SELECT ms, inv, date, buyer, total/100.0 AS total, cogs/100.0 AS cogs, branch, salesman FROM bills
                WHERE IFNULL(quote,0)=0 AND IFNULL(cancelled,0)=0
                ORDER BY ms DESC LIMIT ?""", limit
         ).map {
@@ -56,37 +56,41 @@ object Repo {
 
     fun seedSample(db: Db) {
         val now = System.currentTimeMillis()
+        // every money value below is PAISE, not rupees
         db.tx {
             db.update(
                 "INSERT OR IGNORE INTO branches(code,name,state,series,nextSerial,gstin) VALUES(?,?,?,?,?,?)",
                 "S01", "Mobile Mania", "21", "S01", 4, "21ABCDE1234F1Z5"
             )
             val sample = listOf(
-                Triple("S01/2627/00001", 79999.0, 71000.0),
-                Triple("S01/2627/00002", 24999.0, 21500.0),
-                Triple("S01/2627/00003", 15499.0, 13800.0)
+                Triple("S01/2627/00001", 79999L, 71000L),
+                Triple("S01/2627/00002", 24999L, 21500L),
+                Triple("S01/2627/00003", 15499L, 13800L)
             )
-            sample.forEachIndexed { i, (inv, total, cogs) ->
+            sample.forEachIndexed { i, (inv, totalR, cogsR) ->
+                val total = totalR * 100
+                val taxable = (total / 1.18).toLong()
+                val tax = total - taxable
+                val half = tax / 2
                 db.update(
                     """INSERT OR IGNORE INTO bills(ms, quote, inv, date, total, taxable, cgst, sgst, igst,
                        tax, interState, cogs, profit, paid, balance, cash, upi, card, buyer, branch, series, gstin)
                        VALUES(?,0,?,?,?,?,?,?,0,?,0,?,?,?,0,?,0,0,?,?,?,?)""",
                     now - (3 - i) * 3_600_000L, inv, "08/12/2026",
-                    total, total / 1.18, (total - total / 1.18) / 2, (total - total / 1.18) / 2,
-                    total - total / 1.18, cogs, total - cogs, total, total,
+                    total, taxable, half, tax - half, tax,
+                    cogsR * 100, total - cogsR * 100, total, total,
                     "Walk-in customer", "S01", "S01/2627", "21ABCDE1234F1Z5"
                 )
             }
-            // a slab scheme with a dealer share, and one claim against bill 1
-            db.update("INSERT OR IGNORE INTO schemes(id,name,brand,kind,perUnit,dealerShare,status) VALUES(1,'Diwali slab','SAMSUNG','SLAB',700,700,'OPEN')")
+            db.update("INSERT OR IGNORE INTO schemes(id,name,brand,kind,perUnit,dealerShare,status) VALUES(1,'Diwali slab','SAMSUNG','SLAB',70000,70000,'OPEN')")
             db.update(
-                "INSERT OR IGNORE INTO scheme_claims(id,schemeId,billMs,inv,qty,amount,status) VALUES(1,1,?,'S01/2627/00001',4,2800,'ELIGIBLE')",
+                "INSERT OR IGNORE INTO scheme_claims(id,schemeId,billMs,inv,qty,amount,status) VALUES(1,1,?,'S01/2627/00001',4,280000,'ELIGIBLE')",
                 now - 3 * 3_600_000L
             )
-            // a settled loan that came in 500 short, which is a cost and not a customer debt
             db.update(
                 "INSERT OR IGNORE INTO finance(ms,inv,date,buyer,lender,financed,disbursed,receivedAmt,status) VALUES(?,?,?,?,?,?,?,?,'SETTLED')",
-                now - 2 * 3_600_000L, "S01/2627/00002", "08/12/2026", "Ramesh", "Bajaj", 19500.0, 19500.0, 19000.0
+                now - 2 * 3_600_000L, "S01/2627/00002", "08/12/2026", "Ramesh", "Bajaj",
+                1950000L, 1950000L, 1900000L
             )
             db.update("INSERT OR IGNORE INTO customers(phone,name,lastMs,bills) VALUES('9820000001','Ramesh Das',?,2)", now)
             db.update("INSERT OR IGNORE INTO customers(phone,name,lastMs,bills) VALUES('9820000002','Sunita Nayak',?,1)", now - 45L * 86_400_000L)
@@ -113,26 +117,26 @@ private const val BILLS_IN = "FROM bills WHERE ms >= ? AND ms < ? AND IFNULL(quo
 
 fun marginNumbers(db: Db, fromMs: Long, toMs: Long): MarginNumbers {
     val head = db.query(
-        "SELECT IFNULL(SUM(total),0) AS s, IFNULL(SUM(cogs),0) AS c, " +
+        "SELECT IFNULL(SUM(total),0)/100.0 AS s, IFNULL(SUM(cogs),0)/100.0 AS c, " +
         "SUM(CASE WHEN IFNULL(cogs,0) <= 0.004 THEN 1 ELSE 0 END) AS nc " + BILLS_IN,
         fromMs, toMs
     ).firstOrNull()
     fun d(m: Map<String, Any?>?, k: String) = (m?.get(k) as? Number)?.toDouble() ?: 0.0
 
     val scheme = db.query(
-        "SELECT IFNULL(SUM(amount),0) AS v FROM scheme_claims WHERE billMs >= ? AND billMs < ?",
+        "SELECT IFNULL(SUM(amount),0)/100.0 AS v FROM scheme_claims WHERE billMs >= ? AND billMs < ?",
         fromMs, toMs
     ).firstOrNull().let { (it?.get("v") as? Number)?.toDouble() ?: 0.0 }
 
     val share = db.query(
-        "SELECT IFNULL(SUM(c.qty * IFNULL(s.dealerShare,0)),0) AS v " +
+        "SELECT IFNULL(SUM(c.qty * IFNULL(s.dealerShare,0)),0)/100.0 AS v " +
         "FROM scheme_claims c JOIN schemes s ON s.id = c.schemeId WHERE c.billMs >= ? AND c.billMs < ?",
         fromMs, toMs
     ).firstOrNull().let { (it?.get("v") as? Number)?.toDouble() ?: 0.0 }
 
     val subsidy = db.query(
         "SELECT IFNULL(SUM(CASE WHEN status='SETTLED' AND (financed - receivedAmt) > 0.5 " +
-        "THEN financed - receivedAmt ELSE 0 END),0) AS v FROM finance WHERE ms >= ? AND ms < ?",
+        "THEN financed - receivedAmt ELSE 0 END),0)/100.0 AS v FROM finance WHERE ms >= ? AND ms < ?",
         fromMs, toMs
     ).firstOrNull().let { (it?.get("v") as? Number)?.toDouble() ?: 0.0 }
 
@@ -142,12 +146,12 @@ fun marginNumbers(db: Db, fromMs: Long, toMs: Long): MarginNumbers {
 
 /** Cash taken in the range, for the section 186 guard. */
 fun cashInRange(db: Db, fromMs: Long, toMs: Long): Double =
-    db.query("SELECT IFNULL(SUM(IFNULL(cash,0)),0) AS v " + BILLS_IN, fromMs, toMs)
+    db.query("SELECT IFNULL(SUM(IFNULL(cash,0)),0)/100.0 AS v " + BILLS_IN, fromMs, toMs)
         .firstOrNull().let { (it?.get("v") as? Number)?.toDouble() ?: 0.0 }
 
 fun gstrSections(db: Db, fromMs: Long, toMs: Long): List<SectionRow> {
     val rows = db.query(
-        "SELECT IFNULL(bgst,'') AS g, IFNULL(total,0) AS t, IFNULL(interState,0) AS i " + BILLS_IN,
+        "SELECT IFNULL(bgst,'') AS g, IFNULL(total,0)/100.0 AS t, IFNULL(interState,0) AS i " + BILLS_IN,
         fromMs, toMs
     )
     val acc = LinkedHashMap<String, Pair<Int, Double>>()

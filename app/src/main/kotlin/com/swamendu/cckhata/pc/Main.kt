@@ -10,7 +10,7 @@ import com.swamendu.cckhata.data.Db
 import com.swamendu.cckhata.data.Schema
 import java.io.File
 
-const val APP_VERSION = "1.0.0-PP1.2"
+const val APP_VERSION = "1.0.0-PP2.1"
 
 fun dbFile(): File {
     val base = System.getenv("APPDATA")?.let { File(it) }
@@ -27,7 +27,7 @@ fun main(args: Array<String>) {
     }
     val file = dbFile()
     application {
-        val db = remember { Db.open(file.absolutePath).also { Schema.create(it) } }
+        val db = remember { Db.open(file.absolutePath).also { Schema.create(it); Schema.migrateToPaise(it) } }
         Window(
             onCloseRequest = ::exitApplication,
             title = "cc khata $APP_VERSION",
