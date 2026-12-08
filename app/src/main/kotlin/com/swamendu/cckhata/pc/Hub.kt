@@ -12,6 +12,7 @@ import io.ktor.server.application.call
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.EmbeddedServer
 import com.swamendu.cckhata.data.Tls
+import io.ktor.server.application.ServerConfig
 import io.ktor.server.application.serverConfig
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.engine.sslConnector
@@ -69,7 +70,8 @@ class Hub(private val db: Db) {
             embeddedServer(CIO, port = requestedPort, host = "0.0.0.0") { routes() }
         } else {
             val ks = Tls.selfSigned(password = TLS_PASSWORD)
-            embeddedServer(CIO, serverConfig { module { routes() } }) {
+            val config: ServerConfig = serverConfig { module { routes() } }
+            embeddedServer(CIO, config) {
                 sslConnector(ks, Tls.ALIAS,
                     { TLS_PASSWORD.toCharArray() },
                     { TLS_PASSWORD.toCharArray() }) {
@@ -192,7 +194,6 @@ class Hub(private val db: Db) {
 
     companion object {
         const val DEFAULT_PORT = 8787
-        private const val TLS_PASSWORD = "cckhata-hub"
         private const val TLS_PASSWORD = "cckhata-hub"
 
         /** Every IPv4 address this machine answers on, so the screen can show the right one. */
