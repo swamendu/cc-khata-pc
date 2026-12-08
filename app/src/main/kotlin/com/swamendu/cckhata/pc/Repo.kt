@@ -96,6 +96,18 @@ object Repo {
             db.update("INSERT OR IGNORE INTO customers(phone,name,lastMs,bills) VALUES('9820000001','Ramesh Das',?,2)", now)
             db.update("INSERT OR IGNORE INTO customers(phone,name,lastMs,bills) VALUES('9820000002','Sunita Nayak',?,1)", now - 45L * 86_400_000L)
             db.update("INSERT OR IGNORE INTO customers(phone,name,lastMs,bills) VALUES('9820000003','A K Traders',?,3)", now - 100L * 86_400_000L)
+            // a couple of handsets on the shelf, and one already sold, so stock and serial
+            // lookup have something true to show instead of zero
+            com.swamendu.cckhata.data.Purchase.receive(db, com.swamendu.cckhata.data.GrnDraft(
+                distributor = "Sri Mobiles", invoiceNo = "SM/2026/1", branch = "S01",
+                lines = listOf(com.swamendu.cckhata.data.GrnLine(
+                    model = "GALAXY A57", qty = 2.0, costRupees = 71000.0,
+                    serials = "350600000000310\n350600000000311"))
+            ))
+            val firstBill = (db.query("SELECT ms FROM bills ORDER BY ms LIMIT 1").firstOrNull()?.get("ms") as? Number)?.toLong() ?: 0L
+            if (firstBill > 0) {
+                db.update("UPDATE units SET status = 'SOLD', billMs = ? WHERE serial1 = '350600000000310'", firstBill)
+            }
             com.swamendu.cckhata.data.Master.addCategory(db, "mobile")
             com.swamendu.cckhata.data.Master.addCategory(db, "accessories")
             com.swamendu.cckhata.data.Master.addModel(db, "SAMSUNG", "mobile", "GALAXY A57", hsn = "8517", gstRate = 18.0, warrantyMonths = 12)
