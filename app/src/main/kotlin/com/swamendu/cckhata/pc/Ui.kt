@@ -38,6 +38,7 @@ import com.swamendu.cckhata.data.Db
 import com.swamendu.cckhata.data.UserRow
 import com.swamendu.cckhata.data.Users
 import com.swamendu.cckhata.domain.Role
+import com.swamendu.cckhata.domain.can
 import com.swamendu.cckhata.data.marginTotals
 import com.swamendu.cckhata.domain.ageBucket
 import com.swamendu.cckhata.domain.cashGuard
