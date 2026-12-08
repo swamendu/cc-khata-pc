@@ -98,7 +98,7 @@ fun App(db: Db, dbPath: String, user: UserRow, onLogout: () -> Unit) {
                     Screen.Server -> ServerScreen(db)
                     Screen.Users -> UsersScreen(db, reload, user) { reload++ }
                     Screen.Settings -> SettingsScreen(db)
-                    Screen.About -> About(dbPath)
+                    Screen.About -> About(db, dbPath)
                 }
             }
         }
@@ -407,7 +407,7 @@ private fun CustomersScreen(db: Db, reload: Int) {
 }
 
 @Composable
-private fun About(dbPath: String) {
+private fun About(db: Db, dbPath: String) {
     Column(Modifier.fillMaxSize().padding(20.dp)) {
         Heading("About", "What this build is, and what it is not")
         Spacer(Modifier.height(12.dp))
@@ -420,6 +420,9 @@ private fun About(dbPath: String) {
                 Line("Rules", "money, GST, invoice number, finance, schemes, ageing, cash limit, credit note")
             }
         }
+        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(14.dp))
+        UpdateCard(db)
         Spacer(Modifier.height(14.dp))
         Text("What is not ported yet", fontWeight = FontWeight.Bold, fontSize = 13.sp)
         Spacer(Modifier.height(6.dp))
@@ -1289,6 +1292,47 @@ private fun UsersScreen(db: Db, reload: Int, me: UserRow, onChanged: () -> Unit)
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpdateCard(db: Db) {
+    var msg by remember { mutableStateOf("") }
+    var url by remember { mutableStateOf(com.swamendu.cckhata.data.Updates.url(db)) }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp)) {
+            Text("Updates", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text("This build is " + APP_VERSION + ".", fontSize = 11.sp, color = Muted)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(url, { url = it }, label = { Text("Manifest address") },
+                    singleLine = true, modifier = Modifier.weight(1f))
+                Button(onClick = {
+                    com.swamendu.cckhata.data.Updates.setUrl(db, url)
+                    msg = if (url.isBlank()) "No address set - nothing to check."
+                    else {
+                        val body = Updater.fetch(url)
+                        if (body == null) "Could not reach the manifest."
+                        else {
+                            val c = com.swamendu.cckhata.data.Updates.check(APP_VERSION, body)
+                            when (c.decision) {
+                                com.swamendu.cckhata.domain.UpdateDecision.AVAILABLE ->
+                                    "Version " + (c.manifest?.version ?: "") + " is available: " +
+                                        (c.manifest?.url ?: "")
+                                com.swamendu.cckhata.domain.UpdateDecision.UP_TO_DATE ->
+                                    "This is the newest build."
+                                else -> "The manifest could not be read."
+                            }
+                        }
+                    }
+                }) { Text("Check now") }
+            }
+            if (msg.isNotBlank()) {
+                Spacer(Modifier.height(8.dp))
+                Text(msg, fontSize = 11.sp, color = Ink)
             }
         }
     }

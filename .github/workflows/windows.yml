@@ -8,6 +8,9 @@ on:
 jobs:
   windows:
     runs-on: windows-latest
+    env:
+      # a certificate must be added as repository secrets; without one the build is unsigned
+      HAS_CERT: ${{ secrets.SIGN_CERT_PFX_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -52,6 +55,29 @@ jobs:
             ForEach-Object { Copy-Item $_.FullName "out/cc-khata-pc-v$ver-$stage-release.msi" }
           Get-ChildItem out
           Write-Output "stage=$stage" >> $env:GITHUB_OUTPUT
+
+      - name: sign the installers (only when a certificate is configured)
+        if: env.HAS_CERT == 'true'
+        shell: pwsh
+        run: |
+          $cert = Join-Path $env:RUNNER_TEMP "sign.pfx"
+          [IO.File]::WriteAllBytes($cert, [Convert]::FromBase64String("${{ secrets.SIGN_CERT_PFX_BASE64 }}"))
+          $signtool = (Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" |
+            Sort-Object FullName -Descending | Select-Object -First 1).FullName
+          if (-not $signtool) { throw "signtool not found" }
+          Get-ChildItem out\*.exe, out\*.msi | ForEach-Object {
+            & $signtool sign /f $cert /p "${{ secrets.SIGN_CERT_PASSWORD }}" `
+              /tr http://timestamp.digicert.com /td sha256 /fd sha256 $_.FullName
+            if ($LASTEXITCODE -ne 0) { throw "signing failed for $($_.Name)" }
+          }
+          Write-Host "signed"
+
+      - name: say plainly whether this build is signed
+        shell: pwsh
+        run: |
+          if ("${{ env.HAS_CERT }}" -ne "true") {
+            Write-Warning "This build is UNSIGNED. Windows will show a SmartScreen warning until a code-signing certificate is added to repository secrets."
+          }
 
       - uses: actions/upload-artifact@v4
         with:
