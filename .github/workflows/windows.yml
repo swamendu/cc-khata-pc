@@ -17,6 +17,8 @@ jobs:
           java-version: '21'
 
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.9.3'
 
       - name: money rules (python mirror)
         shell: pwsh
@@ -30,10 +32,10 @@ jobs:
           }
 
       - name: domain tests (ported Kotlin)
-        run: ./gradlew :domain:test --no-daemon --console=plain
+        run: gradle :domain:test --no-daemon --console=plain
 
       - name: package exe and msi
-        run: ./gradlew :app:packageExe :app:packageMsi --no-daemon --console=plain
+        run: gradle :app:packageExe :app:packageMsi --no-daemon --console=plain
 
       - name: rename to the phase-stage convention
         shell: pwsh

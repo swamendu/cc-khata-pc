@@ -45,8 +45,10 @@ memory phase and "PP-1" always means a port step.
 Windows, JDK 21:
 
 ```
-gradlew :domain:test
-gradlew :app:packageExe
+gradle :domain:test
+gradle :app:packageExe
 ```
+
+No wrapper is committed yet: run `gradle wrapper` once on Windows to add one.
 
 CI does this on every push and uploads `cc-khata-pc-v1.0.0-PP1.0-release.exe`.
