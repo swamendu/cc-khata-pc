@@ -28,6 +28,9 @@ fun main(args: Array<String>) {
         println("cc khata $APP_VERSION")
         return
     }
+    if (args.contains("--selftest")) {
+        kotlin.system.exitProcess(SelfTest.run())
+    }
     val file = dbFile()
     application {
         val db = remember { Db.open(file.absolutePath).also { Schema.create(it); Schema.migrateToPaise(it) } }
