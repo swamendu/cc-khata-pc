@@ -15,7 +15,8 @@ data class NewBillLine(
     val gstRate: Double = 18.0,
     val cost: Double = 0.0,
     val serial: String = "",
-    val category: String = "mobile"
+    val category: String = "mobile",
+    val brand: String = ""
 )
 
 data class NewBill(
@@ -121,13 +122,14 @@ object Billing {
                 outletCode, linesJson(bill.lines), outletCode, series, bill.salesman, gstin
             )
             Stock.markSold(db, bill.lines.map { it.serial }.filter { it.isNotBlank() }, now)
+            Schemes.applyForBill(db, now, inv, bill.lines)
             SavedBill(inv, t)
         }
 
     /** The line items as the Android app stores them, so a backup round-trips. */
     fun linesJson(lines: List<NewBillLine>): String =
         lines.joinToString(prefix = "[", postfix = "]", separator = ",") { l ->
-            "{\"model\":\"" + esc(l.model) + "\",\"qty\":" + l.qty +
+            "{\"model\":\"" + esc(l.model) + "\",\"brand\":\"" + esc(l.brand) + "\",\"qty\":" + l.qty +
             ",\"rate\":" + l.rate + ",\"discount\":" + l.discount +
             ",\"gstRate\":" + l.gstRate + ",\"cost\":" + l.cost + "}"
         }

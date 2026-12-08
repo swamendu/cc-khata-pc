@@ -37,6 +37,7 @@ import com.swamendu.cckhata.domain.Paise
 
 class DraftLine {
     var model by mutableStateOf("")
+    var brand by mutableStateOf("")
     var serial by mutableStateOf("")
     var qty by mutableStateOf("1")
     var rate by mutableStateOf("")
@@ -74,7 +75,7 @@ fun BillScreen(db: Db, onSaved: () -> Unit) {
             NewBillLine(
                 model = it.model, qty = num(it.qty), rate = num(it.rate),
                 discount = num(it.disc), gstRate = num(it.gst), cost = num(it.cost),
-                serial = it.serial
+                serial = it.serial, brand = it.brand
             )
         },
         billDiscount = num(billDisc), exchange = num(exchange),
@@ -119,8 +120,9 @@ fun BillScreen(db: Db, onSaved: () -> Unit) {
                 Text("Items", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth()) {
-                    Text("Model", fontSize = 10.sp, color = Color(0xFF6B7280), modifier = Modifier.weight(1.6f))
-                    Text("Serial / IMEI", fontSize = 10.sp, color = Color(0xFF6B7280), modifier = Modifier.weight(1.6f))
+                    Text("Model", fontSize = 10.sp, color = Color(0xFF6B7280), modifier = Modifier.weight(1.4f))
+                    Text("Brand", fontSize = 10.sp, color = Color(0xFF6B7280), modifier = Modifier.width(90.dp))
+                    Text("Serial / IMEI", fontSize = 10.sp, color = Color(0xFF6B7280), modifier = Modifier.weight(1.4f))
                     Text("Qty", fontSize = 10.sp, color = Color(0xFF6B7280), modifier = Modifier.width(60.dp))
                     Text("Rate", fontSize = 10.sp, color = Color(0xFF6B7280), modifier = Modifier.width(100.dp))
                     Text("Disc %", fontSize = 10.sp, color = Color(0xFF6B7280), modifier = Modifier.width(70.dp))
@@ -129,8 +131,9 @@ fun BillScreen(db: Db, onSaved: () -> Unit) {
                 }
                 drafts.forEachIndexed { i, d ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        OutlinedTextField(d.model, { d.model = it }, singleLine = true, modifier = Modifier.weight(1.6f))
-                        OutlinedTextField(d.serial, { d.serial = it }, singleLine = true, modifier = Modifier.weight(1.6f))
+                        OutlinedTextField(d.model, { d.model = it }, singleLine = true, modifier = Modifier.weight(1.4f))
+                        OutlinedTextField(d.brand, { d.brand = it }, singleLine = true, modifier = Modifier.width(90.dp))
+                        OutlinedTextField(d.serial, { d.serial = it }, singleLine = true, modifier = Modifier.weight(1.4f))
                         OutlinedTextField(d.qty, { d.qty = it }, singleLine = true, modifier = Modifier.width(60.dp))
                         OutlinedTextField(d.rate, { d.rate = it }, singleLine = true, modifier = Modifier.width(90.dp))
                         OutlinedTextField(d.disc, { d.disc = it }, singleLine = true, modifier = Modifier.width(60.dp))
