@@ -3,7 +3,6 @@ package com.swamendu.cckhata.pc
 import com.swamendu.cckhata.data.Db
 import com.swamendu.cckhata.data.Devices
 import com.swamendu.cckhata.data.marginTotals
-import com.swamendu.cckhata.data.Tls
 import com.swamendu.cckhata.domain.PairResult
 import com.swamendu.cckhata.domain.Pairing
 import com.swamendu.cckhata.domain.PairingCode
@@ -38,10 +37,6 @@ class Hub(private val db: Db) {
     @Volatile var pairing: PairingCode = PairingCode()
         private set
 
-    /** True when the hub is serving HTTPS as well as HTTP. */
-    @Volatile var tlsOn: Boolean = false
-        private set
-
     val code: String get() = pairing.code
 
     @Volatile var port: Int = DEFAULT_PORT
@@ -55,26 +50,19 @@ class Hub(private val db: Db) {
         return pairing.code
     }
 
-    fun start(requestedPort: Int = DEFAULT_PORT, useTls: Boolean = false): Int {
+    /**
+     * Starts the hub.
+     *
+     * HTTP only for now. The self-signed certificate in data/Tls.kt is built and tested, but the
+     * Ktor 3.6 connector API differs from the documented one and could not be verified from here,
+     * so serving HTTPS is deferred rather than shipped blind. See the README.
+     */
+    fun start(requestedPort: Int = DEFAULT_PORT): Int {
         if (server != null) return port
-        val s = if (!useTls) {
-            embeddedServer(CIO, port = requestedPort, host = "0.0.0.0") { routes() }
-        } else {
-            val ks = Tls.selfSigned()
-            val env = io.ktor.server.engine.applicationEngineEnvironment {
-                module { routes() }
-                connector { host = "0.0.0.0"; port = requestedPort }
-                sslConnector(ks, Tls.ALIAS, { TLS_PASSWORD.toCharArray() }, { TLS_PASSWORD.toCharArray() }) {
-                    host = "0.0.0.0"
-                    port = requestedPort + 1
-                }
-            }
-            embeddedServer(CIO, env)
-        }
+        val s = embeddedServer(CIO, port = requestedPort, host = "0.0.0.0") { routes() }
         s.start(wait = false)
         server = s
         port = requestedPort
-        tlsOn = useTls
         return port
     }
 

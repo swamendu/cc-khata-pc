@@ -1005,7 +1005,6 @@ private fun ServerScreen(db: Db) {
     var port by remember { mutableStateOf(Hub.DEFAULT_PORT) }
     var code by remember { mutableStateOf(hub.code) }
     var msg by remember { mutableStateOf("") }
-    var tls by remember { mutableStateOf(false) }
     val addresses = remember { Hub.lanAddresses() }
 
     androidx.compose.runtime.DisposableEffect(Unit) {
@@ -1021,7 +1020,7 @@ private fun ServerScreen(db: Db) {
                     Button(onClick = {
                         if (!running) {
                             try {
-                                port = hub.start(port, tls)
+                                port = hub.start(port)
                                 running = true
                                 msg = "Listening on port " + port
                             } catch (e: Exception) {
@@ -1034,9 +1033,6 @@ private fun ServerScreen(db: Db) {
                     }) { Text(if (running) "Disconnect" else "Connect") }
 
                     OutlinedButton(onClick = { code = hub.newCode() }) { Text("New pairing code") }
-                    OutlinedButton(onClick = { tls = !tls }) {
-                        Text(if (tls) "HTTPS on (port+1)" else "HTTPS off", fontSize = 11.sp)
-                    }
                 }
                 Spacer(Modifier.height(12.dp))
                 Text(if (running) "RUNNING" else "STOPPED", fontWeight = FontWeight.Bold, fontSize = 13.sp,
