@@ -96,12 +96,12 @@ object Repo {
             db.update("INSERT OR IGNORE INTO customers(phone,name,lastMs,bills) VALUES('9820000001','Ramesh Das',?,2)", now)
             db.update("INSERT OR IGNORE INTO customers(phone,name,lastMs,bills) VALUES('9820000002','Sunita Nayak',?,1)", now - 45L * 86_400_000L)
             db.update("INSERT OR IGNORE INTO customers(phone,name,lastMs,bills) VALUES('9820000003','A K Traders',?,3)", now - 100L * 86_400_000L)
-            Master.addCategory(db, "mobile")
-            Master.addCategory(db, "accessories")
-            Master.addModel(db, "SAMSUNG", "mobile", "GALAXY A57", hsn = "8517", gstRate = 18.0, warrantyMonths = 12)
-            Master.addModel(db, "REDMI", "mobile", "NOTE 15", hsn = "8517", gstRate = 18.0, warrantyMonths = 12)
-            Master.addModel(db, "VIVO", "mobile", "Y28", hsn = "8517", gstRate = 18.0, warrantyMonths = 12)
-            Master.addModel(db, "BOAT", "accessories", "SCREEN GUARD", hsn = "3926", gstRate = 18.0,
+            com.swamendu.cckhata.data.Master.addCategory(db, "mobile")
+            com.swamendu.cckhata.data.Master.addCategory(db, "accessories")
+            com.swamendu.cckhata.data.Master.addModel(db, "SAMSUNG", "mobile", "GALAXY A57", hsn = "8517", gstRate = 18.0, warrantyMonths = 12)
+            com.swamendu.cckhata.data.Master.addModel(db, "REDMI", "mobile", "NOTE 15", hsn = "8517", gstRate = 18.0, warrantyMonths = 12)
+            com.swamendu.cckhata.data.Master.addModel(db, "VIVO", "mobile", "Y28", hsn = "8517", gstRate = 18.0, warrantyMonths = 12)
+            com.swamendu.cckhata.data.Master.addModel(db, "BOAT", "accessories", "SCREEN GUARD", hsn = "3926", gstRate = 18.0,
                 warrantyMonths = 0, serialised = false)
         }
     }
