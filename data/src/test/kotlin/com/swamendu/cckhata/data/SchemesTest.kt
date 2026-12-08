@@ -101,14 +101,17 @@ class SchemesTest {
             db.update("INSERT INTO scheme_slabs(schemeId,fromQty,toQty,perUnit) VALUES(?,1,3,10000)", id)
             db.update("INSERT INTO scheme_slabs(schemeId,fromQty,toQty,perUnit) VALUES(?,4,6,40000)", id)
 
-            Stock.receive(db, "Model SAMSUNG", "350600000000301", 10000.0, 12000.0, "S01")
-            Billing.saveBill(db, "S01", billWith("SAMSUNG", "350600000000301", qty = 3.0,
-                rate = 36000.0, cost = 30000.0), now)
-            assertEquals(30000L, Schemes.claims(db)[0].amountPaise, "three units at the first slab")
+            // three handsets, three serials, three lines: one serial per line is the rule
+            val serials = listOf("350600000000301", "350600000000302", "350600000000303")
+            for (s in serials) Stock.receive(db, "Model SAMSUNG", s, 10000.0, 12000.0, "S01")
+            Billing.saveBill(db, "S01", NewBill(lines = serials.map {
+                NewBillLine(model = "Model SAMSUNG", qty = 1.0, rate = 12000.0, cost = 10000.0,
+                    serial = it, brand = "SAMSUNG")
+            }), now)
+            assertEquals(30000L, Schemes.claims(db).sumOf { it.amountPaise }, "three units at the first slab")
 
-            Stock.receive(db, "Model SAMSUNG", "350600000000302", 10000.0, 12000.0, "S01")
-            Billing.saveBill(db, "S01", billWith("SAMSUNG", "350600000000302", qty = 1.0,
-                rate = 12000.0, cost = 10000.0), now)
+            Stock.receive(db, "Model SAMSUNG", "350600000000304", 10000.0, 12000.0, "S01")
+            Billing.saveBill(db, "S01", billWith("SAMSUNG", "350600000000304"), now)
             val total = Schemes.claims(db).sumOf { it.amountPaise }
             assertEquals(160000L, total, "four units earn 1,600 in total, not 1,600 on top of 300")
         } finally { db.close() }
