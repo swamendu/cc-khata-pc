@@ -57,7 +57,8 @@ private val Bad = Color(0xFFC62828)
 private val Blue = Color(0xFF1565C0)
 
 enum class Screen(val label: String) {
-    Bill("New bill"), Dashboard("Dashboard"), Bills("Bills"), Report("Sales report"), Margin("Margin"),
+    Bill("New bill"), Dashboard("Dashboard"), Bills("Bills"), Report("Sales report"), Ledger("Ledger"),
+    Margin("Margin"),
     Gst("GSTR-1"), Stock("Stock"), Serial("Serial lookup"), Grn("Receive"),
     Purchases("Purchases"), Master("Catalogue"),
     Schemes("Schemes"), PriceList("Price list"), Finance("Finance"), TradeIn("Trade-in"),
@@ -89,6 +90,7 @@ fun App(db: Db, dbPath: String, user: UserRow, onLogout: () -> Unit, initialScre
                     Screen.Dashboard -> Dashboard(db, reload) { Repo.seedSample(db); reload++ }
                     Screen.Bills -> Bills(db, reload)
                     Screen.Report -> ReportScreen(db, reload)
+                    Screen.Ledger -> LedgerScreen(db, reload) { reload++ }
                     Screen.Margin -> MarginScreen(db, reload)
                     Screen.Gst -> GstScreen(db, reload)
                     Screen.Customers -> CustomersScreen(db, reload)
@@ -2157,6 +2159,158 @@ fun OnboardingScreen(db: Db, onDone: () -> Unit) {
                 if (err.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
                     Text(err, fontSize = 11.sp, color = Bad)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LedgerScreen(db: Db, reload: Int, onChanged: () -> Unit) {
+    var tab by remember { mutableStateOf(0) }
+    var party by remember { mutableStateOf("") }
+    var amount by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf("") }
+    var debit by remember { mutableStateOf(true) }
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(true) }
+
+    val accounts = remember(reload) { com.swamendu.cckhata.data.Ledger.accounts(db) }
+    val entries = remember(reload) { com.swamendu.cckhata.data.Ledger.entries(db) }
+    val total = accounts.sumOf { it.netPaise }
+
+    fun inr(p: Long) = com.swamendu.cckhata.domain.Paise(p).format()
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
+        Heading("Ledger", "The khata, the receivable total, and any bill left open")
+
+        Spacer(Modifier.height(10.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp)) {
+                Text("Outstanding", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(4.dp))
+                Row(Modifier.fillMaxWidth()) {
+                    Text("Total receivable", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Ink,
+                        modifier = Modifier.weight(1f))
+                    Text(inr(total), fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                        color = if (total >= 0) ShopGreen else Bad)
+                }
+                Text("Manual khata entries, plus any bill that was not paid in full",
+                    fontSize = 10.sp, color = Muted)
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Accounts", "Matrix", "Day book").forEachIndexed { i, label ->
+                OutlinedButton(onClick = { tab = i }) {
+                    Text((if (tab == i) "\u25CF " else "\u25CB ") + label, fontSize = 11.sp)
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+
+        if (tab == 2) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(10.dp)) {
+                    Text("Day book - " + entries.size + " entries", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(6.dp))
+                    if (entries.isEmpty()) {
+                        Text("Nothing has moved yet.", fontSize = 11.sp, color = Muted,
+                            modifier = Modifier.padding(8.dp))
+                    }
+                    entries.forEach { e ->
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Text(e.party, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(e.date + (if (e.note.isBlank()) "" else "  ·  " + e.note),
+                                    fontSize = 10.sp, color = Muted)
+                            }
+                            Text(if (e.debit) "OWES" else "PAID", fontSize = 10.sp,
+                                color = if (e.debit) Bad else ShopGreen, modifier = Modifier.width(70.dp))
+                            Text(inr(e.amtPaise), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.width(140.dp))
+                            OutlinedButton(onClick = {
+                                com.swamendu.cckhata.data.Ledger.remove(db, e.id); onChanged()
+                            }) { Text("x", fontSize = 10.sp) }
+                        }
+                    }
+                }
+            }
+        } else {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(10.dp)) {
+                    Text("Parties", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(6.dp))
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
+                        Text("Party", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(2f))
+                        if (tab == 1) {
+                            Text("Bills", fontSize = 10.sp, color = Muted, modifier = Modifier.width(130.dp))
+                            Text("Khata", fontSize = 10.sp, color = Muted, modifier = Modifier.width(130.dp))
+                        }
+                        Text("Net", fontSize = 10.sp, color = Muted, modifier = Modifier.width(150.dp))
+                    }
+                    if (accounts.isEmpty()) {
+                        Text("No party owes anything.", fontSize = 11.sp, color = Muted,
+                            modifier = Modifier.padding(8.dp))
+                    }
+                    accounts.forEach { a ->
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
+                            Column(Modifier.weight(2f)) {
+                                Text(a.party, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                if (tab == 0) {
+                                    Text("bills " + inr(a.billsPaise) + "  ·  khata " + inr(a.khataPaise),
+                                        fontSize = 10.sp, color = Muted)
+                                }
+                            }
+                            if (tab == 1) {
+                                Text(inr(a.billsPaise), fontSize = 12.sp, modifier = Modifier.width(130.dp))
+                                Text(inr(a.khataPaise), fontSize = 12.sp, modifier = Modifier.width(130.dp))
+                            }
+                            Text(inr(a.netPaise), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                color = if (a.netPaise >= 0) ShopGreen else Bad,
+                                modifier = Modifier.width(150.dp))
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("Add entry", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(party, { party = it }, label = { Text("Party") },
+                        singleLine = true, modifier = Modifier.weight(1.6f))
+                    OutlinedTextField(amount, { amount = it }, label = { Text("Amount") },
+                        singleLine = true, modifier = Modifier.width(150.dp))
+                    OutlinedTextField(note, { note = it }, label = { Text("Note") },
+                        singleLine = true, modifier = Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { debit = true }) {
+                        Text((if (debit) "\u25CF " else "") + "OWES (DEBIT)", fontSize = 11.sp)
+                    }
+                    OutlinedButton(onClick = { debit = false }) {
+                        Text((if (!debit) "\u25CF " else "") + "PAID (CREDIT)", fontSize = 11.sp)
+                    }
+                    Button(onClick = {
+                        try {
+                            com.swamendu.cckhata.data.Ledger.add(db, party, amount.toDoubleOrNull() ?: 0.0, debit, note)
+                            ok = true; msg = "Added " + party
+                            party = ""; amount = ""; note = ""
+                            onChanged()
+                        } catch (e: Exception) {
+                            ok = false; msg = "Could not add: " + (e.message ?: e.toString())
+                        }
+                    }) { Text("Add") }
+                }
+                if (msg.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
                 }
             }
         }
