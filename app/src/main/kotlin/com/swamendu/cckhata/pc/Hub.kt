@@ -3,7 +3,10 @@ package com.swamendu.cckhata.pc
 import com.swamendu.cckhata.data.Db
 import com.swamendu.cckhata.data.Devices
 import com.swamendu.cckhata.data.marginTotals
+import com.swamendu.cckhata.data.Tls
+import com.swamendu.cckhata.domain.PairResult
 import com.swamendu.cckhata.domain.Pairing
+import com.swamendu.cckhata.domain.PairingCode
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.call
@@ -32,8 +35,14 @@ class Hub(private val db: Db) {
 
     private var server: EmbeddedServer<*, *>? = null
 
-    @Volatile var code: String = Pairing.newCode()
+    @Volatile var pairing: PairingCode = PairingCode()
         private set
+
+    /** True when the hub is serving HTTPS as well as HTTP. */
+    @Volatile var tlsOn: Boolean = false
+        private set
+
+    val code: String get() = pairing.code
 
     @Volatile var port: Int = DEFAULT_PORT
         private set
@@ -42,13 +51,34 @@ class Hub(private val db: Db) {
     val devices: Int get() = Devices.active(db)
 
     fun newCode(): String {
-        code = Pairing.newCode()
-        return code
+        pairing = PairingCode()
+        return pairing.code
     }
 
-    fun start(requestedPort: Int = DEFAULT_PORT): Int {
+    fun start(requestedPort: Int = DEFAULT_PORT, useTls: Boolean = false): Int {
         if (server != null) return port
-        val s = embeddedServer(CIO, port = requestedPort, host = "0.0.0.0") {
+        val s = if (!useTls) {
+            embeddedServer(CIO, port = requestedPort, host = "0.0.0.0") { routes() }
+        } else {
+            val ks = Tls.selfSigned()
+            val env = io.ktor.server.engine.applicationEngineEnvironment {
+                module { routes() }
+                connector { host = "0.0.0.0"; port = requestedPort }
+                sslConnector(ks, Tls.ALIAS, { TLS_PASSWORD.toCharArray() }, { TLS_PASSWORD.toCharArray() }) {
+                    host = "0.0.0.0"
+                    port = requestedPort + 1
+                }
+            }
+            embeddedServer(CIO, env)
+        }
+        s.start(wait = false)
+        server = s
+        port = requestedPort
+        tlsOn = useTls
+        return port
+    }
+
+    private fun io.ktor.server.application.Application.routes() {
             routing {
 
                 get("/health") {
@@ -63,9 +93,17 @@ class Hub(private val db: Db) {
                     val body = call.receiveText()
                     val given = try { JSONObject(body).optString("code", "") } catch (e: Exception) { "" }
                     val name = try { JSONObject(body).optString("device", "phone") } catch (e: Exception) { "phone" }
-                    if (!Pairing.matches(given, code)) {
-                        val o = JSONObject(); o.put("error", "wrong code")
-                        call.respondText(o.toString(), ContentType.Application.Json, HttpStatusCode.Forbidden)
+                    val result = pairing.tryUse(given)
+                    if (result != PairResult.ACCEPTED) {
+                        val o = JSONObject()
+                        o.put("error", when (result) {
+                            PairResult.LOCKED -> "too many wrong tries - press new pairing code"
+                            PairResult.EXPIRED -> "the code has expired - press new pairing code"
+                            else -> "wrong code"
+                        })
+                        val status = if (result == PairResult.LOCKED) HttpStatusCode.TooManyRequests
+                                     else HttpStatusCode.Forbidden
+                        call.respondText(o.toString(), ContentType.Application.Json, status)
                     } else {
                         val token = Pairing.newToken()
                         Devices.pair(db, name, token)
@@ -130,11 +168,6 @@ class Hub(private val db: Db) {
                     }
                 }
             }
-        }
-        s.start(wait = false)
-        server = s
-        port = requestedPort
-        return port
     }
 
     fun stop() {
@@ -152,6 +185,7 @@ class Hub(private val db: Db) {
 
     companion object {
         const val DEFAULT_PORT = 8787
+        private const val TLS_PASSWORD = "cckhata-hub"
 
         /** Every IPv4 address this machine answers on, so the screen can show the right one. */
         fun lanAddresses(): List<String> = try {
