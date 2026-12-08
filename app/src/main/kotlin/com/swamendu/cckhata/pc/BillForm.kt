@@ -187,11 +187,19 @@ fun BillScreen(db: Db, onSaved: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(onClick = {
                 try {
+                    val cfg = Printer.load(db)
                     val saved = Billing.saveBill(db, outletCode, bill)
-                    val html = Printing.billHtml(saved.inv, Billing.today(), outletName, outletGstin, bill, saved.totals)
-                    val f = Printing.open(html, saved.inv)
-                    printedPath = f.absolutePath
-                    message = "Saved " + saved.inv + "  ·  \u20B9" + saved.totals.grand.format()
+                    val receipt = Receipts.of(saved.inv, Billing.today(), outletName, outletGstin, bill, saved.totals)
+                    if (cfg.mode == PrinterMode.HTML) {
+                        val html = Printing.billHtml(saved.inv, Billing.today(), outletName, outletGstin, bill, saved.totals)
+                        val f = Printing.open(html, saved.inv)
+                        printedPath = f.absolutePath
+                        message = "Saved " + saved.inv + "  ·  \u20B9" + saved.totals.grand.format() + "  ·  print dialog opened"
+                    } else {
+                        val bytes = com.swamendu.cckhata.domain.EscPos.receipt(receipt, cfg.width)
+                        message = "Saved " + saved.inv + "  ·  " + Printer.send(bytes, cfg, saved.inv)
+                        printedPath = ""
+                    }
                     drafts.clear(); drafts.add(DraftLine())
                     buyer = ""; phone = ""; bgst = ""; bstate = ""
                     billDisc = "0"; exchange = "0"; cash = ""; upi = ""; card = ""
@@ -201,11 +209,6 @@ fun BillScreen(db: Db, onSaved: () -> Unit) {
                 }
             }) { Text("Save and print") }
 
-            if (printedPath.isNotBlank()) {
-                OutlinedButton(onClick = { Printing.open(
-                    Printing.billHtml(message.substringAfter("Saved ").substringBefore("  ·"), Billing.today(),
-                        outletName, outletGstin, bill, t), "reprint") }) { Text("Reprint") }
-            }
         }
         if (message.isNotBlank()) {
             Spacer(Modifier.height(8.dp))

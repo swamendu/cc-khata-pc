@@ -17,6 +17,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,7 +50,7 @@ private val Blue = Color(0xFF1565C0)
 
 enum class Screen(val label: String) {
     Bill("New bill"), Dashboard("Dashboard"), Bills("Bills"), Margin("Margin"),
-    Gst("GSTR-1"), Customers("Customers"), About("About")
+    Gst("GSTR-1"), Customers("Customers"), Settings("Printer"), About("About")
 }
 
 fun inr(v: Double): String =
@@ -77,6 +79,7 @@ fun App(db: Db, dbPath: String) {
                     Screen.Margin -> MarginScreen(db, reload)
                     Screen.Gst -> GstScreen(db, reload)
                     Screen.Customers -> CustomersScreen(db, reload)
+                    Screen.Settings -> SettingsScreen(db)
                     Screen.About -> About(dbPath)
                 }
             }
@@ -190,14 +193,21 @@ private fun Dashboard(db: Db, reload: Int, onSeed: () -> Unit) {
 private fun Bills(db: Db, reload: Int) {
     val bills = remember(reload) { Repo.recentBills(db) }
     Column(Modifier.fillMaxSize().padding(20.dp)) {
-        Heading("Bills", bills.size.toString() + " shown")
+        Heading("Bills", bills.size.toString() + " shown - the print button reprints from the saved row")
         Spacer(Modifier.height(12.dp))
-        BillTable(bills)
+        BillTable(bills, onPrint = { row -> Reprint.receipt(db, row.inv)?.let { r ->
+            val cfg = Printer.load(db)
+            if (cfg.mode == PrinterMode.HTML) Printing.open(
+                Printing.billHtml(r.inv, r.date, r.outletName, r.gstin,
+                    com.swamendu.cckhata.data.NewBill(buyerName = r.buyer, buyerPhone = r.buyerPhone, buyerGst = r.buyerGst),
+                    com.swamendu.cckhata.domain.computeBillPaise(emptyList())), r.inv)
+            else Printer.send(com.swamendu.cckhata.domain.EscPos.receipt(r, cfg.width), cfg, r.inv)
+        } })
     }
 }
 
 @Composable
-private fun BillTable(bills: List<BillRow>) {
+private fun BillTable(bills: List<BillRow>, onPrint: ((BillRow) -> Unit)? = null) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(6.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
@@ -205,6 +215,7 @@ private fun BillTable(bills: List<BillRow>) {
                 Text("Buyer", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f))
                 Text("Total", fontSize = 10.sp, color = Muted, modifier = Modifier.width(90.dp))
                 Text("Margin", fontSize = 10.sp, color = Muted, modifier = Modifier.width(90.dp))
+                if (onPrint != null) Text("", fontSize = 10.sp, modifier = Modifier.width(60.dp))
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFE6EAE6)))
             LazyColumn(Modifier.fillMaxWidth().height(400.dp)) {
@@ -217,6 +228,11 @@ private fun BillTable(bills: List<BillRow>) {
                         Text("\u20B9" + inr(b.total - b.cogs), fontSize = 12.sp,
                             color = if (b.cogs <= 0.004) Warn else ShopGreen,
                             modifier = Modifier.width(90.dp))
+                        if (onPrint != null) {
+                            Box(Modifier.width(60.dp)) {
+                                OutlinedButton(onClick = { onPrint(b) }) { Text("print", fontSize = 10.sp) }
+                            }
+                        }
                     }
                 }
             }
@@ -399,5 +415,87 @@ private fun Line(k: String, v: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
         Text(k, fontSize = 11.sp, color = Muted, modifier = Modifier.width(110.dp))
         Text(v, fontSize = 11.sp, color = Ink)
+    }
+}
+
+@Composable
+private fun SettingsScreen(db: Db) {
+    var cfg by remember { mutableStateOf(Printer.load(db)) }
+    var msg by remember { mutableStateOf("") }
+
+    Column(Modifier.fillMaxSize().padding(20.dp)) {
+        Heading("Printer", "Where the bill goes after it is saved")
+        Spacer(Modifier.height(14.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp)) {
+                Text("Mode", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                PrinterMode.entries.forEach { m ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                        OutlinedButton(onClick = { cfg = cfg.copy(mode = m) }) {
+                            Text((if (cfg.mode == m) "\u25CF  " else "\u25CB  ") + m.label, fontSize = 11.sp)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(cfg.target, { cfg = cfg.copy(target = it) },
+                    label = { Text(if (cfg.mode == PrinterMode.WINDOWS_SHARE) "Shared printer name (as in \\\\localhost\\NAME)" else "Address, e.g. 192.168.1.50:9100") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(10.dp))
+                Text("Paper width", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { cfg = cfg.copy(width = 48) }) {
+                        Text(if (cfg.width == 48) "\u25CF  80 mm (48 cols)" else "\u25CB  80 mm (48 cols)", fontSize = 11.sp)
+                    }
+                    OutlinedButton(onClick = { cfg = cfg.copy(width = 32) }) {
+                        Text(if (cfg.width == 32) "\u25CF  58 mm (32 cols)" else "\u25CB  58 mm (32 cols)", fontSize = 11.sp)
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(onClick = { Printer.save(db, cfg); msg = "Saved" }) { Text("Save") }
+                    OutlinedButton(onClick = {
+                        msg = try {
+                            val r = com.swamendu.cckhata.domain.Receipt(
+                                outletName = "TEST PRINT",
+                                gstin = "21ABCDE1234F1Z5",
+                                inv = "S01/2627/00000",
+                                date = com.swamendu.cckhata.data.Billing.today(),
+                                buyer = "Test", buyerPhone = "", buyerGst = "",
+                                lines = listOf(com.swamendu.cckhata.domain.ReceiptLine("Test item", 1.0,
+                                    com.swamendu.cckhata.domain.Paise.ofRupees(100),
+                                    com.swamendu.cckhata.domain.Paise.ofRupees(100))),
+                                taxable = com.swamendu.cckhata.domain.Paise.ofRupees(85),
+                                cgst = com.swamendu.cckhata.domain.Paise.ofRupees(8),
+                                sgst = com.swamendu.cckhata.domain.Paise.ofRupees(7),
+                                igst = com.swamendu.cckhata.domain.Paise.ZERO,
+                                roundOff = com.swamendu.cckhata.domain.Paise.ZERO,
+                                total = com.swamendu.cckhata.domain.Paise.ofRupees(100),
+                                paid = com.swamendu.cckhata.domain.Paise.ofRupees(100),
+                                balance = com.swamendu.cckhata.domain.Paise.ZERO
+                            )
+                            if (cfg.mode == PrinterMode.HTML) {
+                                Printing.open(Printing.billHtml("TEST", com.swamendu.cckhata.data.Billing.today(),
+                                    "TEST PRINT", "", com.swamendu.cckhata.data.NewBill(), 
+                                    com.swamendu.cckhata.domain.computeBillPaise(emptyList())), "test")
+                                "Print dialog opened"
+                            } else {
+                                Printer.send(com.swamendu.cckhata.domain.EscPos.receipt(r, cfg.width), cfg, "test")
+                            }
+                        } catch (e: Exception) {
+                            "Failed: " + (e.message ?: e.toString())
+                        }
+                    }) { Text("Test print") }
+                }
+                if (msg.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(msg, fontSize = 11.sp,
+                        color = if (msg.startsWith("Failed")) Bad else ShopGreen)
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Text("A network printer answers on port 9100 unless you give another. A shared printer is " +
+             "printed through Windows, so it must already be shared from this PC.", fontSize = 11.sp, color = Muted)
     }
 }
