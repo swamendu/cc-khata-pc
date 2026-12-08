@@ -73,6 +73,7 @@ class FinanceTest {
         try {
             Finance.record(db, "A", financedRupees = 10000.0)
             Finance.record(db, "B", financedRupees = 20000.0)
+            assertEquals(2, Finance.list(db).size, "two lines saved together must both survive")
             val first = Finance.list(db).first { it.inv == "A" }
             Finance.settle(db, first.ms, 9500.0)
             val s = Finance.summary(db)

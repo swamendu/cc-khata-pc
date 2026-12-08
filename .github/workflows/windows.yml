@@ -8,6 +8,7 @@ on:
 jobs:
   windows:
     runs-on: windows-latest
+    timeout-minutes: 25
     env:
       # a certificate must be added as repository secrets; without one the build is unsigned
       HAS_CERT: ${{ secrets.SIGN_CERT_PFX_BASE64 != '' }}
@@ -35,6 +36,7 @@ jobs:
           }
 
       - name: domain and data tests
+        timeout-minutes: 12
         run: gradle :domain:test :data:test :app:test --no-daemon --console=plain
 
       - name: package exe and msi

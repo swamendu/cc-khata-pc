@@ -72,15 +72,19 @@ object Finance {
     ): Long {
         require(inv.isNotBlank()) { "a finance line belongs to an invoice" }
         require(financedRupees > 0) { "a finance line needs an amount" }
+        // ms is the key: two lines saved in the same millisecond must not overwrite each other
+        val lastMs = (db.query("SELECT IFNULL(MAX(ms),0) AS m FROM finance")
+            .firstOrNull()?.get("m") as? Number)?.toLong() ?: 0L
+        val stamp = maxOf(now, lastMs + 1)
         db.update(
             """INSERT OR REPLACE INTO finance(ms, inv, date, buyer, phone, lender, tenure, loanId,
                financed, disbursed, receivedAmt, status, note)
                VALUES(?,?,?,?,?,?,?,?,?,?,0,'PENDING',?)""",
-            now, inv.trim(), Billing.today(now), buyer.trim(), phone.trim(), lender.trim(),
+            stamp, inv.trim(), Billing.today(stamp), buyer.trim(), phone.trim(), lender.trim(),
             tenure, loanId.trim(), Math.round(financedRupees * 100), Math.round(disbursedRupees * 100),
             note.trim()
         )
-        return now
+        return stamp
     }
 
     /** The lender has paid, and paid this much. Anything short is the shop's cost. */
