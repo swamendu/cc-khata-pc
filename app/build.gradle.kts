@@ -25,6 +25,18 @@ compose.desktop {
         mainClass = "com.swamendu.cckhata.pc.MainKt"
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)
+            // jpackage's default runtime leaves out java.sql, so the bundled SQLite driver
+            // could not load and the app died before its first window. Found by running the
+            // packaged binary in CI, not by any unit test.
+            modules(
+                "java.sql",          // JDBC, for SQLite
+                "java.naming",       // Netty
+                "java.net.http",     // the update check and the connection doctor
+                "jdk.unsupported",   // sun.misc.Unsafe, used by Netty
+                "java.management",
+                "jdk.crypto.ec",     // TLS cipher suites
+                "java.security.jgss"
+            )
             packageName = "cc-khata"
             packageVersion = "1.0.0"
             description = "cc khata - the shop till, on Windows"
