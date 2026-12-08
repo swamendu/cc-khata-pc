@@ -75,6 +75,11 @@ object Schema {
         """CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE,
            role TEXT, salt TEXT, hash TEXT, active INTEGER DEFAULT 1, createdMs INTEGER DEFAULT 0,
            lastLoginMs INTEGER DEFAULT 0)""",
+        """CREATE TABLE IF NOT EXISTS skus(sku TEXT PRIMARY KEY, brand TEXT, category TEXT, model TEXT,
+           variant TEXT, hsn TEXT, gstRate REAL DEFAULT 18, mrp INTEGER DEFAULT 0,
+           identType TEXT DEFAULT 'SERIAL', modelId INTEGER DEFAULT 0, modelCode TEXT DEFAULT '',
+           dp INTEGER DEFAULT 0, mop INTEGER DEFAULT 0, cashPrice INTEGER DEFAULT 0,
+           cardPrice INTEGER DEFAULT 0, financePrice INTEGER DEFAULT 0)""",
         """CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT)""",
         "CREATE INDEX IF NOT EXISTS idx_bills_ms ON bills(ms)",
         "CREATE INDEX IF NOT EXISTS idx_bills_inv ON bills(inv)",
@@ -118,6 +123,7 @@ object Schema {
         "grn" to listOf("total", "taxable", "gst", "paperTotal"),
         "grn_lines" to listOf("price", "taxable"),
         "scheme_slabs" to listOf("perUnit"),
+        "skus" to listOf("mrp", "dp", "mop", "cashPrice", "cardPrice", "financePrice"),
         "trade_ins" to listOf("buyback", "resalePrice", "vendorRate"),
         "audit_lines" to listOf("cost")
     )

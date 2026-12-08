@@ -188,8 +188,14 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                             Spacer(Modifier.width(48.dp))
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            OutlinedTextField(d.model, { d.model = it }, singleLine = true,
-                                modifier = Modifier.weight(1.4f))
+                            OutlinedTextField(d.model, {
+                                d.model = it
+                                // a model with a price list entry prices itself
+                                if (d.rate.isBlank()) {
+                                    com.swamendu.cckhata.data.PriceList.sellingPrice(db, it)
+                                        ?.let { p -> d.rate = (p.value / 100.0).toString() }
+                                }
+                            }, singleLine = true, modifier = Modifier.weight(1.4f))
                             OutlinedTextField(d.brand, { d.brand = it }, singleLine = true,
                                 modifier = Modifier.width(90.dp))
                             OutlinedTextField(d.serial, {
@@ -199,6 +205,10 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                                 if (unit != null) {
                                     if (d.model.isBlank()) d.model = unit.model
                                     if (d.cost.isBlank()) d.cost = (unit.costPaise / 100.0).toString()
+                                    if (d.rate.isBlank()) {
+                                        com.swamendu.cckhata.data.PriceList.sellingPrice(db, unit.model)
+                                            ?.let { p -> d.rate = (p.value / 100.0).toString() }
+                                    }
                                 }
                             }, singleLine = true, modifier = Modifier.weight(1.4f))
                             OutlinedTextField(d.qty, { d.qty = it }, singleLine = true, modifier = Modifier.width(60.dp))

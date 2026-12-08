@@ -58,7 +58,8 @@ private val Blue = Color(0xFF1565C0)
 
 enum class Screen(val label: String) {
     Bill("New bill"), Dashboard("Dashboard"), Bills("Bills"), Margin("Margin"),
-    Gst("GSTR-1"), Stock("Stock"), Grn("Receive"), Schemes("Schemes"), TradeIn("Trade-in"),
+    Gst("GSTR-1"), Stock("Stock"), Grn("Receive"), Schemes("Schemes"), PriceList("Price list"),
+    TradeIn("Trade-in"),
     Audit("Audit"), Customers("Customers"), Backup("Backup"),
     Server("Hub"), Users("People"), Settings("Printer"), About("About")
 }
@@ -92,6 +93,7 @@ fun App(db: Db, dbPath: String, user: UserRow, onLogout: () -> Unit, initialScre
                     Screen.Stock -> StockScreen(db, reload) { reload++ }
                     Screen.Grn -> GrnScreen(db, reload) { reload++ }
                     Screen.Schemes -> SchemesScreen(db, reload) { reload++ }
+                    Screen.PriceList -> PriceListScreen(db, reload) { reload++ }
                     Screen.TradeIn -> TradeInScreen(db, reload) { reload++ }
                     Screen.Audit -> AuditScreen(db, reload) { reload++ }
                     Screen.Backup -> BackupScreen(db)
@@ -1334,6 +1336,106 @@ private fun UpdateCard(db: Db) {
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(8.dp))
                 Text(msg, fontSize = 11.sp, color = Ink)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PriceListScreen(db: Db, reload: Int, onChanged: () -> Unit) {
+    val rows = remember(reload) { com.swamendu.cckhata.data.PriceList.list(db) }
+    var model by remember { mutableStateOf("") }
+    var brand by remember { mutableStateOf("") }
+    var variant by remember { mutableStateOf("") }
+    var hsn by remember { mutableStateOf("") }
+    var gst by remember { mutableStateOf("18") }
+    var mrp by remember { mutableStateOf("") }
+    var dp by remember { mutableStateOf("") }
+    var mop by remember { mutableStateOf("") }
+    var cash by remember { mutableStateOf("") }
+    var card by remember { mutableStateOf("") }
+    var finance by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(true) }
+
+    fun d(s: String): Double = s.trim().toDoubleOrNull() ?: 0.0
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
+        Heading("Price list", "The landing price for each mode. A mode with no price charges the MOP.")
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("Add or replace a model", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(model, { model = it }, label = { Text("Model") },
+                        singleLine = true, modifier = Modifier.weight(1.6f))
+                    OutlinedTextField(brand, { brand = it }, label = { Text("Brand") },
+                        singleLine = true, modifier = Modifier.width(140.dp))
+                    OutlinedTextField(variant, { variant = it }, label = { Text("Variant") },
+                        singleLine = true, modifier = Modifier.width(120.dp))
+                    OutlinedTextField(hsn, { hsn = it }, label = { Text("HSN") },
+                        singleLine = true, modifier = Modifier.width(110.dp))
+                    OutlinedTextField(gst, { gst = it }, label = { Text("GST %") },
+                        singleLine = true, modifier = Modifier.width(90.dp))
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(mrp, { mrp = it }, label = { Text("MRP") }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(dp, { dp = it }, label = { Text("DP") }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(mop, { mop = it }, label = { Text("MOP") }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(cash, { cash = it }, label = { Text("Cash") }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(card, { card = it }, label = { Text("Card") }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(finance, { finance = it }, label = { Text("Finance") }, singleLine = true, modifier = Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(8.dp))
+                Button(onClick = {
+                    try {
+                        com.swamendu.cckhata.data.PriceList.upsert(db, model, brand, variant, hsn,
+                            d(gst), d(mrp), d(dp), d(mop), d(cash), d(card), d(finance))
+                        ok = true; msg = "Saved " + model
+                        model = ""; brand = ""; variant = ""; hsn = ""
+                        mrp = ""; dp = ""; mop = ""; cash = ""; card = ""; finance = ""
+                        onChanged()
+                    } catch (e: Exception) {
+                        ok = false; msg = "Could not save: " + (e.message ?: e.toString())
+                    }
+                }) { Text("Save price") }
+                if (msg.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(10.dp)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp)) {
+                    Text("Model", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(2f))
+                    Text("Brand", fontSize = 10.sp, color = Muted, modifier = Modifier.width(110.dp))
+                    Text("MRP", fontSize = 10.sp, color = Muted, modifier = Modifier.width(100.dp))
+                    Text("DP", fontSize = 10.sp, color = Muted, modifier = Modifier.width(100.dp))
+                    Text("MOP", fontSize = 10.sp, color = Muted, modifier = Modifier.width(100.dp))
+                    Text("Cash", fontSize = 10.sp, color = Muted, modifier = Modifier.width(100.dp))
+                    Text("Card", fontSize = 10.sp, color = Muted, modifier = Modifier.width(100.dp))
+                    Text("Finance", fontSize = 10.sp, color = Muted, modifier = Modifier.width(100.dp))
+                }
+                if (rows.isEmpty()) {
+                    Text("No prices yet. Add one above, or import a price list later.",
+                        fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                }
+                rows.forEach { r ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
+                        Text(r.label, fontSize = 12.sp, modifier = Modifier.weight(2f))
+                        Text(r.brand, fontSize = 12.sp, color = Muted, modifier = Modifier.width(110.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(r.mrpPaise).format(), fontSize = 12.sp, modifier = Modifier.width(100.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(r.dpPaise).format(), fontSize = 12.sp, modifier = Modifier.width(100.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(r.mopPaise).format(), fontSize = 12.sp, modifier = Modifier.width(100.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(r.cashPaise).format(), fontSize = 12.sp, modifier = Modifier.width(100.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(r.cardPaise).format(), fontSize = 12.sp, modifier = Modifier.width(100.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(r.financePaise).format(), fontSize = 12.sp, modifier = Modifier.width(100.dp))
+                    }
+                }
             }
         }
     }

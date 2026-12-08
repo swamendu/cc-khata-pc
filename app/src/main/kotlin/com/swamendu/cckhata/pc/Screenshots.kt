@@ -61,6 +61,7 @@ object Screenshots {
         go("06-stock.png") { App(db, dbFile.absolutePath, user, {}, Screen.Stock) }
         go("07-receive.png") { App(db, dbFile.absolutePath, user, {}, Screen.Grn) }
         go("08-schemes.png") { App(db, dbFile.absolutePath, user, {}, Screen.Schemes) }
+        go("08b-pricelist.png") { App(db, dbFile.absolutePath, user, {}, Screen.PriceList) }
         go("09-tradein.png") { App(db, dbFile.absolutePath, user, {}, Screen.TradeIn) }
         go("10-audit.png") { App(db, dbFile.absolutePath, user, {}, Screen.Audit) }
         go("11-customers.png") { App(db, dbFile.absolutePath, user, {}, Screen.Customers) }
