@@ -1087,7 +1087,53 @@ private fun ServerScreen(db: Db) {
             }
         }
         Spacer(Modifier.height(14.dp))
+        DoctorCard(hub, port, running)
+        Spacer(Modifier.height(14.dp))
         DevicesCard(db, running)
+    }
+}
+
+@Composable
+private fun DoctorCard(hub: Hub, port: Int, running: Boolean) {
+    var findings by remember { mutableStateOf<List<com.swamendu.cckhata.domain.Finding>>(emptyList()) }
+    var advice by remember { mutableStateOf("") }
+    var fwMsg by remember { mutableStateOf("") }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp)) {
+            Text("Connection doctor", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text("When a phone cannot see this PC, press this before anything else.",
+                fontSize = 10.sp, color = Muted)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(onClick = {
+                    val f = Doctor.facts(hub, port)
+                    findings = com.swamendu.cckhata.domain.diagnose(f)
+                    advice = com.swamendu.cckhata.domain.verdict(f)
+                }) { Text("Run checks") }
+
+                OutlinedButton(onClick = { fwMsg = Doctor.allowThroughFirewall(port) }) {
+                    Text("Allow through firewall")
+                }
+            }
+            if (findings.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                findings.forEach { f ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                        Text(if (f.ok) "OK" else "NO", fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                            color = if (f.ok) ShopGreen else Bad, modifier = Modifier.width(40.dp))
+                        Text(f.name, fontSize = 11.sp, modifier = Modifier.width(230.dp))
+                        Text(f.advice, fontSize = 11.sp, color = Muted, modifier = Modifier.weight(1f))
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(advice, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Ink)
+            }
+            if (fwMsg.isNotBlank()) {
+                Spacer(Modifier.height(8.dp))
+                Text(fwMsg, fontSize = 11.sp, color = Muted)
+            }
+        }
     }
 }
 
