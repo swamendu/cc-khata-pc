@@ -50,7 +50,8 @@ private val Blue = Color(0xFF1565C0)
 
 enum class Screen(val label: String) {
     Bill("New bill"), Dashboard("Dashboard"), Bills("Bills"), Margin("Margin"),
-    Gst("GSTR-1"), Stock("Stock"), Customers("Customers"), Backup("Backup"), Settings("Printer"), About("About")
+    Gst("GSTR-1"), Stock("Stock"), Grn("Receive"), Customers("Customers"), Backup("Backup"),
+    Settings("Printer"), About("About")
 }
 
 fun inr(v: Double): String =
@@ -80,6 +81,7 @@ fun App(db: Db, dbPath: String) {
                     Screen.Gst -> GstScreen(db, reload)
                     Screen.Customers -> CustomersScreen(db, reload)
                     Screen.Stock -> StockScreen(db, reload) { reload++ }
+                    Screen.Grn -> GrnScreen(db, reload) { reload++ }
                     Screen.Backup -> BackupScreen(db)
                     Screen.Settings -> SettingsScreen(db)
                     Screen.About -> About(dbPath)
@@ -628,6 +630,115 @@ private fun StockScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                                 color = if (u.status == "SOLD") Muted else ShopGreen,
                                 modifier = Modifier.width(90.dp))
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private class GrnDraftLine {
+    var model by mutableStateOf("")
+    var qty by mutableStateOf("1")
+    var cost by mutableStateOf("")
+    var gst by mutableStateOf("18")
+    var serials by mutableStateOf("")
+}
+
+@Composable
+private fun GrnScreen(db: Db, reload: Int, onChanged: () -> Unit) {
+    val branch = remember { db.query("SELECT code FROM branches ORDER BY code").firstOrNull()?.get("code") as? String ?: "S01" }
+    var distributor by remember { mutableStateOf("") }
+    var invoiceNo by remember { mutableStateOf("") }
+    var brand by remember { mutableStateOf("") }
+    var date by remember { mutableStateOf(com.swamendu.cckhata.data.Billing.today()) }
+    val lines = remember { mutableStateListOf(GrnDraftLine()) }
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(true) }
+    val recent = remember(reload) { com.swamendu.cckhata.data.Purchase.recent(db) }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
+        Heading("Receive stock", "A distributor invoice, and the serials that came with it")
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(distributor, { distributor = it }, label = { Text("Distributor") },
+                        singleLine = true, modifier = Modifier.weight(1.6f))
+                    OutlinedTextField(invoiceNo, { invoiceNo = it }, label = { Text("Invoice no") },
+                        singleLine = true, modifier = Modifier.weight(1.2f))
+                    OutlinedTextField(brand, { brand = it }, label = { Text("Brand") },
+                        singleLine = true, modifier = Modifier.width(140.dp))
+                    OutlinedTextField(date, { date = it }, label = { Text("Date") },
+                        singleLine = true, modifier = Modifier.width(130.dp))
+                }
+                Spacer(Modifier.height(8.dp))
+                Text("Lines", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                lines.forEachIndexed { i, l ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedTextField(l.model, { l.model = it }, label = { Text("Model") },
+                            singleLine = true, modifier = Modifier.weight(1.5f))
+                        OutlinedTextField(l.qty, { l.qty = it }, label = { Text("Qty") },
+                            singleLine = true, modifier = Modifier.width(70.dp))
+                        OutlinedTextField(l.cost, { l.cost = it }, label = { Text("Cost each") },
+                            singleLine = true, modifier = Modifier.width(110.dp))
+                        OutlinedTextField(l.gst, { l.gst = it }, label = { Text("GST %") },
+                            singleLine = true, modifier = Modifier.width(80.dp))
+                        OutlinedTextField(l.serials, { l.serials = it }, label = { Text("Serials, one per line") },
+                            minLines = 1, maxLines = 3, modifier = Modifier.weight(2f))
+                        OutlinedButton(onClick = { if (lines.size > 1) lines.removeAt(i) }) { Text("x") }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { lines.add(GrnDraftLine()) }) { Text("Add line") }
+                    Button(onClick = {
+                        try {
+                            val draft = com.swamendu.cckhata.data.GrnDraft(
+                                distributor = distributor, invoiceNo = invoiceNo, date = date,
+                                branch = branch, brand = brand,
+                                lines = lines.map {
+                                    com.swamendu.cckhata.data.GrnLine(
+                                        model = it.model, qty = it.qty.toDoubleOrNull() ?: 0.0,
+                                        costRupees = it.cost.toDoubleOrNull() ?: 0.0,
+                                        gstRate = it.gst.toDoubleOrNull() ?: 18.0,
+                                        serials = it.serials
+                                    )
+                                }
+                            )
+                            val r = com.swamendu.cckhata.data.Purchase.receive(db, draft)
+                            ok = true
+                            msg = "Received " + r.units + " units  ·  \u20B9" +
+                                com.swamendu.cckhata.domain.Paise(r.totalPaise).format()
+                            distributor = ""; invoiceNo = ""; brand = ""
+                            lines.clear(); lines.add(GrnDraftLine())
+                            onChanged()
+                        } catch (e: Exception) {
+                            ok = false
+                            msg = "Could not receive: " + (e.message ?: e.toString())
+                        }
+                    }) { Text("Receive into stock") }
+                }
+                if (msg.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Text("Recent receipts", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Spacer(Modifier.height(6.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(10.dp)) {
+                if (recent.isEmpty()) {
+                    Text("Nothing received yet", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                }
+                recent.forEach { r ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
+                        Text(r["no"] as? String ?: "", fontSize = 12.sp, modifier = Modifier.width(160.dp))
+                        Text(r["distributor"] as? String ?: "", fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        Text(r["date"] as? String ?: "", fontSize = 12.sp, color = Muted, modifier = Modifier.width(110.dp))
+                        Text(com.swamendu.cckhata.domain.Paise((r["total"] as? Number)?.toLong() ?: 0L).format(),
+                            fontSize = 12.sp, modifier = Modifier.width(110.dp))
                     }
                 }
             }

@@ -43,6 +43,17 @@ object Schema {
            phone TEXT, lender TEXT, tenure INTEGER DEFAULT 0, loanId TEXT, financed REAL DEFAULT 0,
            disbursed REAL DEFAULT 0, receivedAmt REAL DEFAULT 0, status TEXT DEFAULT 'PENDING',
            note TEXT DEFAULT '')""",
+        """CREATE TABLE IF NOT EXISTS grn(id INTEGER PRIMARY KEY AUTOINCREMENT, no TEXT, distributor TEXT,
+           brand TEXT DEFAULT '', date TEXT, docType TEXT DEFAULT 'INVOICE', paperTotal INTEGER DEFAULT 0,
+           taxable INTEGER DEFAULT 0, gst INTEGER DEFAULT 0, total INTEGER DEFAULT 0,
+           creditDays INTEGER DEFAULT 0, status TEXT DEFAULT 'OPEN', branch TEXT DEFAULT '',
+           createdAt TEXT DEFAULT '')""",
+        """CREATE TABLE IF NOT EXISTS grn_lines(id INTEGER PRIMARY KEY AUTOINCREMENT, grnId INTEGER,
+           sku TEXT, model TEXT, variant TEXT DEFAULT '', category TEXT DEFAULT 'mobile',
+           hsn TEXT DEFAULT '', gstRate REAL DEFAULT 18, units REAL DEFAULT 0,
+           price INTEGER DEFAULT 0, taxable INTEGER DEFAULT 0, identType TEXT DEFAULT 'IMEI')""",
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_grn_no ON grn(distributor, no)",
+        "CREATE INDEX IF NOT EXISTS idx_grn_lines ON grn_lines(grnId)",
         """CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT)""",
         "CREATE INDEX IF NOT EXISTS idx_bills_ms ON bills(ms)",
         "CREATE INDEX IF NOT EXISTS idx_bills_inv ON bills(inv)",
@@ -77,7 +88,9 @@ object Schema {
         "schemes" to listOf("perUnit", "dealerShare"),
         "scheme_claims" to listOf("amount"),
         "stock" to listOf("cost", "mrp"),
-        "units" to listOf("cost", "mrp")
+        "units" to listOf("cost", "mrp"),
+        "grn" to listOf("total", "taxable", "gst", "paperTotal"),
+        "grn_lines" to listOf("price", "taxable")
     )
 
     fun migrateToPaise(db: Db) {
