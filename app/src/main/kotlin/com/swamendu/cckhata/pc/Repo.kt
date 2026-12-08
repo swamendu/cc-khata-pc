@@ -77,6 +77,122 @@ object Repo {
                     "Walk-in customer", "S01", "S01/2627", "21ABCDE1234F1Z5"
                 )
             }
+            // a slab scheme with a dealer share, and one claim against bill 1
+            db.update("INSERT OR IGNORE INTO schemes(id,name,brand,kind,perUnit,dealerShare,status) VALUES(1,'Diwali slab','SAMSUNG','SLAB',700,700,'OPEN')")
+            db.update(
+                "INSERT OR IGNORE INTO scheme_claims(id,schemeId,billMs,inv,qty,amount,status) VALUES(1,1,?,'S01/2627/00001',4,2800,'ELIGIBLE')",
+                now - 3 * 3_600_000L
+            )
+            // a settled loan that came in 500 short, which is a cost and not a customer debt
+            db.update(
+                "INSERT OR IGNORE INTO finance(ms,inv,date,buyer,lender,financed,disbursed,receivedAmt,status) VALUES(?,?,?,?,?,?,?,?,'SETTLED')",
+                now - 2 * 3_600_000L, "S01/2627/00002", "08/12/2026", "Ramesh", "Bajaj", 19500.0, 19500.0, 19000.0
+            )
+            db.update("INSERT OR IGNORE INTO customers(phone,name,lastMs,bills) VALUES('9820000001','Ramesh Das',?,2)", now)
+            db.update("INSERT OR IGNORE INTO customers(phone,name,lastMs,bills) VALUES('9820000002','Sunita Nayak',?,1)", now - 45L * 86_400_000L)
+            db.update("INSERT OR IGNORE INTO customers(phone,name,lastMs,bills) VALUES('9820000003','A K Traders',?,3)", now - 100L * 86_400_000L)
         }
     }
 }
+
+// ---------------------------------------------------------------- rules wired in
+
+data class MarginNumbers(
+    val sales: Double, val cogs: Double, val scheme: Double,
+    val dealerShare: Double, val subsidy: Double, val noCost: Int
+) {
+    val gross: Double get() = sales - cogs
+    val net: Double get() = com.swamendu.cckhata.domain.trueMargin(sales, cogs, scheme, dealerShare, subsidy)
+}
+
+data class SectionRow(val section: String, val bills: Int, val total: Double)
+data class SeriesRow(val series: String, val first: String, val last: String, val total: Int, val cancelled: Int)
+data class CustomerRow(val name: String, val phone: String, val lastMs: Long, val bills: Int)
+
+private const val BILLS_IN = "FROM bills WHERE ms >= ? AND ms < ? AND IFNULL(quote,0)=0 AND IFNULL(cancelled,0)=0"
+
+fun marginNumbers(db: Db, fromMs: Long, toMs: Long): MarginNumbers {
+    val head = db.query(
+        "SELECT IFNULL(SUM(total),0) AS s, IFNULL(SUM(cogs),0) AS c, " +
+        "SUM(CASE WHEN IFNULL(cogs,0) <= 0.004 THEN 1 ELSE 0 END) AS nc " + BILLS_IN,
+        fromMs, toMs
+    ).firstOrNull()
+    fun d(m: Map<String, Any?>?, k: String) = (m?.get(k) as? Number)?.toDouble() ?: 0.0
+
+    val scheme = db.query(
+        "SELECT IFNULL(SUM(amount),0) AS v FROM scheme_claims WHERE billMs >= ? AND billMs < ?",
+        fromMs, toMs
+    ).firstOrNull().let { (it?.get("v") as? Number)?.toDouble() ?: 0.0 }
+
+    val share = db.query(
+        "SELECT IFNULL(SUM(c.qty * IFNULL(s.dealerShare,0)),0) AS v " +
+        "FROM scheme_claims c JOIN schemes s ON s.id = c.schemeId WHERE c.billMs >= ? AND c.billMs < ?",
+        fromMs, toMs
+    ).firstOrNull().let { (it?.get("v") as? Number)?.toDouble() ?: 0.0 }
+
+    val subsidy = db.query(
+        "SELECT IFNULL(SUM(CASE WHEN status='SETTLED' AND (financed - receivedAmt) > 0.5 " +
+        "THEN financed - receivedAmt ELSE 0 END),0) AS v FROM finance WHERE ms >= ? AND ms < ?",
+        fromMs, toMs
+    ).firstOrNull().let { (it?.get("v") as? Number)?.toDouble() ?: 0.0 }
+
+    return MarginNumbers(d(head, "s"), d(head, "c"), scheme, share, subsidy,
+        (head?.get("nc") as? Number)?.toInt() ?: 0)
+}
+
+/** Cash taken in the range, for the section 186 guard. */
+fun cashInRange(db: Db, fromMs: Long, toMs: Long): Double =
+    db.query("SELECT IFNULL(SUM(IFNULL(cash,0)),0) AS v " + BILLS_IN, fromMs, toMs)
+        .firstOrNull().let { (it?.get("v") as? Number)?.toDouble() ?: 0.0 }
+
+fun gstrSections(db: Db, fromMs: Long, toMs: Long): List<SectionRow> {
+    val rows = db.query(
+        "SELECT IFNULL(bgst,'') AS g, IFNULL(total,0) AS t, IFNULL(interState,0) AS i " + BILLS_IN,
+        fromMs, toMs
+    )
+    val acc = LinkedHashMap<String, Pair<Int, Double>>()
+    for (r in rows) {
+        val g = r["g"] as? String ?: ""
+        val t = (r["t"] as? Number)?.toDouble() ?: 0.0
+        val i = ((r["i"] as? Number)?.toInt() ?: 0) != 0
+        val key = com.swamendu.cckhata.domain.gstrSection(g, t, i)
+        val prev = acc[key] ?: (0 to 0.0)
+        acc[key] = (prev.first + 1) to (prev.second + t)
+    }
+    return listOf("B2B", "B2C large", "B2C small").map { k ->
+        val v = acc[k] ?: (0 to 0.0)
+        SectionRow(k, v.first, v.second)
+    }
+}
+
+/** GSTR-1 Table 13: the documents issued, series by series. */
+fun docSeries(db: Db, fromMs: Long, toMs: Long): List<SeriesRow> {
+    val rows = db.query(
+        "SELECT inv, IFNULL(cancelled,0) AS c FROM bills " +
+        "WHERE ms >= ? AND ms < ? AND IFNULL(quote,0)=0 AND IFNULL(inv,'') <> '' ORDER BY inv",
+        fromMs, toMs
+    )
+    val by = LinkedHashMap<String, MutableList<Pair<String, Boolean>>>()
+    for (r in rows) {
+        val inv = (r["inv"] as? String ?: "").trim()
+        if (inv.isEmpty()) continue
+        val series = inv.substringBeforeLast('/', inv)
+        by.getOrPut(series) { mutableListOf() }.add(inv to (((r["c"] as? Number)?.toInt() ?: 0) != 0))
+    }
+    return by.map { (series, list) ->
+        val nums = list.map { it.first }.sorted()
+        SeriesRow(series, nums.firstOrNull() ?: "", nums.lastOrNull() ?: "",
+            list.size, list.count { it.second })
+    }.sortedBy { it.series }
+}
+
+fun customers(db: Db): List<CustomerRow> =
+    db.query("SELECT name, phone, IFNULL(lastMs,0) AS m, IFNULL(bills,0) AS b FROM customers ORDER BY lastMs DESC")
+        .map {
+            CustomerRow(
+                it["name"] as? String ?: "",
+                it["phone"] as? String ?: "",
+                (it["m"] as? Number)?.toLong() ?: 0L,
+                (it["b"] as? Number)?.toInt() ?: 0
+            )
+        }

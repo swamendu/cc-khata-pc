@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -25,13 +24,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.swamendu.cckhata.data.Db
+import com.swamendu.cckhata.domain.ageBucket
+import com.swamendu.cckhata.domain.cashGuard
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -42,15 +42,17 @@ private val Ink = Color(0xFF1A1A1A)
 private val Muted = Color(0xFF6B7280)
 private val Rail = Color(0xFF101B14)
 private val Page = Color(0xFFF6F8F6)
+private val Warn = Color(0xFFB26A00)
+private val Bad = Color(0xFFC62828)
+private val Blue = Color(0xFF1565C0)
 
 enum class Screen(val label: String) {
-    Dashboard("Dashboard"), Bills("Bills"), Margin("Margin"), About("About")
+    Dashboard("Dashboard"), Bills("Bills"), Margin("Margin"),
+    Gst("GSTR-1"), Customers("Customers"), About("About")
 }
 
-fun inr(v: Double): String {
-    val s = String.format(Locale.ENGLISH, "%,.0f", Math.abs(v))
-    return (if (v < 0) "-" else "") + s
-}
+fun inr(v: Double): String =
+    (if (v < 0) "-" else "") + String.format(Locale.ENGLISH, "%,.0f", Math.abs(v))
 
 private fun dayStart(offset: Int = 0): Long {
     val c = Calendar.getInstance()
@@ -72,6 +74,8 @@ fun App(db: Db, dbPath: String) {
                     Screen.Dashboard -> Dashboard(db, reload) { Repo.seedSample(db); reload++ }
                     Screen.Bills -> Bills(db, reload)
                     Screen.Margin -> MarginScreen(db, reload)
+                    Screen.Gst -> GstScreen(db, reload)
+                    Screen.Customers -> CustomersScreen(db, reload)
                     Screen.About -> About(dbPath)
                 }
             }
@@ -112,28 +116,63 @@ private fun Tile(modifier: Modifier, label: String, value: String, colour: Color
 }
 
 @Composable
+private fun Heading(title: String, sub: String) {
+    Text(title, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
+    Text(sub, fontSize = 11.sp, color = Muted)
+}
+
+@Composable
 private fun Dashboard(db: Db, reload: Int, onSeed: () -> Unit) {
     val t = remember(reload) { Repo.totals(db, dayStart(0), dayStart(1)) }
     val units = remember(reload) { Repo.stockUnits(db) }
+    val cash = remember(reload) { Repo.cashInRange(db, dayStart(0), dayStart(1)) }
+    val guard = cashGuard(0.0, cash)
     val bills = remember(reload) { Repo.recentBills(db, 40) }
+
     Column(Modifier.fillMaxSize().padding(20.dp)) {
-        Text("Today", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
-        Text(SimpleDateFormat("EEEE d MMMM yyyy", Locale.ENGLISH).format(Date()), fontSize = 12.sp, color = Muted)
+        Heading("Today", SimpleDateFormat("EEEE d MMMM yyyy", Locale.ENGLISH).format(Date()))
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Tile(Modifier.weight(1f), "Sales", "\u20B9" + inr(t.sales))
-            Tile(Modifier.weight(1f), "Gross margin", "\u20B9" + inr(t.gross), Color(0xFF1565C0),
+            Tile(Modifier.weight(1f), "Gross margin", "\u20B9" + inr(t.gross), Blue,
                 if (t.noCost > 0) t.noCost.toString() + " bill(s) with no cost" else null)
             Tile(Modifier.weight(1f), "Bills", t.bills.toString())
             Tile(Modifier.weight(1f), "Units in stock", units.toString())
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Tile(
+                Modifier.weight(1f), "Cash today", "\u20B9" + inr(cash),
+                if (guard.level == 2) Bad else if (guard.level == 1) Warn else Ink,
+                when (guard.level) {
+                    2 -> "section 186: at or over \u20B92,00,000 - not allowed"
+                    1 -> "approaching the \u20B92,00,000 cash limit"
+                    else -> "section 186 limit \u20B92,00,000"
+                }
+            )
+        }
+        if (guard.level > 0) {
+            Spacer(Modifier.height(10.dp))
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp)) {
+                    Text(
+                        if (guard.level == 2) "Cash of \u20B9" + inr(guard.total) + " today breaches section 186"
+                        else "Cash of \u20B9" + inr(guard.total) + " today is close to the section 186 limit",
+                        fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                        color = if (guard.level == 2) Bad else Warn
+                    )
+                    Text("The app warns and never blocks the bill. Two lakh or more in cash from one person is barred.",
+                        fontSize = 11.sp, color = Muted)
+                }
+            }
         }
         Spacer(Modifier.height(18.dp))
         if (bills.isEmpty()) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(18.dp)) {
                     Text("No bills yet", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Text("This is a fresh database. Load three sample bills to see the screens work, " +
-                         "or restore a PenKhata backup.", fontSize = 11.sp, color = Muted)
+                    Text("This is a fresh database. Load sample bills to see the screens work, or restore a PenKhata backup.",
+                        fontSize = 11.sp, color = Muted)
                     Spacer(Modifier.height(10.dp))
                     OutlinedButton(onClick = onSeed) { Text("Load sample bills") }
                 }
@@ -150,8 +189,7 @@ private fun Dashboard(db: Db, reload: Int, onSeed: () -> Unit) {
 private fun Bills(db: Db, reload: Int) {
     val bills = remember(reload) { Repo.recentBills(db) }
     Column(Modifier.fillMaxSize().padding(20.dp)) {
-        Text("Bills", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
-        Text(bills.size.toString() + " shown", fontSize = 11.sp, color = Muted)
+        Heading("Bills", bills.size.toString() + " shown")
         Spacer(Modifier.height(12.dp))
         BillTable(bills)
     }
@@ -168,7 +206,7 @@ private fun BillTable(bills: List<BillRow>) {
                 Text("Margin", fontSize = 10.sp, color = Muted, modifier = Modifier.width(90.dp))
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFE6EAE6)))
-            LazyColumn(Modifier.fillMaxWidth().height(360.dp)) {
+            LazyColumn(Modifier.fillMaxWidth().height(400.dp)) {
                 items(bills) { b ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp)) {
                         Text(b.inv, fontSize = 12.sp, modifier = Modifier.width(150.dp))
@@ -176,7 +214,7 @@ private fun BillTable(bills: List<BillRow>) {
                             modifier = Modifier.weight(1f))
                         Text("\u20B9" + inr(b.total), fontSize = 12.sp, modifier = Modifier.width(90.dp))
                         Text("\u20B9" + inr(b.total - b.cogs), fontSize = 12.sp,
-                            color = if (b.cogs <= 0.004) Color(0xFFB26A00) else ShopGreen,
+                            color = if (b.cogs <= 0.004) Warn else ShopGreen,
                             modifier = Modifier.width(90.dp))
                     }
                 }
@@ -187,25 +225,37 @@ private fun BillTable(bills: List<BillRow>) {
 
 @Composable
 private fun MarginScreen(db: Db, reload: Int) {
-    val t = remember(reload) { Repo.totals(db, dayStart(0), dayStart(1)) }
+    val m = remember(reload) { marginNumbers(db, dayStart(-30), dayStart(1)) }
     Column(Modifier.fillMaxSize().padding(20.dp)) {
-        Text("Margin", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
-        Text("Same formula as the Android app: sales - cost + scheme - dealer share - subsidy",
-            fontSize = 11.sp, color = Muted)
+        Heading("Margin", "Last 30 days - the same formula as the Android app")
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Tile(Modifier.weight(1f), "Sales", "\u20B9" + inr(t.sales))
-            Tile(Modifier.weight(1f), "Cost of goods", "\u20B9" + inr(t.cogs))
-            Tile(Modifier.weight(1f), "Gross margin", "\u20B9" + inr(t.gross), Color(0xFF1565C0))
-            Tile(Modifier.weight(1f), "True margin", "\u20B9" + inr(t.gross),
-                if (t.gross < 0) Color.Red else ShopGreen, "no schemes loaded yet")
+            Tile(Modifier.weight(1f), "Sales", "\u20B9" + inr(m.sales))
+            Tile(Modifier.weight(1f), "Scheme earned", "\u20B9" + inr(m.scheme), ShopGreen)
+            Tile(Modifier.weight(1f), "Gross margin", "\u20B9" + inr(m.gross), Blue)
+            Tile(Modifier.weight(1f), "True margin", "\u20B9" + inr(m.net),
+                if (m.net < 0) Bad else ShopGreen)
         }
-        Spacer(Modifier.height(16.dp))
-        if (t.noCost > 0) {
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp)) {
+                Text("The honest line", fontSize = 10.sp, color = Muted)
+                Spacer(Modifier.height(6.dp))
+                ReconRow("Sales", m.sales, false, Ink)
+                ReconRow("Cost of goods", -m.cogs, false, Ink)
+                ReconRow("Gross margin", m.gross, true, Blue)
+                if (m.scheme > 0.5) ReconRow("Scheme earned from brands", m.scheme, false, ShopGreen)
+                if (m.dealerShare > 0.5) ReconRow("Dealer share you paid", -m.dealerShare, false, Warn)
+                if (m.subsidy > 0.5) ReconRow("Interest subsidy you bore", -m.subsidy, false, Warn)
+                ReconRow("True margin", m.net, true, if (m.net < 0) Bad else ShopGreen)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        if (m.noCost > 0) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp)) {
-                    Text(t.noCost.toString() + " bill(s) this month carry no cost", fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp, color = Color(0xFFB26A00))
+                    Text(m.noCost.toString() + " bill(s) in this period carry no cost", fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp, color = Warn)
                     Text("Those bills report 100% margin. Enter the purchase cost before trusting this number.",
                         fontSize = 11.sp, color = Muted)
                 }
@@ -215,30 +265,130 @@ private fun MarginScreen(db: Db, reload: Int) {
 }
 
 @Composable
-private fun About(dbPath: String) {
-    val outlets = remember { listOf<Pair<String, String>>() }
+private fun ReconRow(label: String, value: Double, bold: Boolean, colour: Color) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, fontSize = if (bold) 11.sp else 10.sp,
+            fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
+            color = if (bold) Ink else Muted)
+        Text((if (value < 0) "\u2212\u20B9" else "\u20B9") + inr(Math.abs(value)),
+            fontSize = if (bold) 12.sp else 10.sp,
+            fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, color = colour)
+    }
+}
+
+@Composable
+private fun GstScreen(db: Db, reload: Int) {
+    val sections = remember(reload) { gstrSections(db, dayStart(-30), dayStart(1)) }
+    val series = remember(reload) { docSeries(db, dayStart(-30), dayStart(1)) }
     Column(Modifier.fillMaxSize().padding(20.dp)) {
-        Text("About", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
+        Heading("GSTR-1", "Last 30 days - how the bills classify, and Table 13")
+        Spacer(Modifier.height(14.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(10.dp)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp)) {
+                    Text("Section", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f))
+                    Text("Bills", fontSize = 10.sp, color = Muted, modifier = Modifier.width(70.dp))
+                    Text("Value", fontSize = 10.sp, color = Muted, modifier = Modifier.width(110.dp))
+                }
+                sections.forEach { s ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
+                        Text(s.section, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        Text(s.bills.toString(), fontSize = 12.sp, modifier = Modifier.width(70.dp))
+                        Text("\u20B9" + inr(s.total), fontSize = 12.sp, modifier = Modifier.width(110.dp))
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        Text("Table 13 - documents issued, series by series", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Spacer(Modifier.height(6.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(10.dp)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp)) {
+                    Text("Series", fontSize = 10.sp, color = Muted, modifier = Modifier.width(120.dp))
+                    Text("From", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f))
+                    Text("To", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f))
+                    Text("Total", fontSize = 10.sp, color = Muted, modifier = Modifier.width(60.dp))
+                    Text("Cancelled", fontSize = 10.sp, color = Muted, modifier = Modifier.width(70.dp))
+                }
+                if (series.isEmpty()) {
+                    Text("No documents in this period", fontSize = 11.sp, color = Muted,
+                        modifier = Modifier.padding(8.dp))
+                }
+                series.forEach { r ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
+                        Text(r.series, fontSize = 12.sp, modifier = Modifier.width(120.dp))
+                        Text(r.first.substringAfterLast('/'), fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        Text(r.last.substringAfterLast('/'), fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        Text(r.total.toString(), fontSize = 12.sp, modifier = Modifier.width(60.dp))
+                        Text(r.cancelled.toString(), fontSize = 12.sp, modifier = Modifier.width(70.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CustomersScreen(db: Db, reload: Int) {
+    val rows = remember(reload) { customers(db) }
+    val now = System.currentTimeMillis()
+    Column(Modifier.fillMaxSize().padding(20.dp)) {
+        Heading("Customers", "Ageing since the last bill")
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(10.dp)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp)) {
+                    Text("Name", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f))
+                    Text("Phone", fontSize = 10.sp, color = Muted, modifier = Modifier.width(110.dp))
+                    Text("Days", fontSize = 10.sp, color = Muted, modifier = Modifier.width(60.dp))
+                    Text("Bucket", fontSize = 10.sp, color = Muted, modifier = Modifier.width(80.dp))
+                }
+                if (rows.isEmpty()) {
+                    Text("No customers yet", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                }
+                rows.forEach { c ->
+                    val days = if (c.lastMs <= 0) 0 else ((now - c.lastMs) / 86_400_000L).toInt()
+                    val bucket = ageBucket(days)
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
+                        Text(c.name, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        Text(c.phone, fontSize = 12.sp, color = Muted, modifier = Modifier.width(110.dp))
+                        Text(days.toString(), fontSize = 12.sp, modifier = Modifier.width(60.dp))
+                        Text(bucket, fontSize = 12.sp,
+                            color = if (bucket == "over 90") Warn else Ink,
+                            modifier = Modifier.width(80.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun About(dbPath: String) {
+    Column(Modifier.fillMaxSize().padding(20.dp)) {
+        Heading("About", "What this build is, and what it is not")
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {
                 Line("Version", APP_VERSION)
                 Line("Database", dbPath)
-                Line("Build", "PP-1.0 Foundation - domain, data, shell")
+                Line("Build", "PP-1.2 - the rules are wired into the screens")
                 Line("Port", "Kotlin + Compose Multiplatform (desktop JVM)")
-                Line("Outlets", outlets.size.toString())
+                Line("Rules", "money, GST, invoice number, finance, schemes, ageing, cash limit, credit note")
             }
         }
         Spacer(Modifier.height(14.dp))
         Text("What is not ported yet", fontWeight = FontWeight.Bold, fontSize = 13.sp)
         Spacer(Modifier.height(6.dp))
         listOf(
+            "Money to integer paise (PP-2.1)",
             "Billing form and printed bill (PP-2.2)",
-            "Thermal printer / ESC-POS output (PP-2.3)",
+            "Thermal printer / ESC-POS (PP-2.3)",
             "Backup and restore of .pkh files (PP-2.4)",
-            "GRN, purchases, schemes, trade-ins, CRM screens (PP-3)",
+            "GRN, purchases, schemes, trade-ins, CRM (PP-3)",
             "Embedded server, pairing and Android sync (PP-4)",
-            "Money to integer paise (PP-5.1)"
+            "Users and roles, code signing (PP-5)"
         ).forEach { Text("- " + it, fontSize = 11.sp, color = Muted) }
     }
 }
