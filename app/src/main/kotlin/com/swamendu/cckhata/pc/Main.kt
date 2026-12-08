@@ -13,7 +13,7 @@ import com.swamendu.cckhata.data.Db
 import com.swamendu.cckhata.data.Schema
 import java.io.File
 
-const val APP_VERSION = "1.0.0-PP5.4"
+const val APP_VERSION = "1.0.0-PP5.5"
 
 fun dbFile(): File {
     val base = System.getenv("APPDATA")?.let { File(it) }
@@ -30,6 +30,10 @@ fun main(args: Array<String>) {
     }
     if (args.contains("--selftest")) {
         kotlin.system.exitProcess(SelfTest.run())
+    }
+    if (args.contains("--screenshots")) {
+        val dir = args.getOrNull(args.indexOf("--screenshots") + 1) ?: "screenshots"
+        kotlin.system.exitProcess(Screenshots.renderAll(java.io.File(dir)))
     }
     val file = dbFile()
     application {

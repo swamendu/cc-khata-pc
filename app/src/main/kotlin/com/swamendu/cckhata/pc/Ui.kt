@@ -75,8 +75,8 @@ private fun dayStart(offset: Int = 0): Long {
 }
 
 @Composable
-fun App(db: Db, dbPath: String, user: UserRow, onLogout: () -> Unit) {
-    var screen by remember { mutableStateOf(Screen.Dashboard) }
+fun App(db: Db, dbPath: String, user: UserRow, onLogout: () -> Unit, initialScreen: Screen = Screen.Dashboard) {
+    var screen by remember { mutableStateOf(initialScreen) }
     var reload by remember { mutableStateOf(0) }
     MaterialTheme {
         Row(Modifier.fillMaxSize()) {

@@ -49,3 +49,13 @@ compose.desktop {
         }
     }
 }
+
+/** Renders every screen to PNG offscreen, for CI where there is no display. */
+tasks.register<JavaExec>("renderScreenshots") {
+    group = "verification"
+    description = "Renders each screen to a PNG without a window"
+    mainClass.set("com.swamendu.cckhata.pc.MainKt")
+    classpath = sourceSets["main"].runtimeClasspath
+    args = listOf("--screenshots", layout.buildDirectory.dir("screenshots").get().asFile.absolutePath)
+    systemProperty("skiko.renderApi", "SOFTWARE")
+}

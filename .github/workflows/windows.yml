@@ -56,6 +56,16 @@ jobs:
           Get-ChildItem out
           Write-Output "stage=$stage" >> $env:GITHUB_OUTPUT
 
+      - name: render every screen to a PNG
+        run: gradle :app:renderScreenshots --no-daemon --console=plain
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cc-khata-screens
+          path: app/build/screenshots/*.png
+          if-no-files-found: warn
+
       - name: build a runnable app image
         run: gradle :app:createDistributable --no-daemon --console=plain
 
