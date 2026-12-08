@@ -57,6 +57,9 @@ class MoneyTest {
         assertTrue(InvoiceNumber.isValid(InvoiceNumber.format("A001", "2627", 99999)), "1000-outlet scheme")
         assertEquals(16, InvoiceNumber.format("S0001", "2627", 99999).length, "five character code is the ceiling")
         assertTrue(!InvoiceNumber.isValid("S01 2627 00001"), "spaces are not allowed")
+        val sixteen = "S0001/2627/99999"
+        assertEquals(16, sixteen.length)
+        assertTrue(InvoiceNumber.isValid(sixteen), "exactly sixteen characters is legal")
         assertTrue(!InvoiceNumber.isValid("S0001/2627/000011"), "seventeen characters is illegal")
     }
 

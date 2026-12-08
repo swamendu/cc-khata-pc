@@ -101,8 +101,8 @@ private fun Sidebar(current: Screen, onPick: (Screen) -> Unit) {
 }
 
 @Composable
-private fun Tile(label: String, value: String, colour: Color = Ink, note: String? = null) {
-    Card(Modifier.weight(1f)) {
+private fun Tile(modifier: Modifier, label: String, value: String, colour: Color = Ink, note: String? = null) {
+    Card(modifier) {
         Column(Modifier.padding(14.dp)) {
             Text(label.uppercase(), fontSize = 10.sp, color = Muted)
             Text(value, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = colour)
@@ -121,11 +121,11 @@ private fun Dashboard(db: Db, reload: Int, onSeed: () -> Unit) {
         Text(SimpleDateFormat("EEEE d MMMM yyyy", Locale.ENGLISH).format(Date()), fontSize = 12.sp, color = Muted)
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Tile("Sales", "\u20B9" + inr(t.sales))
-            Tile("Gross margin", "\u20B9" + inr(t.gross), Color(0xFF1565C0),
+            Tile(Modifier.weight(1f), "Sales", "\u20B9" + inr(t.sales))
+            Tile(Modifier.weight(1f), "Gross margin", "\u20B9" + inr(t.gross), Color(0xFF1565C0),
                 if (t.noCost > 0) t.noCost.toString() + " bill(s) with no cost" else null)
-            Tile("Bills", t.bills.toString())
-            Tile("Units in stock", units.toString())
+            Tile(Modifier.weight(1f), "Bills", t.bills.toString())
+            Tile(Modifier.weight(1f), "Units in stock", units.toString())
         }
         Spacer(Modifier.height(18.dp))
         if (bills.isEmpty()) {
@@ -194,10 +194,10 @@ private fun MarginScreen(db: Db, reload: Int) {
             fontSize = 11.sp, color = Muted)
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Tile("Sales", "\u20B9" + inr(t.sales))
-            Tile("Cost of goods", "\u20B9" + inr(t.cogs))
-            Tile("Gross margin", "\u20B9" + inr(t.gross), Color(0xFF1565C0))
-            Tile("True margin", "\u20B9" + inr(t.gross),
+            Tile(Modifier.weight(1f), "Sales", "\u20B9" + inr(t.sales))
+            Tile(Modifier.weight(1f), "Cost of goods", "\u20B9" + inr(t.cogs))
+            Tile(Modifier.weight(1f), "Gross margin", "\u20B9" + inr(t.gross), Color(0xFF1565C0))
+            Tile(Modifier.weight(1f), "True margin", "\u20B9" + inr(t.gross),
                 if (t.gross < 0) Color.Red else ShopGreen, "no schemes loaded yet")
         }
         Spacer(Modifier.height(16.dp))
