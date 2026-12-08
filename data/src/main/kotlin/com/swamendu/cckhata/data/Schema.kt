@@ -14,6 +14,7 @@ object Schema {
         """CREATE TABLE IF NOT EXISTS bills(ms INTEGER PRIMARY KEY, quote INTEGER, inv TEXT, date TEXT,
            payMode TEXT, buyer TEXT, bgst TEXT, bphone TEXT, bstate TEXT,
            baddr1 TEXT DEFAULT '', baddr2 TEXT DEFAULT '', blmk TEXT DEFAULT '', bpin TEXT DEFAULT '',
+           bd INTEGER DEFAULT 0,
            total REAL, taxable REAL, cgst REAL, sgst REAL, igst REAL, tax REAL, interState INTEGER,
            cogs REAL, profit REAL, paid REAL, balance REAL, cash REAL, upi REAL, card REAL,
            seller TEXT, lines TEXT, cancelled INTEGER DEFAULT 0, cancelReason TEXT DEFAULT '',
@@ -113,7 +114,8 @@ object Schema {
         "ALTER TABLE bills ADD COLUMN baddr2 TEXT DEFAULT ''",
         "ALTER TABLE bills ADD COLUMN blmk TEXT DEFAULT ''",
         "ALTER TABLE bills ADD COLUMN bpin TEXT DEFAULT ''",
-        "ALTER TABLE grn ADD COLUMN createdMs INTEGER DEFAULT 0"
+        "ALTER TABLE grn ADD COLUMN createdMs INTEGER DEFAULT 0",
+        "ALTER TABLE bills ADD COLUMN bd INTEGER DEFAULT 0"
     )
 
     /**

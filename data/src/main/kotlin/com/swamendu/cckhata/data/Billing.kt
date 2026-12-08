@@ -123,14 +123,15 @@ object Billing {
                 """INSERT INTO bills(ms, quote, inv, date, payMode, buyer, bgst, bphone, bstate,
                    total, taxable, cgst, sgst, igst, tax, interState, cogs, profit, paid, balance,
                    cash, upi, card, seller, lines, cancelled, branch, series, salesman, gstin,
-                   baddr1, baddr2, blmk, bpin)
-                   VALUES(?,0,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,?,?,?,?)""",
+                   baddr1, baddr2, blmk, bpin, bd)
+                   VALUES(?,0,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,?,?,?,?,?)""",
                 billMs, inv, today(billMs), mode, bill.buyerName, bill.buyerGst, bill.buyerPhone, bill.buyerState,
                 t.grand.value, t.taxable.value, t.cgst.value, t.sgst.value, t.igst.value, t.tax.value,
                 if (t.interState) 1 else 0, cogs.value, profit.value, t.paid.value, t.balance.value,
                 Paise.of(bill.cash).value, Paise.of(bill.upi).value, Paise.of(bill.card).value,
                 outletCode, linesJson(bill.lines), outletCode, series, bill.salesman, gstin,
-                bill.buyerAddr1, bill.buyerAddr2, bill.buyerLandmark, bill.buyerPin
+                bill.buyerAddr1, bill.buyerAddr2, bill.buyerLandmark, bill.buyerPin,
+                Math.round(bill.billDiscount * 100)
             )
             Stock.markSold(db, bill.lines.map { it.serial }.filter { it.isNotBlank() }, billMs)
             Schemes.applyForBill(db, billMs, inv, bill.lines)
