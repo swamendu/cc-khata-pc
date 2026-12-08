@@ -88,6 +88,7 @@ fun App(db: Db, dbPath: String, user: UserRow, onLogout: () -> Unit, initialScre
                     Screen.Bill -> BillScreen(db, user.name) { reload++ }
                     Screen.Dashboard -> Dashboard(db, reload) { Repo.seedSample(db); reload++ }
                     Screen.Bills -> Bills(db, reload)
+                    Screen.Report -> ReportScreen(db, reload)
                     Screen.Margin -> MarginScreen(db, reload)
                     Screen.Gst -> GstScreen(db, reload)
                     Screen.Customers -> CustomersScreen(db, reload)
@@ -1907,6 +1908,92 @@ private fun SerialScreen(db: Db, reload: Int) {
                         Text(if (r.inv.isBlank()) "-" else r.inv, fontSize = 12.sp, color = Muted,
                             modifier = Modifier.width(170.dp))
                         Text(if (r.buyer.isBlank()) "-" else r.buyer, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReportScreen(db: Db, reload: Int) {
+    var period by remember { mutableStateOf(0) }
+    val to = remember { dayStart(1) }
+    val from = remember(period) {
+        when (period) {
+            0 -> dayStart(0)
+            1 -> dayStart(-6)
+            else -> dayStart(-29)
+        }
+    }
+    val s = remember(reload, period) { com.swamendu.cckhata.data.SalesReport.summary(db, from, to) }
+    val days = remember(reload, period) { com.swamendu.cckhata.data.SalesReport.byDay(db, from, to) }
+    val mix = com.swamendu.cckhata.data.SalesReport.paymentMix(s)
+
+    fun inr(p: Long) = com.swamendu.cckhata.domain.Paise(p).format()
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
+        Heading("Sales report", "What was sold, what tax it carried, and how it was paid")
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Today", "Last 7 days", "Last 30 days").forEachIndexed { i, label ->
+                OutlinedButton(onClick = { period = i }) {
+                    Text((if (period == i) "\u25CF " else "\u25CB ") + label, fontSize = 11.sp)
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Tile(Modifier.weight(1f), "Sales", inr(s.salesPaise))
+            Tile(Modifier.weight(1f), "Bills", s.bills.toString())
+            Tile(Modifier.weight(1f), "Average bill", inr(s.averagePaise), Color(0xFF1565C0))
+            Tile(Modifier.weight(1f), "Tax", inr(s.taxPaise), Warn)
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Tile(Modifier.weight(1f), "Taxable", inr(s.taxablePaise))
+            Tile(Modifier.weight(1f), "CGST", inr(s.cgstPaise))
+            Tile(Modifier.weight(1f), "SGST", inr(s.sgstPaise))
+            Tile(Modifier.weight(1f), "IGST", inr(s.igstPaise))
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("How it was paid", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                mix.forEach { (label, amount) ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                        Text(label, fontSize = 12.sp, modifier = Modifier.width(120.dp))
+                        Text(inr(amount), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(10.dp)) {
+                Text("Day by day", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
+                    Text("Day", fontSize = 10.sp, color = Muted, modifier = Modifier.width(160.dp))
+                    Text("Bills", fontSize = 10.sp, color = Muted, modifier = Modifier.width(90.dp))
+                    Text("Tax", fontSize = 10.sp, color = Muted, modifier = Modifier.width(140.dp))
+                    Text("Sales", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f))
+                }
+                if (days.isEmpty()) {
+                    Text("Nothing sold in this period.", fontSize = 11.sp, color = Muted,
+                        modifier = Modifier.padding(8.dp))
+                }
+                days.forEach { d ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
+                        Text(d.day, fontSize = 12.sp, modifier = Modifier.width(160.dp))
+                        Text(d.bills.toString(), fontSize = 12.sp, modifier = Modifier.width(90.dp))
+                        Text(inr(d.taxPaise), fontSize = 12.sp, color = Muted, modifier = Modifier.width(140.dp))
+                        Text(inr(d.salesPaise), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f))
                     }
                 }
             }
