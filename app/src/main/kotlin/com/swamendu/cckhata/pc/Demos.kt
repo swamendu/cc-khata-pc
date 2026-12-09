@@ -98,6 +98,8 @@ object Demos {
                     File(dir, "demo-print-a4.png"))
                 javax.imageio.ImageIO.write(PrintDirect.preview(detail, shop, a5 = true), "png",
                     File(dir, "demo-print-a5.png"))
+                javax.imageio.ImageIO.write(PrintDirect.preview(detail, shop, a5 = false, dpi = 300), "png",
+                    File(dir, "demo-print-a4-300dpi.png"))
             }
 
             // a second bill with enough lines to run onto a second page, so pagination is proved

@@ -233,7 +233,7 @@ object PrintDirect {
         }
 
         private fun font(size: Float, bold: Boolean = false): Font =
-            Font("SansSerif", if (bold) Font.BOLD else Font.PLAIN, 10).deriveFont(size)
+            Font(FAMILY, if (bold) Font.BOLD else Font.PLAIN, 10).deriveFont(size)
 
         private fun centre(g: Graphics2D, text: String, w: Double, y: Double) {
             val fm = g.fontMetrics
@@ -250,16 +250,31 @@ object PrintDirect {
             if (q == Math.floor(q)) q.toLong().toString() else String.format(Locale.ENGLISH, "%.2f", q)
     }
 
-    /** Renders the same printable into an image, so the layout is tested without a printer. */
-    fun preview(d: BillDetail, shop: Shop, a5: Boolean): BufferedImage {
-        val w = if (a5) 420 else 595
-        val h = if (a5) 595 else 842
+    /** The first of these families the machine actually has. */
+    private val FAMILY: String by lazy {
+        val want = listOf("Segoe UI", "Calibri", "Arial", "DejaVu Sans", "Liberation Sans")
+        val have = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment()
+            .availableFontFamilyNames.toSet()
+        want.firstOrNull { have.contains(it) } ?: "SansSerif"
+    }
+
+    /**
+     * Renders the same printable into an image, so the layout can be seen without a printer.
+     * At 300 dpi this is what the paper will look like, not the 72-dpi blur of points-as-pixels.
+     */
+    fun preview(d: BillDetail, shop: Shop, a5: Boolean, dpi: Int = 300): BufferedImage {
+        val ptW = if (a5) 420 else 595
+        val ptH = if (a5) 595 else 842
+        val scale = dpi / 72.0
+        val w = (ptW * scale).toInt()
+        val h = (ptH * scale).toInt()
         val img = BufferedImage(w, h, BufferedImage.TYPE_INT_RGB)
         val g = img.createGraphics()
         g.color = Color.WHITE
         g.fillRect(0, 0, w, h)
         g.color = Color.BLACK
-        InvoicePrintable(d, shop).draw(g, w - 36.0, h - 36.0)
+        g.scale(scale, scale)
+        InvoicePrintable(d, shop).draw(g, ptW - 36.0, ptH - 36.0)
         g.dispose()
         return img
     }
