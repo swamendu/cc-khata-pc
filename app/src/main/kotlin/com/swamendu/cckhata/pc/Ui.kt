@@ -1274,6 +1274,9 @@ private fun SchemesScreen(db: Db, reload: Int, onChanged: () -> Unit) {
             }
         }
     }
+    Spacer(Modifier.height(12.dp))
+    WarrantyCard(db, reload, onChanged)
+
 }
 
 @Composable
@@ -3542,6 +3545,76 @@ private fun PurchaseEntryCard(db: Db, reload: Int, onChanged: () -> Unit) {
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
                 Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
+            }
+        }
+    }
+}
+
+@Composable
+private fun WarrantyCard(db: Db, reload: Int, onChanged: () -> Unit) {
+    var outSerial by remember { mutableStateOf("") }
+    var inSerial by remember { mutableStateOf("") }
+    var model by remember { mutableStateOf("") }
+    var brand by remember { mutableStateOf("") }
+    var customer by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var claimNo by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(true) }
+    val claims = remember(reload) { com.swamendu.cckhata.data.Warranty.list(db, 10) }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text("Warranty replacement", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("A defective unit goes back and a replacement comes in. No bill is raised: stock moves, no revenue, no tax.",
+                fontSize = 10.sp, color = Muted)
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(outSerial, { outSerial = it }, label = { Text("Defective serial") },
+                    singleLine = true, modifier = Modifier.width(230.dp))
+                OutlinedTextField(inSerial, { inSerial = it }, label = { Text("Replacement serial (if received)") },
+                    singleLine = true, modifier = Modifier.width(260.dp))
+                OutlinedTextField(model, { model = it }, label = { Text("Model") },
+                    singleLine = true, modifier = Modifier.weight(1f))
+                OutlinedTextField(brand, { brand = it }, label = { Text("Brand") },
+                    singleLine = true, modifier = Modifier.width(130.dp))
+            }
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(customer, { customer = it }, label = { Text("Customer") },
+                    singleLine = true, modifier = Modifier.weight(1f))
+                OutlinedTextField(phone, { phone = it }, label = { Text("Phone") },
+                    singleLine = true, modifier = Modifier.width(160.dp))
+                OutlinedTextField(claimNo, { claimNo = it }, label = { Text("Claim no") },
+                    singleLine = true, modifier = Modifier.width(160.dp))
+                Button(onClick = {
+                    try {
+                        com.swamendu.cckhata.data.Warranty.claim(db, outSerial = outSerial, outModel = model,
+                            inSerial = inSerial, inModel = model, brand = brand, customerName = customer,
+                            customerPhone = phone, claimNo = claimNo)
+                        ok = true; msg = "Recorded warranty for " + outSerial
+                        outSerial = ""; inSerial = ""; claimNo = ""
+                        onChanged()
+                    } catch (e: Exception) {
+                        ok = false; msg = "Could not record: " + (e.message ?: e.toString())
+                    }
+                }) { Text("Record claim") }
+            }
+            if (msg.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
+            }
+            if (claims.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                claims.forEach { c ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                        Text(c.outSerial, fontSize = 11.sp, modifier = Modifier.width(190.dp))
+                        Text(if (c.inSerial.isBlank()) "awaiting" else c.inSerial, fontSize = 11.sp,
+                            color = if (c.inSerial.isBlank()) Warn else ShopGreen, modifier = Modifier.width(190.dp))
+                        Text(c.customerName, fontSize = 11.sp, color = Muted, modifier = Modifier.weight(1f))
+                        Text(c.claimNo, fontSize = 11.sp, color = Muted, modifier = Modifier.width(120.dp))
+                    }
+                }
             }
         }
     }
