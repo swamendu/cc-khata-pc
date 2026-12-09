@@ -131,7 +131,7 @@ object HealthCheck {
         check("Stock", "A serialised line with no serial is refused", "This is a code fault - the app could bill goods it never received.") {
             val stock = listOf(StockEntry(model = "A57", imei = "350600000000301", qty = 1.0))
             val problem = billLineProblem(stock, "mobile", "", "A57", 1.0)
-            (problem != null) to ("refused with " + (problem ?: LineProblem.SERIAL))
+            (problem != null) to ("refused with " + (problem ?: LineProblem.SERIAL_NEEDED))
         }
 
         // ---- the machine
