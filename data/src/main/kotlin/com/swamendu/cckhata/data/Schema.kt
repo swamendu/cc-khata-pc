@@ -95,6 +95,12 @@ object Schema {
            amt INTEGER DEFAULT 0, descr TEXT DEFAULT '', branch TEXT DEFAULT '')""",
         """CREATE TABLE IF NOT EXISTS expenses(id INTEGER PRIMARY KEY AUTOINCREMENT, ms INTEGER DEFAULT 0,
            note TEXT DEFAULT '', amount INTEGER DEFAULT 0)""",
+        """CREATE TABLE IF NOT EXISTS distributors(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT,
+           gstin TEXT DEFAULT '', phone TEXT DEFAULT '', address TEXT DEFAULT '',
+           creditLimit INTEGER DEFAULT 0, creditDays INTEGER DEFAULT 0, brands TEXT DEFAULT '',
+           active INTEGER DEFAULT 1)""",
+        """CREATE TABLE IF NOT EXISTS vendors(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT DEFAULT '',
+           phone TEXT DEFAULT '', note TEXT DEFAULT '', active INTEGER DEFAULT 1)""",
         """CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT)""",
         "CREATE INDEX IF NOT EXISTS idx_bills_ms ON bills(ms)",
         "CREATE INDEX IF NOT EXISTS idx_bills_inv ON bills(inv)",
@@ -144,6 +150,7 @@ object Schema {
         "grn_payments" to listOf("amount"),
         "ledger" to listOf("amt"),
         "expenses" to listOf("amount"),
+        "distributors" to listOf("creditLimit"),
         "trade_ins" to listOf("buyback", "resalePrice", "vendorRate"),
         "audit_lines" to listOf("cost")
     )

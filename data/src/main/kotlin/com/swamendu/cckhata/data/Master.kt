@@ -91,3 +91,118 @@ object Master {
     /** The tax rate the catalogue says this model carries, or 18% when the catalogue is silent. */
     fun gstFor(db: Db, brand: String, name: String): Double = model(db, brand, name)?.gstRate ?: 18.0
 }
+
+data class Distributor(
+    val id: Long,
+    val name: String,
+    val gstin: String,
+    val phone: String,
+    val address: String,
+    val creditLimitPaise: Long,
+    val creditDays: Int,
+    val brands: String,
+    val active: Boolean
+)
+
+data class Vendor(val id: Long, val name: String, val phone: String, val note: String, val active: Boolean)
+
+/**
+ * Who supplies new stock, and who takes the phones you trade in.
+ *
+ * They are different people doing different jobs, which is why the Android app keeps them in two
+ * tables: a distributor sells you stock and extends credit, a vendor buys your trade-ins and owes
+ * you money.
+ */
+object Parties {
+
+    fun addDistributor(
+        db: Db,
+        name: String,
+        gstin: String = "",
+        phone: String = "",
+        address: String = "",
+        creditLimitRupees: Double = 0.0,
+        creditDays: Int = 0,
+        brands: String = ""
+    ): Long {
+        require(name.isNotBlank()) { "a distributor needs a name" }
+        val existing = db.query("SELECT id FROM distributors WHERE name = ?", name.trim())
+            .firstOrNull()?.get("id") as? Number
+        if (existing != null) {
+            db.update(
+                """UPDATE distributors SET gstin=?, phone=?, address=?, creditLimit=?, creditDays=?, brands=?
+                   WHERE id=?""",
+                gstin.trim().uppercase(), phone.trim(), address.trim(),
+                Math.round(creditLimitRupees * 100), creditDays, brands.trim(), existing.toLong()
+            )
+            return existing.toLong()
+        }
+        db.update(
+            """INSERT INTO distributors(name, gstin, phone, address, creditLimit, creditDays, brands, active)
+               VALUES(?,?,?,?,?,?,?,1)""",
+            name.trim(), gstin.trim().uppercase(), phone.trim(), address.trim(),
+            Math.round(creditLimitRupees * 100), creditDays, brands.trim()
+        )
+        return (db.query("SELECT last_insert_rowid() AS id").firstOrNull()?.get("id") as? Number)?.toLong() ?: 0L
+    }
+
+    fun distributors(db: Db): List<Distributor> =
+        db.query("""SELECT id, name, gstin, phone, address, creditLimit, creditDays, brands, active
+                    FROM distributors ORDER BY name""").map {
+            Distributor(
+                id = (it["id"] as? Number)?.toLong() ?: 0L,
+                name = it["name"] as? String ?: "",
+                gstin = it["gstin"] as? String ?: "",
+                phone = it["phone"] as? String ?: "",
+                address = it["address"] as? String ?: "",
+                creditLimitPaise = (it["creditLimit"] as? Number)?.toLong() ?: 0L,
+                creditDays = (it["creditDays"] as? Number)?.toInt() ?: 0,
+                brands = it["brands"] as? String ?: "",
+                active = ((it["active"] as? Number)?.toInt() ?: 1) != 0
+            )
+        }
+
+    /**
+     * A new distributor inherits the credit days you already work on rather than a silent 30,
+     * because the shop's terms are the shop's terms, not a default.
+     */
+    fun usualCreditDays(db: Db): Int {
+        val rows = db.query("SELECT creditDays, COUNT(*) AS n FROM distributors WHERE creditDays > 0 GROUP BY creditDays ORDER BY n DESC")
+        return (rows.firstOrNull()?.get("creditDays") as? Number)?.toInt() ?: 0
+    }
+
+    fun addVendor(db: Db, name: String, phone: String = "", note: String = ""): Long {
+        require(name.isNotBlank()) { "a vendor needs a name" }
+        val existing = db.query("SELECT id FROM vendors WHERE name = ?", name.trim())
+            .firstOrNull()?.get("id") as? Number
+        if (existing != null) {
+            db.update("UPDATE vendors SET phone=?, note=? WHERE id=?", phone.trim(), note.trim(), existing.toLong())
+            return existing.toLong()
+        }
+        db.update("INSERT INTO vendors(name, phone, note, active) VALUES(?,?,?,1)", name.trim(), phone.trim(), note.trim())
+        return (db.query("SELECT last_insert_rowid() AS id").firstOrNull()?.get("id") as? Number)?.toLong() ?: 0L
+    }
+
+    fun vendors(db: Db): List<Vendor> =
+        db.query("SELECT id, name, phone, note, active FROM vendors ORDER BY name").map {
+            Vendor(
+                id = (it["id"] as? Number)?.toLong() ?: 0L,
+                name = it["name"] as? String ?: "",
+                phone = it["phone"] as? String ?: "",
+                note = it["note"] as? String ?: "",
+                active = ((it["active"] as? Number)?.toInt() ?: 1) != 0
+            )
+        }
+
+    /** Brands × categories: the shape of the catalogue on one grid. */
+    fun matrix(db: Db): List<Pair<String, Map<String, Int>>> {
+        val rows = Master.models(db)
+        val byBrand = LinkedHashMap<String, MutableMap<String, Int>>()
+        rows.forEach { m ->
+            val b = m.brand.ifBlank { "UNBRANDED" }
+            val c = m.category.ifBlank { "other" }
+            byBrand.getOrPut(b) { mutableMapOf() }.merge(c, 1, Int::plus)
+        }
+        return byBrand.map { (b, cats) -> b to cats.toMap() }
+    }
+}

@@ -2076,9 +2076,14 @@ private fun FinanceScreen(db: Db, reload: Int, onChanged: () -> Unit) {
 
 @Composable
 private fun MasterScreen(db: Db, reload: Int, onChanged: () -> Unit) {
+    var tab by remember { mutableStateOf(0) }
     val brands = remember(reload) { com.swamendu.cckhata.data.Master.brands(db) }
     val categories = remember(reload) { com.swamendu.cckhata.data.Master.categories(db) }
     val models = remember(reload) { com.swamendu.cckhata.data.Master.models(db) }
+    val dists = remember(reload) { com.swamendu.cckhata.data.Parties.distributors(db) }
+    val vendors = remember(reload) { com.swamendu.cckhata.data.Parties.vendors(db) }
+    val matrix = remember(reload) { com.swamendu.cckhata.data.Parties.matrix(db) }
+
     var brand by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("") }
     var mBrand by remember { mutableStateOf("") }
@@ -2087,109 +2092,254 @@ private fun MasterScreen(db: Db, reload: Int, onChanged: () -> Unit) {
     var mHsn by remember { mutableStateOf("") }
     var mGst by remember { mutableStateOf("18") }
     var mWarranty by remember { mutableStateOf("12") }
+    var dName by remember { mutableStateOf("") }
+    var dGstin by remember { mutableStateOf("") }
+    var dPhone by remember { mutableStateOf("") }
+    var dLimit by remember { mutableStateOf("") }
+    var dDays by remember { mutableStateOf("") }
+    var dBrands by remember { mutableStateOf("") }
+    var vName by remember { mutableStateOf("") }
+    var vPhone by remember { mutableStateOf("") }
+    var vNote by remember { mutableStateOf("") }
     var msg by remember { mutableStateOf("") }
     var ok by remember { mutableStateOf(true) }
 
+    fun inr(p: Long) = com.swamendu.cckhata.domain.Paise(p).format()
+
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
-        Heading("Catalogue", "Brands, categories and models, with the HSN, tax rate and warranty each carries")
-        Spacer(Modifier.height(12.dp))
+        Heading("Catalogue", "Models, brands, distributors and vendors - the people and things behind every bill")
 
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Card(Modifier.weight(1f)) {
-                Column(Modifier.padding(12.dp)) {
-                    Text("Brands", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedTextField(brand, { brand = it }, label = { Text("Brand") },
-                            singleLine = true, modifier = Modifier.weight(1f))
-                        Button(onClick = {
-                            try { com.swamendu.cckhata.data.Master.addBrand(db, brand); brand = ""; onChanged() }
-                            catch (e: Exception) { ok = false; msg = e.message ?: "" }
-                        }) { Text("Add") }
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    brands.forEach { Text("- " + it, fontSize = 12.sp) }
-                }
-            }
-            Card(Modifier.weight(1f)) {
-                Column(Modifier.padding(12.dp)) {
-                    Text("Categories", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedTextField(category, { category = it }, label = { Text("Category") },
-                            singleLine = true, modifier = Modifier.weight(1f))
-                        Button(onClick = {
-                            try { com.swamendu.cckhata.data.Master.addCategory(db, category); category = ""; onChanged() }
-                            catch (e: Exception) { ok = false; msg = e.message ?: "" }
-                        }) { Text("Add") }
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    categories.forEach { Text("- " + it, fontSize = 12.sp) }
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Models", "Brands", "Distributors", "Vendors").forEachIndexed { i, label ->
+                OutlinedButton(onClick = { tab = i }) {
+                    Text((if (tab == i) "\u25CF " else "\u25CB ") + label, fontSize = 11.sp)
                 }
             }
         }
+        Spacer(Modifier.height(10.dp))
+        if (msg.isNotBlank()) {
+            Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
+            Spacer(Modifier.height(6.dp))
+        }
 
-        Spacer(Modifier.height(12.dp))
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(12.dp)) {
-                Text("Add or replace a model", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(mBrand, { mBrand = it }, label = { Text("Brand") },
-                        singleLine = true, modifier = Modifier.width(150.dp))
-                    OutlinedTextField(mCategory, { mCategory = it }, label = { Text("Category") },
-                        singleLine = true, modifier = Modifier.width(150.dp))
-                    OutlinedTextField(mName, { mName = it }, label = { Text("Model") },
-                        singleLine = true, modifier = Modifier.weight(1.6f))
-                    OutlinedTextField(mHsn, { mHsn = it }, label = { Text("HSN") },
-                        singleLine = true, modifier = Modifier.width(120.dp))
-                    OutlinedTextField(mGst, { mGst = it }, label = { Text("GST %") },
-                        singleLine = true, modifier = Modifier.width(100.dp))
-                    OutlinedTextField(mWarranty, { mWarranty = it }, label = { Text("Warranty (m)") },
-                        singleLine = true, modifier = Modifier.width(130.dp))
-                    Button(onClick = {
-                        try {
-                            com.swamendu.cckhata.data.Master.addModel(db, mBrand, mCategory, mName, mHsn,
-                                mGst.toDoubleOrNull() ?: 18.0, mWarranty.toIntOrNull() ?: 12)
-                            ok = true; msg = "Saved " + mBrand + " " + mName
-                            mName = ""; mHsn = ""
-                            onChanged()
-                        } catch (e: Exception) {
-                            ok = false; msg = "Could not save: " + (e.message ?: e.toString())
+        when (tab) {
+            0 -> {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text("Add or replace a model", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(6.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(mBrand, { mBrand = it }, label = { Text("Brand") },
+                                singleLine = true, modifier = Modifier.width(150.dp))
+                            OutlinedTextField(mCategory, { mCategory = it }, label = { Text("Category") },
+                                singleLine = true, modifier = Modifier.width(150.dp))
+                            OutlinedTextField(mName, { mName = it }, label = { Text("Model") },
+                                singleLine = true, modifier = Modifier.weight(1.6f))
+                            OutlinedTextField(mHsn, { mHsn = it }, label = { Text("HSN") },
+                                singleLine = true, modifier = Modifier.width(120.dp))
+                            OutlinedTextField(mGst, { mGst = it }, label = { Text("GST %") },
+                                singleLine = true, modifier = Modifier.width(100.dp))
+                            OutlinedTextField(mWarranty, { mWarranty = it }, label = { Text("Warranty (m)") },
+                                singleLine = true, modifier = Modifier.width(130.dp))
+                            Button(onClick = {
+                                try {
+                                    com.swamendu.cckhata.data.Master.addModel(db, mBrand, mCategory, mName, mHsn,
+                                        mGst.toDoubleOrNull() ?: 18.0, mWarranty.toIntOrNull() ?: 12)
+                                    ok = true; msg = "Saved " + mBrand + " " + mName; mName = ""; mHsn = ""
+                                    onChanged()
+                                } catch (e: Exception) {
+                                    ok = false; msg = "Could not save: " + (e.message ?: e.toString())
+                                }
+                            }) { Text("Save model") }
                         }
-                    }) { Text("Save model") }
+                    }
                 }
-                if (msg.isNotBlank()) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
+                Spacer(Modifier.height(12.dp))
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(10.dp)) {
+                        Text("Product matrix - models per brand and category", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(6.dp))
+                        if (matrix.isEmpty()) Text("No models yet.", fontSize = 11.sp, color = Muted)
+                        matrix.forEach { (b, cats) ->
+                            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                                Text(b, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(180.dp))
+                                Text(cats.entries.joinToString("  ·  ") { it.key + " " + it.value },
+                                    fontSize = 12.sp, color = Muted)
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(10.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
+                            Text("Brand", fontSize = 10.sp, color = Muted, modifier = Modifier.width(140.dp))
+                            Text("Model", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(2f))
+                            Text("Category", fontSize = 10.sp, color = Muted, modifier = Modifier.width(120.dp))
+                            Text("HSN", fontSize = 10.sp, color = Muted, modifier = Modifier.width(100.dp))
+                            Text("GST", fontSize = 10.sp, color = Muted, modifier = Modifier.width(70.dp))
+                            Text("Warranty", fontSize = 10.sp, color = Muted, modifier = Modifier.width(100.dp))
+                        }
+                        if (models.isEmpty()) {
+                            Text("No models yet. Add a brand, then a model.", fontSize = 11.sp, color = Muted,
+                                modifier = Modifier.padding(8.dp))
+                        }
+                        models.forEach { m ->
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
+                                Text(m.brand, fontSize = 12.sp, modifier = Modifier.width(140.dp))
+                                Text(m.name, fontSize = 12.sp, modifier = Modifier.weight(2f))
+                                Text(m.category, fontSize = 12.sp, color = Muted, modifier = Modifier.width(120.dp))
+                                Text(m.hsn, fontSize = 12.sp, color = Muted, modifier = Modifier.width(100.dp))
+                                Text(m.gstRate.toInt().toString() + "%", fontSize = 12.sp, modifier = Modifier.width(70.dp))
+                                Text(m.warrantyMonths.toString() + " months", fontSize = 12.sp, color = Muted,
+                                    modifier = Modifier.width(100.dp))
+                            }
+                        }
+                    }
                 }
             }
-        }
-
-        Spacer(Modifier.height(12.dp))
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(10.dp)) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
-                    Text("Brand", fontSize = 10.sp, color = Muted, modifier = Modifier.width(140.dp))
-                    Text("Model", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(2f))
-                    Text("Category", fontSize = 10.sp, color = Muted, modifier = Modifier.width(120.dp))
-                    Text("HSN", fontSize = 10.sp, color = Muted, modifier = Modifier.width(100.dp))
-                    Text("GST", fontSize = 10.sp, color = Muted, modifier = Modifier.width(70.dp))
-                    Text("Warranty", fontSize = 10.sp, color = Muted, modifier = Modifier.width(100.dp))
+            1 -> {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Card(Modifier.weight(1f)) {
+                        Column(Modifier.padding(12.dp)) {
+                            Text("Brands", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(6.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                OutlinedTextField(brand, { brand = it }, label = { Text("Brand") },
+                                    singleLine = true, modifier = Modifier.weight(1f))
+                                Button(onClick = {
+                                    try {
+                                        com.swamendu.cckhata.data.Master.addBrand(db, brand); brand = ""
+                                        ok = true; msg = ""; onChanged()
+                                    } catch (e: Exception) { ok = false; msg = e.message ?: "" }
+                                }) { Text("Add") }
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            brands.forEach { Text("- " + it, fontSize = 12.sp) }
+                        }
+                    }
+                    Card(Modifier.weight(1f)) {
+                        Column(Modifier.padding(12.dp)) {
+                            Text("Categories", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(6.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                OutlinedTextField(category, { category = it }, label = { Text("Category") },
+                                    singleLine = true, modifier = Modifier.weight(1f))
+                                Button(onClick = {
+                                    try {
+                                        com.swamendu.cckhata.data.Master.addCategory(db, category); category = ""
+                                        ok = true; msg = ""; onChanged()
+                                    } catch (e: Exception) { ok = false; msg = e.message ?: "" }
+                                }) { Text("Add") }
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            categories.forEach { Text("- " + it, fontSize = 12.sp) }
+                        }
+                    }
                 }
-                if (models.isEmpty()) {
-                    Text("No models yet. Add a brand, then a model.", fontSize = 11.sp, color = Muted,
-                        modifier = Modifier.padding(8.dp))
+            }
+            2 -> {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text("Add a distributor", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("Credit days default to what you already work on.",
+                            fontSize = 10.sp, color = Muted)
+                        Spacer(Modifier.height(6.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(dName, { dName = it }, label = { Text("Name") },
+                                singleLine = true, modifier = Modifier.weight(1.6f))
+                            OutlinedTextField(dGstin, { dGstin = it.uppercase().take(15) }, label = { Text("GSTIN") },
+                                singleLine = true, modifier = Modifier.width(200.dp))
+                            OutlinedTextField(dPhone, { dPhone = it }, label = { Text("Phone") },
+                                singleLine = true, modifier = Modifier.width(160.dp))
+                            OutlinedTextField(dLimit, { dLimit = it }, label = { Text("Credit limit") },
+                                singleLine = true, modifier = Modifier.width(150.dp))
+                            OutlinedTextField(dDays, { dDays = it }, label = { Text("Credit days") },
+                                singleLine = true, modifier = Modifier.width(130.dp))
+                            OutlinedTextField(dBrands, { dBrands = it }, label = { Text("Brands") },
+                                singleLine = true, modifier = Modifier.weight(1f))
+                            Button(onClick = {
+                                try {
+                                    com.swamendu.cckhata.data.Parties.addDistributor(db, dName, dGstin, dPhone, "",
+                                        dLimit.toDoubleOrNull() ?: 0.0,
+                                        dDays.toIntOrNull() ?: com.swamendu.cckhata.data.Parties.usualCreditDays(db),
+                                        dBrands)
+                                    ok = true; msg = "Saved " + dName
+                                    dName = ""; dGstin = ""; dPhone = ""; dLimit = ""; dDays = ""; dBrands = ""
+                                    onChanged()
+                                } catch (e: Exception) {
+                                    ok = false; msg = "Could not save: " + (e.message ?: e.toString())
+                                }
+                            }) { Text("Save") }
+                        }
+                    }
                 }
-                models.forEach { m ->
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
-                        Text(m.brand, fontSize = 12.sp, modifier = Modifier.width(140.dp))
-                        Text(m.name, fontSize = 12.sp, modifier = Modifier.weight(2f))
-                        Text(m.category, fontSize = 12.sp, color = Muted, modifier = Modifier.width(120.dp))
-                        Text(m.hsn, fontSize = 12.sp, color = Muted, modifier = Modifier.width(100.dp))
-                        Text(m.gstRate.toInt().toString() + "%", fontSize = 12.sp, modifier = Modifier.width(70.dp))
-                        Text(m.warrantyMonths.toString() + " months", fontSize = 12.sp, color = Muted,
-                            modifier = Modifier.width(100.dp))
+                Spacer(Modifier.height(12.dp))
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(10.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
+                            Text("Name", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(2f))
+                            Text("GSTIN", fontSize = 10.sp, color = Muted, modifier = Modifier.width(200.dp))
+                            Text("Phone", fontSize = 10.sp, color = Muted, modifier = Modifier.width(160.dp))
+                            Text("Credit limit", fontSize = 10.sp, color = Muted, modifier = Modifier.width(150.dp))
+                            Text("Days", fontSize = 10.sp, color = Muted, modifier = Modifier.width(80.dp))
+                        }
+                        if (dists.isEmpty()) {
+                            Text("No distributors yet.", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                        }
+                        dists.forEach { d ->
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
+                                Text(d.name, fontSize = 12.sp, modifier = Modifier.weight(2f))
+                                Text(d.gstin, fontSize = 11.sp, color = Muted, modifier = Modifier.width(200.dp))
+                                Text(d.phone, fontSize = 12.sp, color = Muted, modifier = Modifier.width(160.dp))
+                                Text(inr(d.creditLimitPaise), fontSize = 12.sp, modifier = Modifier.width(150.dp))
+                                Text(d.creditDays.toString(), fontSize = 12.sp, modifier = Modifier.width(80.dp))
+                            }
+                        }
+                    }
+                }
+            }
+            else -> {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text("Add a vendor", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("They take the phones you trade in. Not distributors - they supply no new stock.",
+                            fontSize = 10.sp, color = Muted)
+                        Spacer(Modifier.height(6.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(vName, { vName = it }, label = { Text("Name") },
+                                singleLine = true, modifier = Modifier.weight(1.6f))
+                            OutlinedTextField(vPhone, { vPhone = it }, label = { Text("Phone") },
+                                singleLine = true, modifier = Modifier.width(180.dp))
+                            OutlinedTextField(vNote, { vNote = it }, label = { Text("Note") },
+                                singleLine = true, modifier = Modifier.weight(1f))
+                            Button(onClick = {
+                                try {
+                                    com.swamendu.cckhata.data.Parties.addVendor(db, vName, vPhone, vNote)
+                                    ok = true; msg = "Saved " + vName
+                                    vName = ""; vPhone = ""; vNote = ""
+                                    onChanged()
+                                } catch (e: Exception) {
+                                    ok = false; msg = "Could not save: " + (e.message ?: e.toString())
+                                }
+                            }) { Text("Save") }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(10.dp)) {
+                        if (vendors.isEmpty()) {
+                            Text("No vendors yet.", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                        }
+                        vendors.forEach { v ->
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
+                                Text(v.name, fontSize = 12.sp, modifier = Modifier.weight(2f))
+                                Text(v.phone, fontSize = 12.sp, color = Muted, modifier = Modifier.width(180.dp))
+                                Text(v.note, fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1f))
+                            }
+                        }
                     }
                 }
             }
