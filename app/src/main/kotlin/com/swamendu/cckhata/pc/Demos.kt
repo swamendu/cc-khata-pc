@@ -93,6 +93,11 @@ object Demos {
             if (detail != null && shop != null) {
                 File(dir, "demo-invoice-a4.html").writeText(InvoiceA4.render(detail, shop))
                 File(dir, "demo-invoice-a5.html").writeText(InvoiceA4.render(detail, shop, paper = "A5"))
+                // the same bill drawn by the direct-print path, so the layout is proved without a printer
+                javax.imageio.ImageIO.write(PrintDirect.preview(detail, shop, a5 = false), "png",
+                    File(dir, "demo-print-a4.png"))
+                javax.imageio.ImageIO.write(PrintDirect.preview(detail, shop, a5 = true), "png",
+                    File(dir, "demo-print-a5.png"))
             }
 
             // a second bill with enough lines to run onto a second page, so pagination is proved

@@ -318,6 +318,22 @@ private fun Bills(db: Db, reload: Int) {
                                 Printing.open(InvoiceA4.render(d, shop, paper = "A5"), d.inv + "-A5")
                             }
                         }) { Text("A5 invoice", fontSize = 11.sp) }
+                        Button(onClick = {
+                            val shop = com.swamendu.cckhata.data.ShopSettings.load(db)
+                            if (shop != null) {
+                                val err = PrintDirect.print(d, shop, a5 = false)
+                                msg = err ?: ("Sent " + d.inv + " to the printer on A4")
+                                ok = err == null
+                            }
+                        }) { Text("Print A4 \u2192", fontSize = 11.sp) }
+                        OutlinedButton(onClick = {
+                            val shop = com.swamendu.cckhata.data.ShopSettings.load(db)
+                            if (shop != null) {
+                                val err = PrintDirect.print(d, shop, a5 = true)
+                                msg = err ?: ("Sent " + d.inv + " to the printer on A5")
+                                ok = err == null
+                            }
+                        }) { Text("Print A5 \u2192", fontSize = 11.sp) }
                         OutlinedButton(onClick = {
                             val shop = com.swamendu.cckhata.data.ShopSettings.load(db)
                             if (shop != null) {
