@@ -63,3 +63,40 @@ These were planned and deliberately postponed, not dropped.
 | **PP-4.6** | The Android client that pairs with the hub | Lives in the cc-khata repo, needs the Android toolchain |
 
 PP-5.x was completed first because roles block a real shop going live; these two do not.
+
+## Remaining - the PP-8 gap list (parked, do not delete)
+
+Everything below exists in the **cc-khata Android app** and does **not** yet exist here.
+Ordered by how much damage its absence does in a real shop, not by how easy it is.
+
+Status: PP-8.1 (stock adjustment) and PP-8.2 (effective-dated prices) are **done**.
+
+| Stage | What is missing | Android source |
+|---|---|---|
+| **PP-8.3** | HSN tax rates **with effective dates** (`hsn_tax_rates`) | `loadHsnRates`, the rate-change flow in the GST tab |
+| **PP-8.4** | Purchases **without a GRN** (`purchases`, `purchase_lines`) | `PurchaseScreen` |
+| **PP-8.5** | Warranty replacement claims (`warranty_claims`) | Schemes tab, warranty section |
+| **PP-8.6** | Finance settlements as a record (`settlements`) | `FinanceScreen` |
+| **PP-8.7** | Per-day per-brand sales aggregate (`sales_day`), distributor to brand mapping (`dist_brands`) | reporting and master screens |
+| **PP-8.8** | **Import register** - load another system's sales register (XLSX) with a **preview before anything is written** | `ImportScreen` |
+| **PP-8.9** | **Quotations** - raise and print a QUOTATION as well as a tax invoice | `createPdf(isQuote = true)` |
+| **PP-8.10** | On the bill: **Buyer PAN above Rs 2 lakh + Form 97 declaration**, the **finance strip** (lender, months, EMI, loan id), and the **trade-in margin line** (`marginCost`) | billing screen and `createPdf` |
+| **PP-8.11** | **Customer segments** (due, top, repeat, dormant, finance, GSTIN, lost) and the **MONEY / COUNTS** toggle on the matrix | `CrmScreen` |
+| **PP-8.12** | **Automatic daily backup**, **restore from a zip**, **merge from another phone** (`mergeJson`) | `SettingsScreen`, backup tab |
+| **PP-8.13** | **XLSX workbook export** (bills, lines, ledger, stock, expenses, settings) and the **installation register** | `exportWorkbook`, `buildRegisterXlsx` |
+| **PP-8.14** | Settings UI for the **discount convention** (the column exists, nothing sets it), **text size**, **share to WhatsApp**, and `price_drops` (distributor price-drop claims) | `SettingsScreen`, `PriceListScreen` |
+
+### Still open, and more important than any stage above
+
+**The GST convention is unresolved.** The real invoice `MOBMAN/26-27/02435` implies rates are
+**GST-exclusive** (48,498 - 7,398 = 41,100 taxable, +18% = 48,498 grand). The Android app's own
+`computeBill` says in its comment that rates are **tax-inclusive**, and this repo follows that,
+which produces taxable 34,830.51 and grand 41,100 for the same bill.
+
+One of the two is wrong, and it changes every total, every GST return and every margin figure.
+Decide this before billing a real shop.
+
+### Also unproven
+
+- **Nothing has been printed on real paper** - not the 80 mm thermal slip, not A4, not A5.
+- **No screen has been typed into by a human.** Every screen is tested and rendered, none is used.
