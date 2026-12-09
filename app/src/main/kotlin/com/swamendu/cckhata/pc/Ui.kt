@@ -476,16 +476,67 @@ private fun GstScreen(db: Db, reload: Int) {
 private fun CustomersScreen(db: Db, reload: Int) {
     var query by remember { mutableStateOf("") }
     var letter by remember { mutableStateOf("") }
+    var pickedPhone by remember { mutableStateOf("") }
+    var pickedName by remember { mutableStateOf("") }
     val all = remember(reload) { com.swamendu.cckhata.data.Crm.customers(db) }
     val matrix = remember(reload) { com.swamendu.cckhata.data.Crm.matrix(db) }
     val rows = remember(reload, query, letter) {
         val base = if (query.isBlank()) all else all.filter { it.name.contains(query, true) || it.phone.contains(query) }
         if (letter.isBlank()) base else base.filter { it.letter == letter }
     }
+    val profile = remember(reload, pickedPhone, pickedName) {
+        if (pickedPhone.isBlank() && pickedName.isBlank()) null
+        else com.swamendu.cckhata.data.CustomerDetailOf.of(db, pickedPhone, pickedName)
+    }
+
+    fun inr(p: Long) = com.swamendu.cckhata.domain.Paise(p).format()
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Heading("Customers", "Who buys, how much, and how long since they were last here")
         Spacer(Modifier.height(10.dp))
+
+        val pr = profile
+        if (pr != null) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp)) {
+                    Row(Modifier.fillMaxWidth()) {
+                        Column(Modifier.weight(1f)) {
+                            Text(pr.name.ifBlank { "Walk-in" }, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Ink)
+                            if (pr.phone.isNotBlank()) Text(pr.phone, fontSize = 11.sp, color = Muted)
+                        }
+                        OutlinedButton(onClick = { pickedPhone = ""; pickedName = "" }) { Text("close", fontSize = 10.sp) }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Tile(Modifier.weight(1f), "Total spent", inr(pr.totalPaise))
+                        Tile(Modifier.weight(1f), "Bills", pr.billCount.toString())
+                        Tile(Modifier.weight(1f), "Outstanding", inr(pr.outstandingPaise),
+                            if (pr.outstandingPaise != 0L) Warn else ShopGreen)
+                        Tile(Modifier.weight(1f), "Since", pr.since, Color(0xFF1565C0))
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text("THE PATTERN", fontSize = 9.sp, color = Muted, fontWeight = FontWeight.Bold)
+                    Text(pr.pattern, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(10.dp))
+                    Text("BILL HISTORY", fontSize = 9.sp, color = Muted, fontWeight = FontWeight.Bold)
+                    pr.history.forEach { b ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Text(b.inv, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                                    color = if (b.cancelled) Muted else Color(0xFF1565C0))
+                                Text(b.date + (if (b.models.isBlank()) "" else "  ·  " + b.models),
+                                    fontSize = 10.sp, color = Muted)
+                            }
+                            Text(if (b.cancelled) "cancelled" else b.payMode, fontSize = 10.sp,
+                                color = if (b.cancelled) Bad else Muted, modifier = Modifier.width(90.dp))
+                            Text(inr(b.totalPaise), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.width(130.dp))
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
@@ -545,7 +596,9 @@ private fun CustomersScreen(db: Db, reload: Int) {
                     Text("No customers match.", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
                 }
                 rows.forEach { c ->
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
+                    Row(Modifier.fillMaxWidth()
+                        .clickable { pickedPhone = c.phone; pickedName = c.name }
+                        .padding(horizontal = 6.dp, vertical = 6.dp)) {
                         Text(c.name, fontSize = 12.sp, modifier = Modifier.weight(2f))
                         Text(c.phone, fontSize = 12.sp, color = Muted, modifier = Modifier.width(140.dp))
                         Text(c.bills.toString(), fontSize = 12.sp, modifier = Modifier.width(70.dp))
