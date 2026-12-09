@@ -110,7 +110,7 @@ fun App(db: Db, dbPath: String, user: UserRow, onLogout: () -> Unit, initialScre
                     Screen.Server -> ServerScreen(db)
                     Screen.Users -> UsersScreen(db, reload, user) { reload++ }
                     Screen.Settings -> SettingsScreen(db)
-                    Screen.Shop -> ShopSettingsScreen(db, reload, user) { reload++ }
+                    Screen.Shop -> ShopSettingsScreen(db, reload, user.name) { reload++ }
                     Screen.About -> About(db, dbPath)
                 }
             }
