@@ -48,7 +48,8 @@ object Demos {
                     GrnLine(model = "GALAXY A57", qty = 1.0, costRupees = 18500.0, serials = "350600000000310"),
                     GrnLine(model = "NOTE 15", qty = 1.0, costRupees = 12500.0, serials = "350600000000311"),
                     // an accessory has no serial, so it is received by quantity
-                    GrnLine(model = "SCREEN GUARD", qty = 5.0, costRupees = 60.0, serials = "")
+                    GrnLine(model = "SCREEN GUARD", qty = 5.0, costRupees = 60.0,
+                        category = "accessories", hsn = "3926", serials = "")
                 )
             ))
 
