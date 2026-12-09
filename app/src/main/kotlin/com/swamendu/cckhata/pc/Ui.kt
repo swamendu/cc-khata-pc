@@ -423,32 +423,85 @@ private fun ReconRow(label: String, value: Double, bold: Boolean, colour: Color)
 
 @Composable
 private fun GstScreen(db: Db, reload: Int) {
-    val sections = remember(reload) { gstrSections(db, dayStart(-30), dayStart(1)) }
-    val series = remember(reload) { docSeries(db, dayStart(-30), dayStart(1)) }
-    Column(Modifier.fillMaxSize().padding(20.dp)) {
-        Heading("GSTR-1", "Last 30 days - how the bills classify, and Table 13")
-        Spacer(Modifier.height(14.dp))
+    var offset by remember { mutableStateOf(0) }
+    var msg by remember { mutableStateOf("") }
+    var csvPath by remember { mutableStateOf("") }
+    val now = remember { System.currentTimeMillis() }
+    val start = remember(offset) { com.swamendu.cckhata.data.Reports.monthStart(now, offset) }
+    val end = remember(offset) { com.swamendu.cckhata.data.Reports.monthEnd(now, offset) }
+    val sections = remember(reload, offset) { gstrSections(db, start, end) }
+    val series = remember(reload, offset) { docSeries(db, start, end) }
+    val hsn = remember(reload, offset) { com.swamendu.cckhata.data.Gstr1Table.table12(db, start, end) }
+    val cancelled = remember(reload, offset) { com.swamendu.cckhata.data.Gstr1Table.cancelledCount(db, start, end) }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
+        Heading("GSTR-1", "How the month's bills classify, the HSN summary, and the documents issued")
+
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            OutlinedButton(onClick = { offset -= 1 }) { Text("\u2039  Prev", fontSize = 11.sp) }
+            Text("   " + com.swamendu.cckhata.data.Reports.monthLabel(start) + "   ",
+                fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            OutlinedButton(onClick = { if (offset < 0) offset += 1 }) { Text("Next  \u203a", fontSize = 11.sp) }
+            Text("      cancelled this month: " + cancelled, fontSize = 11.sp, color = Muted)
+        }
+
+        Spacer(Modifier.height(10.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp)) {
+                Text("B2B / B2C", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp)) {
                     Text("Section", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f))
                     Text("Bills", fontSize = 10.sp, color = Muted, modifier = Modifier.width(70.dp))
-                    Text("Value", fontSize = 10.sp, color = Muted, modifier = Modifier.width(110.dp))
+                    Text("Value", fontSize = 10.sp, color = Muted, modifier = Modifier.width(130.dp))
                 }
                 sections.forEach { s ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
                         Text(s.section, fontSize = 12.sp, modifier = Modifier.weight(1f))
                         Text(s.bills.toString(), fontSize = 12.sp, modifier = Modifier.width(70.dp))
-                        Text("\u20B9" + inr(s.total), fontSize = 12.sp, modifier = Modifier.width(110.dp))
+                        Text("\u20B9" + inr(s.total), fontSize = 12.sp, modifier = Modifier.width(130.dp))
+                    }
+                }
+                Text("B2C large means inter-state and over \u20B92,50,000 on one bill.",
+                    fontSize = 10.sp, color = Muted)
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(10.dp)) {
+                Text("Table 12 - HSN summary", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp)) {
+                    Text("HSN", fontSize = 10.sp, color = Muted, modifier = Modifier.width(110.dp))
+                    Text("Qty", fontSize = 10.sp, color = Muted, modifier = Modifier.width(70.dp))
+                    Text("Taxable", fontSize = 10.sp, color = Muted, modifier = Modifier.width(130.dp))
+                    Text("Tax", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f))
+                }
+                if (hsn.isEmpty()) {
+                    Text("Nothing filed this month.", fontSize = 11.sp, color = Muted,
+                        modifier = Modifier.padding(8.dp))
+                }
+                hsn.forEach { h ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
+                        Text(h.hsn, fontSize = 12.sp, modifier = Modifier.width(110.dp))
+                        Text(if (h.qty % 1.0 == 0.0) h.qty.toInt().toString() else h.qty.toString(),
+                            fontSize = 12.sp, modifier = Modifier.width(70.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(h.taxablePaise).format(), fontSize = 12.sp,
+                            modifier = Modifier.width(130.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(h.taxPaise).format(), fontSize = 12.sp,
+                            modifier = Modifier.weight(1f))
                     }
                 }
             }
         }
-        Spacer(Modifier.height(16.dp))
-        Text("Table 13 - documents issued, series by series", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-        Spacer(Modifier.height(6.dp))
+
+        Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp)) {
+                Text("Table 13 - documents issued, series by series", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp)) {
                     Text("Series", fontSize = 10.sp, color = Muted, modifier = Modifier.width(120.dp))
                     Text("From", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f))
@@ -469,6 +522,33 @@ private fun GstScreen(db: Db, reload: Int) {
                         Text(r.cancelled.toString(), fontSize = 12.sp, modifier = Modifier.width(70.dp))
                     }
                 }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("Export", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("One row per bill with its section, so the portal can be keyed without arithmetic.",
+                    fontSize = 10.sp, color = Muted)
+                Spacer(Modifier.height(6.dp))
+                Button(onClick = {
+                    try {
+                        val csv = com.swamendu.cckhata.data.Gstr1Table.exportCsv(db, start, end)
+                        val f = java.io.File(System.getProperty("java.io.tmpdir"),
+                            "GSTR1-" + com.swamendu.cckhata.data.Reports.monthLabel(start).replace(" ", "") + ".csv")
+                        f.writeText(csv)
+                        csvPath = f.absolutePath
+                        msg = "Wrote " + (csv.trim().lines().size - 1) + " bills"
+                    } catch (e: Exception) {
+                        msg = "Could not export: " + (e.message ?: e.toString())
+                    }
+                }) { Text("Export GSTR-1 CSV") }
+                if (msg.isNotBlank()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(msg, fontSize = 11.sp, color = ShopGreen)
+                }
+                if (csvPath.isNotBlank()) Text(csvPath, fontSize = 10.sp, color = Muted)
             }
         }
     }

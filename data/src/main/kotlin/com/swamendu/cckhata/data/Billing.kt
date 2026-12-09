@@ -16,7 +16,8 @@ data class NewBillLine(
     val cost: Double = 0.0,
     val serial: String = "",
     val category: String = "mobile",
-    val brand: String = ""
+    val brand: String = "",
+    val hsn: String = ""
 )
 
 data class NewBill(
@@ -165,7 +166,7 @@ object Billing {
             // the serial belongs on the line: without it a saved bill cannot say which handset
             // went out on which row, and a backup would lose the link
             "{\"model\":\"" + esc(l.model) + "\",\"brand\":\"" + esc(l.brand) +
-            "\",\"serial\":\"" + esc(l.serial) + "\",\"qty\":" + l.qty +
+            "\",\"serial\":\"" + esc(l.serial) + "\",\"hsn\":\"" + esc(l.hsn) + "\",\"qty\":" + l.qty +
             ",\"rate\":" + l.rate + ",\"discount\":" + l.discount +
             ",\"gstRate\":" + l.gstRate + ",\"cost\":" + l.cost + "}"
         }
