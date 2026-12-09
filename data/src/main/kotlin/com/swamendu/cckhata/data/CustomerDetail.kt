@@ -75,7 +75,12 @@ object CustomerDetailOf {
                 cancelled = ((r["c"] as? Number)?.toInt() ?: 0) != 0
             )
         }
-        if (history.isEmpty() && p.isBlank()) return null
+        val customerRow = if (p.isNotBlank())
+            db.query("SELECT name, phone FROM customers WHERE phone = ?", p).firstOrNull()
+        else db.query("SELECT name, phone FROM customers WHERE name = ?", n).firstOrNull()
+
+        // an unknown phone is nothing at all; a known customer with no bills is still a profile
+        if (history.isEmpty() && customerRow == null) return null
 
         val live = history.filter { !it.cancelled }
         val total = live.sumOf { it.totalPaise }
@@ -88,12 +93,12 @@ object CustomerDetailOf {
             (p.isNotBlank() && a.party.isNotBlank()) || a.party.equals(n, true)
         }?.netPaise ?: 0L
 
-        val customerRow = if (p.isNotBlank())
-            db.query("SELECT name, phone FROM customers WHERE phone = ?", p).firstOrNull()
-        else db.query("SELECT name, phone FROM customers WHERE name = ?", n).firstOrNull()
+        val fromBill = db.query("SELECT buyer FROM bills WHERE bphone = ? ORDER BY ms LIMIT 1", p)
+            .firstOrNull()?.get("buyer") as? String ?: ""
 
         return CustomerProfile(
-            name = (customerRow?.get("name") as? String)?.ifBlank { n } ?: n,
+            name = (customerRow?.get("name") as? String)?.ifBlank { n.ifBlank { fromBill } }
+                ?: n.ifBlank { fromBill },
             phone = p.ifBlank { customerRow?.get("phone") as? String ?: "" },
             address = "",
             totalPaise = total,
@@ -106,15 +111,17 @@ object CustomerDetailOf {
         )
     }
 
-    private fun daysBetween(a: Long, b: Long): Int {
-        val ca = java.util.Calendar.getInstance().apply { timeInMillis = a }
-        val cb = java.util.Calendar.getInstance().apply { timeInMillis = b }
-        var d = 0
-        val x = ca.clone() as java.util.Calendar
-        while (x.before(cb) && d < 100_000) {
-            x.add(java.util.Calendar.DAY_OF_YEAR, 1)
-            d++
-        }
-        return if (d == 0) 1 else d + 1
+    private fun startOfDay(ms: Long): Long {
+        val c = java.util.Calendar.getInstance()
+        c.timeInMillis = ms
+        c.set(java.util.Calendar.HOUR_OF_DAY, 0)
+        c.set(java.util.Calendar.MINUTE, 0)
+        c.set(java.util.Calendar.SECOND, 0)
+        c.set(java.util.Calendar.MILLISECOND, 0)
+        return c.timeInMillis
     }
+
+    /** Whole calendar days from the first bill to the last, counting both ends. */
+    private fun daysBetween(a: Long, b: Long): Int =
+        ((startOfDay(b) - startOfDay(a)) / 86_400_000L).toInt() + 1
 }
