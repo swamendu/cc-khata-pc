@@ -57,7 +57,8 @@ private val Bad = Color(0xFFC62828)
 private val Blue = Color(0xFF1565C0)
 
 enum class Screen(val label: String) {
-    Bill("New bill"), Dashboard("Dashboard"), Bills("Bills"), Report("Sales report"), Ledger("Ledger"),
+    Bill("New bill"), Dashboard("Dashboard"), Bills("Bills"), Report("Sales report"),
+    Reports("Reports"), Ledger("Ledger"),
     Margin("Margin"),
     Gst("GSTR-1"), Stock("Stock"), Serial("Serial lookup"), Grn("Receive"),
     Purchases("Purchases"), Master("Catalogue"),
@@ -90,6 +91,7 @@ fun App(db: Db, dbPath: String, user: UserRow, onLogout: () -> Unit, initialScre
                     Screen.Dashboard -> Dashboard(db, reload) { Repo.seedSample(db); reload++ }
                     Screen.Bills -> Bills(db, reload)
                     Screen.Report -> ReportScreen(db, reload)
+                    Screen.Reports -> ReportsScreen(db, reload) { reload++ }
                     Screen.Ledger -> LedgerScreen(db, reload) { reload++ }
                     Screen.Margin -> MarginScreen(db, reload)
                     Screen.Gst -> GstScreen(db, reload)
@@ -2453,6 +2455,170 @@ private fun LedgerScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 if (msg.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
                     Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReportsScreen(db: Db, reload: Int, onChanged: () -> Unit) {
+    var offset by remember { mutableStateOf(0) }
+    var note by remember { mutableStateOf("") }
+    var amount by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(true) }
+    var csvOut by remember { mutableStateOf("") }
+
+    val now = remember { System.currentTimeMillis() }
+    val start = remember(offset) { com.swamendu.cckhata.data.Reports.monthStart(now, offset) }
+    val end = remember(offset) { com.swamendu.cckhata.data.Reports.monthEnd(now, offset) }
+    val r = remember(reload, offset) { com.swamendu.cckhata.data.Reports.month(db, start, end) }
+    val trend = remember(reload) { com.swamendu.cckhata.data.Reports.trend(db, 6) }
+    val peak = trend.maxOfOrNull { it.second } ?: 0L
+
+    fun inr(p: Long) = com.swamendu.cckhata.domain.Paise(p).format()
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
+        Heading("Reports", "The month at a glance: sales, tax, profit, expenses and the exports")
+
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            OutlinedButton(onClick = { offset -= 1 }) { Text("\u2039  Prev", fontSize = 11.sp) }
+            Text("   " + com.swamendu.cckhata.data.Reports.monthLabel(start) + "   ",
+                fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            OutlinedButton(onClick = { if (offset < 0) offset += 1 }) { Text("Next  \u203a", fontSize = 11.sp) }
+        }
+
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Tile(Modifier.weight(1f), "Bills", r.bills.toString())
+            Tile(Modifier.weight(1f), "Sales (incl. tax)", inr(r.salesPaise))
+            Tile(Modifier.weight(1f), "Taxable value", inr(r.taxablePaise))
+            Tile(Modifier.weight(1f), "Total tax", inr(r.taxPaise), Warn)
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Tile(Modifier.weight(1f), "CGST", inr(r.cgstPaise))
+            Tile(Modifier.weight(1f), "SGST", inr(r.sgstPaise))
+            Tile(Modifier.weight(1f), "IGST", inr(r.igstPaise))
+            Tile(Modifier.weight(1f), "Net (profit - expenses)", inr(r.netPaise),
+                if (r.netPaise >= 0) ShopGreen else Bad)
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("B2B / B2C", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                    Text("B2B (buyer GSTIN)", fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    Text(r.b2bCount.toString() + " bills  " + inr(r.b2bPaise), fontSize = 12.sp)
+                }
+                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                    Text("B2C", fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    Text(r.b2cCount.toString() + " bills  " + inr(r.b2cPaise), fontSize = 12.sp)
+                }
+            }
+        }
+
+        if (r.rates.isNotEmpty()) {
+            Spacer(Modifier.height(12.dp))
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp)) {
+                    Text("Rate-wise", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(6.dp))
+                    r.rates.forEach { b ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                            Text("GST " + b.rate.toInt() + "%", fontSize = 12.sp, modifier = Modifier.width(110.dp))
+                            Text(inr(b.taxablePaise) + "  tax " + inr(b.taxPaise), fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("Profit and expenses", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                    Text("Gross profit (taxable - cost)", fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    Text(inr(r.profitPaise), fontSize = 12.sp)
+                }
+                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                    Text("Expenses", fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    Text(inr(r.expensePaise), fontSize = 12.sp)
+                }
+                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                    Text("Net", fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text(inr(r.netPaise), fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                        color = if (r.netPaise >= 0) ShopGreen else Bad)
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(note, { note = it }, label = { Text("Expense note") },
+                        singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(amount, { amount = it }, label = { Text("Amount") },
+                        singleLine = true, modifier = Modifier.width(140.dp))
+                    Button(onClick = {
+                        try {
+                            com.swamendu.cckhata.data.Reports.addExpense(db, note, amount.toDoubleOrNull() ?: 0.0)
+                            ok = true; msg = "Added " + note; note = ""; amount = ""; onChanged()
+                        } catch (e: Exception) {
+                            ok = false; msg = "Could not add: " + (e.message ?: e.toString())
+                        }
+                    }) { Text("Add expense") }
+                }
+                if (msg.isNotBlank()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("Export", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("CSV carries this month's bills: invoice, date, buyer, taxable, tax, total, profit.",
+                    fontSize = 10.sp, color = Muted)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = {
+                        try {
+                            val csv = com.swamendu.cckhata.data.Reports.csv(db, start, end)
+                            val f = java.io.File(System.getProperty("java.io.tmpdir"),
+                                "cc-khata-bills-" + com.swamendu.cckhata.data.Reports.monthLabel(start).replace(" ", "") + ".csv")
+                            f.writeText(csv)
+                            csvOut = f.absolutePath
+                            ok = true; msg = "Wrote " + csv.trim().lines().size.minus(1) + " bills"
+                        } catch (e: Exception) {
+                            ok = false; msg = "Could not export: " + (e.message ?: e.toString())
+                        }
+                    }) { Text("Export CSV (this month)") }
+                }
+                if (csvOut.isNotBlank()) Text(csvOut, fontSize = 10.sp, color = Muted)
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("Sales trend - last 6 months", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth().height(90.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+                    trend.forEach { (label, v) ->
+                        Column(Modifier.weight(1f), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                            val h = if (peak <= 0) 2 else ((v.toDouble() / peak) * 60).toInt().coerceAtLeast(2)
+                            Box(Modifier.fillMaxWidth().height(h.dp).background(ShopGreen.copy(alpha = 0.75f)))
+                            Spacer(Modifier.height(3.dp))
+                            Text(label.take(3), fontSize = 9.sp, color = Muted)
+                        }
+                    }
                 }
             }
         }

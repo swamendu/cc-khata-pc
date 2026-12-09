@@ -55,6 +55,7 @@ object Screenshots {
         go("00-login.png") { LoginScreen(db) { } }
         go("01-dashboard.png") { App(db, dbFile.absolutePath, user, {}, Screen.Dashboard) }
         go("02-new-bill.png") { App(db, dbFile.absolutePath, user, {}, Screen.Bill) }
+        go("03a-reports.png") { App(db, dbFile.absolutePath, user, {}, Screen.Reports) }
         go("03b-report.png") { App(db, dbFile.absolutePath, user, {}, Screen.Report) }
         go("03-bills.png") { App(db, dbFile.absolutePath, user, {}, Screen.Bills) }
         go("03c-ledger.png") { App(db, dbFile.absolutePath, user, {}, Screen.Ledger) }
