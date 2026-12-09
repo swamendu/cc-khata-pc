@@ -304,7 +304,14 @@ private fun Bills(db: Db, reload: Int) {
                         fontSize = 11.sp, color = if (d.balancePaise != 0L) Warn else ShopGreen)
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { printRow(d.inv) }) { Text("Print") }
+                        Button(onClick = { printRow(d.inv) }) { Text("Slip") }
+                        Button(onClick = {
+                            val shop = com.swamendu.cckhata.data.ShopSettings.load(db)
+                            if (shop != null) {
+                                val html = InvoiceA4.render(db, d, shop)
+                                Printing.open(html, d.inv + "-A4")
+                            }
+                        }) { Text("A4 invoice") }
                         if (!d.cancelled) {
                             OutlinedTextField(reason, { reason = it }, label = { Text("Reason for cancelling") },
                                 singleLine = true, modifier = Modifier.weight(1f))

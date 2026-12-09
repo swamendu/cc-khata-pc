@@ -78,6 +78,13 @@ object Demos {
             val html = Printing.billHtml(saved.inv, Billing.today(), name, gstin, bill, saved.totals)
             File(dir, "demo-invoice.html").writeText(html)
 
+            // the A4 tax invoice, rendered from the saved row exactly as the bill screen does
+            val detail = com.swamendu.cckhata.data.BillView.byInv(db, saved.inv)
+            val shop = com.swamendu.cckhata.data.ShopSettings.load(db)
+            if (detail != null && shop != null) {
+                File(dir, "demo-invoice-a4.html").writeText(InvoiceA4.render(db, detail, shop))
+            }
+
             val summary = StringBuilder()
             summary.append("invoice   ").append(saved.inv).append('\n')
             summary.append("total     ").append(saved.totals.grand.format()).append('\n')
