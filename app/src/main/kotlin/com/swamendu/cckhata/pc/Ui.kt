@@ -315,6 +315,12 @@ private fun Bills(db: Db, reload: Int) {
                         OutlinedButton(onClick = {
                             val shop = com.swamendu.cckhata.data.ShopSettings.load(db)
                             if (shop != null) {
+                                Printing.open(InvoiceA4.render(d, shop, paper = "A5"), d.inv + "-A5")
+                            }
+                        }) { Text("A5 invoice", fontSize = 11.sp) }
+                        OutlinedButton(onClick = {
+                            val shop = com.swamendu.cckhata.data.ShopSettings.load(db)
+                            if (shop != null) {
                                 val html = InvoiceA4.render(d, shop, quotation = true)
                                 Printing.open(html, d.inv + "-QUOTE")
                             }

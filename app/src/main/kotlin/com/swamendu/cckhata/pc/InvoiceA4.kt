@@ -34,7 +34,8 @@ object InvoiceA4 {
     private fun day(ms: Long): String =
         SimpleDateFormat("dd-MMM-yyyy", Locale.ENGLISH).format(Date(ms))
 
-    fun render(d: BillDetail, shop: Shop, quotation: Boolean = false): String {
+    fun render(d: BillDetail, shop: Shop, quotation: Boolean = false, paper: String = "A4"): String {
+        val a5 = paper.equals("A5", true)
         val sellerState = shop.state.ifBlank { com.swamendu.cckhata.domain.stateFromGstin(shop.gstin) ?: "" }
         val sellerDistrict = Pincodes.district(shop.pincode)
         val buyerDistrict = Pincodes.district(d.pin)
@@ -97,33 +98,33 @@ object InvoiceA4 {
 <!doctype html><html><head><meta charset="utf-8"><title>${esc(d.inv)}</title>
 <style>
   @page {
-    size: A4; margin: 10mm 10mm 16mm 10mm;
+    size: ${if (a5) "A5" else "A4"}; margin: ${if (a5) "6mm 6mm 11mm 6mm" else "10mm 10mm 16mm 10mm"};
     @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 7.5pt; }
     @bottom-center { content: "Computer generated invoice."; font-size: 7.5pt; }
   }
   * { box-sizing: border-box; }
-  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 9pt; color: #000; margin: 0; }
-  .sheet { width: 190mm; border: 1px solid #000; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: ${if (a5) "7.2pt" else "9pt"}; color: #000; margin: 0; }
+  .sheet { width: ${if (a5) "136mm" else "190mm"}; border: 1px solid #000; }
   .keep { page-break-inside: avoid; break-inside: avoid; }
-  .title { text-align: center; font-weight: bold; font-size: 14pt; padding: 4px 0 3px; border-bottom: 1px solid #000; }
+  .title { text-align: center; font-weight: bold; font-size: ${if (a5) "11pt" else "14pt"}; padding: ${if (a5) "2px 0" else "4px 0 3px"}; border-bottom: 1px solid #000; }
   table.head { width: 100%; border-collapse: collapse; table-layout: fixed; }
   table.head td { vertical-align: top; padding: 5px 6px; border-bottom: 1px solid #000; }
   table.head td.l { border-right: 1px solid #000; width: 62%; }
   table.head td.mid { border-right: 1px solid #000; width: 12%; }
   table.head td.val { width: 26%; }
-  .name { font-weight: bold; font-size: 12pt; }
-  .buyer { font-weight: bold; font-size: 12pt; }
+  .name { font-weight: bold; font-size: ${if (a5) "9.5pt" else "12pt"}; }
+  .buyer { font-weight: bold; font-size: ${if (a5) "9.5pt" else "12pt"}; }
   .kv { border-bottom: 1px solid #000; padding: 5px 6px; }
   .kv:last-child { border-bottom: none; }
   table.items { width: 100%; border-collapse: collapse; table-layout: fixed; }
   table.items th { border-top: 1px solid #000; border-bottom: 1px solid #000; border-right: 1px solid #000;
     padding: 3px; font-size: 9pt; }
   table.items th:last-child, table.items td:last-child { border-right: none; }
-  table.items td { padding: 3px 4px; border-bottom: 1px solid #ccc; vertical-align: top; font-size: 9pt; }
+  table.items td { padding: ${if (a5) "1.5px 2px" else "3px 4px"}; border-bottom: 1px solid #ccc; vertical-align: top; font-size: ${if (a5) "7.2pt" else "9pt"}; }
   table.items td:not(:last-child) { border-right: 1px solid #000; }
   .c { text-align: center; } .r { text-align: right; }
-  .sub { font-size: 7.5pt; color: #222; }
-  .mid-area { min-height: 92mm; }
+  .sub { font-size: ${if (a5) "6.2pt" else "7.5pt"}; color: #222; }
+  .mid-area { min-height: ${if (a5) "55mm" else "92mm"}; }
   .bottom { display: flex; border-top: 1px solid #000; }
   .bottom .left { width: 62%; padding: 5px 6px; border-right: 1px solid #000; }
   .bottom .right { width: 38%; }

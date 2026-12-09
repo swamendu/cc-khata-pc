@@ -63,6 +63,16 @@ class InvoiceA4Test {
         assertTrue(html.contains("break-inside: avoid"), "the totals block must never be split")
     }
 
+    @Test fun theSameBillCanGoOnA5() {
+        val a4 = InvoiceA4.render(bill(listOf(line)), shop)
+        val a5 = InvoiceA4.render(bill(listOf(line)), shop, paper = "A5")
+        assertTrue(a4.contains("size: A4"), "A4 is the default")
+        assertTrue(a5.contains("size: A5"), "A5 is asked for explicitly")
+        assertTrue(a5.contains("136mm"), "the sheet narrows to A5 width")
+        assertTrue(a5.contains("85171300") && a5.contains("354445381157604"),
+            "the HSN and the IMEI survive the smaller paper")
+    }
+
     @Test fun anInterStateSaleShowsIgstAndNoCgst() {
         val html = InvoiceA4.render(bill(listOf(line)).copy(
             state = "19", igstPaise = 739_800L, cgstPaise = 0L, sgstPaise = 0L), shop)
