@@ -79,8 +79,8 @@ object HealthCheck {
         check("Money", "GST is split from the inclusive price exactly", "This is a code fault. Do not bill on this build - report it.") {
             val t = computeBillPaise(listOf(BillItem(qty = 1.0, rate = 1180.0, taxRate = 18.0)),
                 cashRupees = 1180.0, sellerState = "21", buyerState = "21")
-            val ok = t.taxable.value == 100_000L && t.tax.value == 18_000L && t.total.value == 118_000L
-            ok to ("taxable " + t.taxable.value + ", tax " + t.tax.value + ", total " + t.total.value + " paise")
+            val ok = t.taxable.value == 100_000L && t.tax.value == 18_000L && t.grand.value == 118_000L
+            ok to ("taxable " + t.taxable.value + ", tax " + t.tax.value + ", grand " + t.grand.value + " paise")
         }
         check("Money", "CGST plus SGST equals the tax", "This is a code fault. Do not bill on this build - report it.") {
             val t = computeBillPaise(listOf(BillItem(qty = 2.0, rate = 590.0, taxRate = 18.0)),
@@ -129,7 +129,7 @@ object HealthCheck {
 
         // ---- the stock rule
         check("Stock", "A serialised line with no serial is refused", "This is a code fault - the app could bill goods it never received.") {
-            val stock = listOf(StockEntry(model = "A57", brand = "SAMSUNG", category = "mobile", qty = 1.0, cost = 10000.0, mrp = 15000.0, imei = "350600000000301"))
+            val stock = listOf(StockEntry(model = "A57", imei = "350600000000301", qty = 1.0))
             val problem = billLineProblem(stock, "mobile", "", "A57", 1.0)
             (problem != null) to ("refused with " + (problem ?: LineProblem.SERIAL))
         }
