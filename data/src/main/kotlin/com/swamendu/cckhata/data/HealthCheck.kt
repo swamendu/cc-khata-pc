@@ -99,7 +99,7 @@ object HealthCheck {
             (n.length <= InvoiceNumber.MAX_CHARS) to (n + "  (" + n.length + " characters)")
         }
         check("Invoice numbering", "A seventeen-character number is refused", "This is a code fault. Do not bill on this build - report it.") {
-            val bad = "S01/2627/000001"
+            val bad = "S01/2627/00000001"   // 3+1+4+1+8 = 17 characters
             (!InvoiceNumber.isValid(bad)) to (bad + "  (" + bad.length + " characters, refused)")
         }
         check("Invoice numbering", "The next number is beyond every number used", "The series has been disturbed. Check the bills list before issuing another invoice.") {
