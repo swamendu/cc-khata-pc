@@ -113,6 +113,13 @@ object Schema {
         """CREATE TABLE IF NOT EXISTS hsn_tax_rates(id INTEGER PRIMARY KEY AUTOINCREMENT, hsn TEXT,
            rate REAL DEFAULT 18, validFrom INTEGER DEFAULT 0, validTo INTEGER DEFAULT 0,
            note TEXT DEFAULT '')""",
+        """CREATE TABLE IF NOT EXISTS purchases(ms INTEGER PRIMARY KEY, distributor TEXT DEFAULT '',
+           invoiceNo TEXT DEFAULT '', date TEXT DEFAULT '', branch TEXT DEFAULT '',
+           taxable INTEGER DEFAULT 0, gst INTEGER DEFAULT 0, total INTEGER DEFAULT 0,
+           creditDays INTEGER DEFAULT 0, note TEXT DEFAULT '')""",
+        """CREATE TABLE IF NOT EXISTS purchase_lines(ms INTEGER, model TEXT DEFAULT '', brand TEXT DEFAULT '',
+           category TEXT DEFAULT '', hsn TEXT DEFAULT '', qty INTEGER DEFAULT 0, cost INTEGER DEFAULT 0,
+           gstRate REAL DEFAULT 18, serials TEXT DEFAULT '')""",
         """CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT)""",
         "CREATE INDEX IF NOT EXISTS idx_bills_ms ON bills(ms)",
         "CREATE INDEX IF NOT EXISTS idx_bills_inv ON bills(inv)",
@@ -174,6 +181,8 @@ object Schema {
         "expenses" to listOf("amount"),
         "distributors" to listOf("creditLimit"),
         "sku_price_history" to listOf("dp", "mop", "cashPrice", "cardPrice", "financePrice"),
+        "purchases" to listOf("taxable", "gst", "total"),
+        "purchase_lines" to listOf("cost"),
         "trade_ins" to listOf("buyback", "resalePrice", "vendorRate"),
         "audit_lines" to listOf("cost")
     )

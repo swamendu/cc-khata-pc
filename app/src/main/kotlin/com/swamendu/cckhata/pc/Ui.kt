@@ -2013,6 +2013,9 @@ private fun PurchasesScreen(db: Db, reload: Int, onChanged: () -> Unit) {
         }
 
         Spacer(Modifier.height(12.dp))
+        PurchaseEntryCard(db, reload, onChanged)
+
+        Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
                 Text("Record a payment", fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -3471,6 +3474,74 @@ private fun HsnRateCard(db: Db, reload: Int, onChanged: () -> Unit) {
                         Text(r.note, fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f))
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PurchaseEntryCard(db: Db, reload: Int, onChanged: () -> Unit) {
+    var distributor by remember { mutableStateOf("") }
+    var invoiceNo by remember { mutableStateOf("") }
+    var model by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf("mobile") }
+    var hsn by remember { mutableStateOf("") }
+    var qty by remember { mutableStateOf("1") }
+    var cost by remember { mutableStateOf("") }
+    var serials by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(true) }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text("Purchase without a challan", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Stock bought off another dealer, with only a bill. The goods still go on the shelf and the money is still owed.",
+                fontSize = 10.sp, color = Muted)
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(distributor, { distributor = it }, label = { Text("Bought from") },
+                    singleLine = true, modifier = Modifier.weight(1.6f))
+                OutlinedTextField(invoiceNo, { invoiceNo = it }, label = { Text("Their invoice no") },
+                    singleLine = true, modifier = Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(model, { model = it }, label = { Text("Model") },
+                    singleLine = true, modifier = Modifier.weight(1.6f))
+                OutlinedTextField(category, { category = it }, label = { Text("Category") },
+                    singleLine = true, modifier = Modifier.width(130.dp))
+                OutlinedTextField(hsn, { hsn = it }, label = { Text("HSN") },
+                    singleLine = true, modifier = Modifier.width(130.dp))
+                OutlinedTextField(qty, { qty = it }, label = { Text("Qty") },
+                    singleLine = true, modifier = Modifier.width(80.dp))
+                OutlinedTextField(cost, { cost = it }, label = { Text("Cost each") },
+                    singleLine = true, modifier = Modifier.width(130.dp))
+            }
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(serials, { serials = it }, label = { Text("Serials, one per line (blank for counted stock)") },
+                    modifier = Modifier.weight(1f).height(90.dp))
+                Button(onClick = {
+                    try {
+                        com.swamendu.cckhata.data.Purchases.save(db, com.swamendu.cckhata.data.PurchaseDraft(
+                            distributor = distributor, invoiceNo = invoiceNo, branch = "S01",
+                            lines = listOf(com.swamendu.cckhata.data.PurchaseLineDraft(
+                                model = model, category = category, hsn = hsn,
+                                qty = qty.toIntOrNull() ?: 1, costRupees = cost.toDoubleOrNull() ?: 0.0,
+                                serials = serials
+                            ))
+                        ))
+                        ok = true; msg = "Bought " + qty + " x " + model + " from " + distributor
+                        model = ""; hsn = ""; cost = ""; serials = ""
+                        onChanged()
+                    } catch (e: Exception) {
+                        ok = false; msg = "Could not save: " + (e.message ?: e.toString())
+                    }
+                }) { Text("Save purchase") }
+            }
+            if (msg.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
             }
         }
     }
