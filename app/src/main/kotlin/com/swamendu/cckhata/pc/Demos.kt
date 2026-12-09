@@ -141,7 +141,8 @@ object Demos {
                     phone = "9776172542", email = "mobilemaniashop11@gmail.com",
                     gstin = "21ATOHY8756F1Z5", state = "21", upi = "",
                     bank = "PUNJAB NATIONAL BANK", ifsc = "PUNB0024420",
-                    jurisdiction = "CUTTACK", defaultTax = 18.0, invoicePrefix = "S01"
+                    jurisdiction = "CUTTACK", defaultTax = 18.0, invoicePrefix = "S01",
+                    pricesIncludeGst = false
                 ), who = "demo")
                 com.swamendu.cckhata.data.Master.addModel(xdb, "OPPO", "mobile", "RENO 15 5G 8/256",
                     hsn = "85171300", gstRate = 18.0, warrantyMonths = 12)
@@ -166,7 +167,8 @@ object Demos {
                     ),
                     billDiscount = 7398.0, card = 48498.0
                 )
-                val exSaved = Billing.saveBill(xdb, "S01", exactBill)
+                // the Android invoice treats the rate as GST-exclusive, so the same convention is used
+                val exSaved = Billing.saveBill(xdb, "S01", exactBill, divisor = false)
                 val exDetail = com.swamendu.cckhata.data.BillView.byInv(xdb, exSaved.inv)
                 val exShop = com.swamendu.cckhata.data.ShopSettings.load(xdb)
                 if (exDetail != null && exShop != null) {

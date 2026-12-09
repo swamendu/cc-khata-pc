@@ -109,7 +109,8 @@ object InvoiceExact {
         val rows = listOf("No" to d.inv, "Date" to d.date, "Del. Note" to "", "Pay Mode" to payMode(d))
         val rowHs = rows.map { (l, v) -> maxOf(blockH(l, bodyFont, labW), blockH(v, bodyFont, valW)) + 4f }
 
-        val sellerH = blockH(shop.name, nameFont, leftW) + 2f + blockH(shop.address, bodyFont, leftW) +
+        val addrBlock = (shop.address + (if (shop.address2.isBlank()) "" else "\n" + shop.address2)).trim()
+        val sellerH = blockH(shop.name, nameFont, leftW) + 2f + blockH(addrBlock, bodyFont, leftW) +
             linesH(sellerDetail, bodyFont) + blockH(sGstLine, bodyFont, leftW) + pad
         val buyerH = blockH("Buyer: ${d.buyer.ifBlank { "Walk-in customer" }}", nameFont, leftW) + 2f +
             linesH(bDetail, bodyFont) + blockH(bGstLine, bodyFont, leftW) + blockH(bStateLine, bodyFont, leftW) + pad
@@ -123,7 +124,7 @@ object InvoiceExact {
 
         var ty = r1 + pad + nameFont.size2D
         ty = drawBlock(g, shop.name, leftX, ty, nameFont, leftW) + 2f
-        ty = drawBlock(g, shop.address, leftX, ty, bodyFont, leftW)
+        ty = drawBlock(g, addrBlock, leftX, ty, bodyFont, leftW)
         for (l in sellerDetail) ty = drawBlock(g, l, leftX, ty, bodyFont, leftW)
         drawBlock(g, sGstLine, leftX, ty, bodyFont, leftW)
 

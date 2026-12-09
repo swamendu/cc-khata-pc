@@ -130,6 +130,7 @@ object Schema {
         "ALTER TABLE grn ADD COLUMN createdMs INTEGER DEFAULT 0",
         "ALTER TABLE bills ADD COLUMN bd INTEGER DEFAULT 0",
         "ALTER TABLE branches ADD COLUMN defaultTax REAL DEFAULT 18",
+        "ALTER TABLE branches ADD COLUMN divisor INTEGER DEFAULT 1",
         "ALTER TABLE branches ADD COLUMN landmark TEXT DEFAULT ''",
         "ALTER TABLE branches ADD COLUMN jurisdiction TEXT DEFAULT ''",
         "ALTER TABLE branches ADD COLUMN ifsc TEXT DEFAULT ''",

@@ -95,7 +95,7 @@ object Billing {
         return inv
     }
 
-    fun totalsFor(bill: NewBill, sellerState: String): BillTotalsPaise = computeBillPaise(
+    fun totalsFor(bill: NewBill, sellerState: String, divisor: Boolean = true): BillTotalsPaise = computeBillPaise(
         items = bill.lines.map { BillItem(it.qty, it.rate, it.discount, it.gstRate) },
         billDiscountRupees = bill.billDiscount,
         exchangeRupees = bill.exchange,
@@ -104,10 +104,12 @@ object Billing {
         cardRupees = bill.card,
         sellerState = sellerState,
         buyerState = bill.buyerState,
-        financedRupees = bill.financed
+        financedRupees = bill.financed,
+        divisor = divisor
     )
 
-    fun saveBill(db: Db, outletCode: String, bill: NewBill, now: Long = System.currentTimeMillis()): SavedBill =
+    fun saveBill(db: Db, outletCode: String, bill: NewBill, now: Long = System.currentTimeMillis(),
+                 divisor: Boolean = true): SavedBill =
         db.tx {
             // ms is the primary key, so two bills in the same millisecond would collide.
             // Take the later of the clock and one past the last bill already saved.
@@ -131,7 +133,7 @@ object Billing {
                 if (problem != null) throw IllegalStateException(l.model + ": " + problem.message)
             }
 
-            val t = totalsFor(bill, sellerState)
+            val t = totalsFor(bill, sellerState, divisor)
             val cogs = Paise.of(bill.lines.sumOf { it.cost * it.qty })
             val profit = t.grand - cogs
             val mode = when {

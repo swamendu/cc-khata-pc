@@ -18,7 +18,9 @@ data class Shop(
     val ifsc: String,
     val jurisdiction: String,
     val defaultTax: Double,
-    val invoicePrefix: String
+    val invoicePrefix: String,
+    /** true: the rate already includes GST. false: GST is added on top, as the Android app can do. */
+    val pricesIncludeGst: Boolean = true
 )
 
 data class ChangeEntry(val ms: Long, val who: String, val action: String, val detail: String)
@@ -36,7 +38,7 @@ object ShopSettings {
             """SELECT code, name, address, IFNULL(address2,'') AS a2, IFNULL(landmark,'') AS lm,
                       pincode, phone, IFNULL(email,'') AS em, gstin, state, IFNULL(upi,'') AS up,
                       IFNULL(bank,'') AS bk, IFNULL(ifsc,'') AS ifc, IFNULL(jurisdiction,'') AS ju,
-                      IFNULL(defaultTax,18) AS dt, series
+                      IFNULL(defaultTax,18) AS dt, series, IFNULL(divisor,1) AS dv
                FROM branches ORDER BY code LIMIT 1"""
         ).firstOrNull()?.let {
             Shop(
@@ -55,7 +57,8 @@ object ShopSettings {
                 ifsc = it["ifc"] as? String ?: "",
                 jurisdiction = it["ju"] as? String ?: "",
                 defaultTax = (it["dt"] as? Number)?.toDouble() ?: 18.0,
-                invoicePrefix = it["series"] as? String ?: ""
+                invoicePrefix = it["series"] as? String ?: "",
+                pricesIncludeGst = ((it["dv"] as? Number)?.toInt() ?: 1) != 0
             )
         }
 
@@ -76,13 +79,13 @@ object ShopSettings {
         val before = load(db)
         db.update(
             """UPDATE branches SET name=?, address=?, address2=?, landmark=?, pincode=?, phone=?, email=?,
-               gstin=?, state=?, upi=?, bank=?, ifsc=?, jurisdiction=?, defaultTax=?
+               gstin=?, state=?, upi=?, bank=?, ifsc=?, jurisdiction=?, defaultTax=?, divisor=?
                WHERE code=?""",
             shop.name.trim(), shop.address.trim(), shop.address2.trim(), shop.landmark.trim(),
             shop.pincode.trim(), shop.phone.trim(), shop.email.trim(), g,
             shop.state.trim().ifBlank { stateFromGstin(g) ?: "" },
             shop.upi.trim(), shop.bank.trim(), shop.ifsc.trim().uppercase(), shop.jurisdiction.trim(),
-            shop.defaultTax, shop.code
+            shop.defaultTax, if (shop.pricesIncludeGst) 1 else 0, shop.code
         )
         val changed = before != null && before.copy(
             name = shop.name.trim(), address = shop.address.trim(), address2 = shop.address2.trim(),
@@ -90,7 +93,8 @@ object ShopSettings {
             email = shop.email.trim(), gstin = g,
             state = shop.state.trim().ifBlank { stateFromGstin(g) ?: "" },
             upi = shop.upi.trim(), bank = shop.bank.trim(), ifsc = shop.ifsc.trim().uppercase(),
-            jurisdiction = shop.jurisdiction.trim(), defaultTax = shop.defaultTax
+            jurisdiction = shop.jurisdiction.trim(), defaultTax = shop.defaultTax,
+            pricesIncludeGst = shop.pricesIncludeGst
         ) != before
         if (changed) log(db, who, "shop", shop.name.trim())
         return changed
