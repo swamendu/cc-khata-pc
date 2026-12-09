@@ -880,6 +880,12 @@ private fun BackupScreen(db: Db) {
 @Composable
 private fun StockScreen(db: Db, reload: Int, onChanged: () -> Unit) {
     val units = remember(reload) { com.swamendu.cckhata.data.Stock.units(db) }
+    val summary = remember(reload) { com.swamendu.cckhata.data.StockReport.summary(db) }
+    val brands = remember(reload) { com.swamendu.cckhata.data.StockReport.byBrand(db) }
+    val ageing = remember(reload) { com.swamendu.cckhata.data.StockReport.ageing(db) }
+    val models = remember(reload) { com.swamendu.cckhata.data.StockReport.models(db) }
+    var brandFilter by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf("") }
     var model by remember { mutableStateOf("") }
     var serial by remember { mutableStateOf("") }
     var cost by remember { mutableStateOf("") }
@@ -888,8 +894,105 @@ private fun StockScreen(db: Db, reload: Int, onChanged: () -> Unit) {
     var ok by remember { mutableStateOf(true) }
     val branch = remember { db.query("SELECT code FROM branches ORDER BY code").firstOrNull()?.get("code") as? String ?: "S01" }
 
-    Column(Modifier.fillMaxSize().padding(20.dp)) {
-        Heading("Stock", units.count { it.status != "SOLD" }.toString() + " units on the shelf, " + units.size + " rows")
+    val shown = remember(reload, brandFilter, query) {
+        models.filter { m ->
+            (brandFilter.isBlank() || m.brand == brandFilter) &&
+            (query.isBlank() || m.model.contains(query, true))
+        }
+    }
+
+    fun inr(p: Long) = com.swamendu.cckhata.domain.Paise(p).format()
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
+        Heading("Stock", "What is on the shelf, what it cost, how long it has sat there")
+
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Tile(Modifier.weight(1f), "Models", summary.models.toString())
+            Tile(Modifier.weight(1f), "Units in hand", summary.units.toString())
+            Tile(Modifier.weight(1f), "Cost value (what you paid)", inr(summary.costPaise))
+            Tile(Modifier.weight(1f), "Taxable value (ex-GST)", inr(summary.taxablePaise))
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Tile(Modifier.weight(1f), "MRP value (shelf price)", inr(summary.mrpPaise))
+            Tile(Modifier.weight(1f), "Low stock (1 or less)", summary.lowCount.toString(),
+                if (summary.lowCount > 0) Bad else ShopGreen)
+            Tile(Modifier.weight(1f), "Awaiting serials", summary.awaitingSerials.toString(),
+                if (summary.awaitingSerials > 0) Warn else ShopGreen)
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("Brand wise", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                brands.take(12).forEach { b ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                        Text(b.brand + "  (" + b.qty + ")", fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        Text(inr(b.costPaise), fontSize = 12.sp)
+                    }
+                }
+                if (brands.isEmpty()) Text("Nothing in stock.", fontSize = 11.sp, color = Muted)
+                Spacer(Modifier.height(10.dp))
+                Text("Stock ageing - days since received", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("How long each unit has sat on your shelf. This is not the distributor's credit period.",
+                    fontSize = 10.sp, color = Muted)
+                Spacer(Modifier.height(4.dp))
+                ageing.forEach { a ->
+                    if (a.units > 0) {
+                        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                            Text(a.label + " days in shop  (" + a.units + " units)", fontSize = 12.sp,
+                                modifier = Modifier.weight(1f))
+                            Text(inr(a.costPaise), fontSize = 12.sp,
+                                color = if (a.label == "90+") Bad else Ink)
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedButton(onClick = { brandFilter = "" }) {
+                Text((if (brandFilter.isBlank()) "\u25CF " else "") + "ALL " + summary.units, fontSize = 10.sp)
+            }
+            brands.take(6).forEach { b ->
+                OutlinedButton(onClick = { brandFilter = if (brandFilter == b.brand) "" else b.brand }) {
+                    Text((if (brandFilter == b.brand) "\u25CF " else "") + b.brand + " " + b.qty, fontSize = 10.sp)
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(query, { query = it }, label = { Text("Search model") },
+            singleLine = true, modifier = Modifier.width(360.dp))
+
+        Spacer(Modifier.height(10.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(10.dp)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
+                    Text("Model", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(2f))
+                    Text("Brand", fontSize = 10.sp, color = Muted, modifier = Modifier.width(140.dp))
+                    Text("Qty", fontSize = 10.sp, color = Muted, modifier = Modifier.width(70.dp))
+                    Text("Cost value", fontSize = 10.sp, color = Muted, modifier = Modifier.width(140.dp))
+                    Text("MRP value", fontSize = 10.sp, color = Muted, modifier = Modifier.width(140.dp))
+                }
+                if (shown.isEmpty()) {
+                    Text("Nothing matches.", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                }
+                shown.forEach { m ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
+                        Text(m.model, fontSize = 12.sp, modifier = Modifier.weight(2f))
+                        Text(m.brand, fontSize = 12.sp, color = Muted, modifier = Modifier.width(140.dp))
+                        Text(m.qty.toString(), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                            color = if (m.qty <= 1) Bad else Ink, modifier = Modifier.width(70.dp))
+                        Text(inr(m.costPaise), fontSize = 12.sp, modifier = Modifier.width(140.dp))
+                        Text(inr(m.mrpPaise), fontSize = 12.sp, color = Muted, modifier = Modifier.width(140.dp))
+                    }
+                }
+            }
+        }
+
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
@@ -913,62 +1016,12 @@ private fun StockScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                     }) { Text("Receive") }
                 }
                 if (msg.isNotBlank()) {
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(6.dp))
                     Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
                 }
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        var csv by remember { mutableStateOf("") }
-        var report by remember { mutableStateOf("") }
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(12.dp)) {
-                Text("Import a price list", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text("Paste rows as: model,brand,hsn,gst,mrp,dp,mop,cash,card,finance",
+                Spacer(Modifier.height(6.dp))
+                Text(units.count { it.status != "SOLD" }.toString() + " units on the shelf, " + units.size + " rows in total",
                     fontSize = 10.sp, color = Muted)
-                Spacer(Modifier.height(6.dp))
-                OutlinedTextField(csv, { csv = it }, label = { Text("Rows") },
-                    modifier = Modifier.fillMaxWidth().height(120.dp))
-                Spacer(Modifier.height(6.dp))
-                Button(onClick = {
-                    val r = com.swamendu.cckhata.data.PriceImport.into(db, csv)
-                    report = "Imported " + r.imported + ", skipped " + r.skipped +
-                        (if (r.problems.isEmpty()) "" else "  ·  " + r.problems.take(3).joinToString("; "))
-                    if (r.imported > 0) { csv = ""; onChanged() }
-                }) { Text("Import") }
-                if (report.isNotBlank()) {
-                    Spacer(Modifier.height(6.dp))
-                    Text(report, fontSize = 11.sp, color = Ink)
-                }
-            }
-        }
-
-        Spacer(Modifier.height(14.dp))
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(10.dp)) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp)) {
-                    Text("Model", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(2f))
-                    Text("Serial", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(2f))
-                    Text("Cost", fontSize = 10.sp, color = Muted, modifier = Modifier.width(100.dp))
-                    Text("Status", fontSize = 10.sp, color = Muted, modifier = Modifier.width(90.dp))
-                }
-                if (units.isEmpty()) {
-                    Text("No units yet. Receive one above, or restore a backup.", fontSize = 11.sp,
-                        color = Muted, modifier = Modifier.padding(8.dp))
-                }
-                LazyColumn(Modifier.fillMaxWidth().height(380.dp)) {
-                    items(units) { u ->
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
-                            Text(u.model, fontSize = 12.sp, modifier = Modifier.weight(2f))
-                            Text(u.serial, fontSize = 12.sp, modifier = Modifier.weight(2f))
-                            Text("\u20B9" + com.swamendu.cckhata.domain.Paise(u.costPaise).format(),
-                                fontSize = 12.sp, modifier = Modifier.width(100.dp))
-                            Text(u.status, fontSize = 12.sp,
-                                color = if (u.status == "SOLD") Muted else ShopGreen,
-                                modifier = Modifier.width(90.dp))
-                        }
-                    }
-                }
             }
         }
     }
