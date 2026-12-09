@@ -95,7 +95,7 @@ fun App(db: Db, dbPath: String, user: UserRow, onLogout: () -> Unit, initialScre
                     Screen.Reports -> ReportsScreen(db, reload) { reload++ }
                     Screen.Ledger -> LedgerScreen(db, reload) { reload++ }
                     Screen.Margin -> MarginScreen(db, reload)
-                    Screen.Gst -> GstScreen(db, reload)
+                    Screen.Gst -> GstScreen(db, reload) { reload++ }
                     Screen.Customers -> CustomersScreen(db, reload)
                     Screen.Stock -> StockScreen(db, reload, { reload++ }, user.name)
                     Screen.Serial -> SerialScreen(db, reload)
@@ -461,7 +461,7 @@ private fun ReconRow(label: String, value: Double, bold: Boolean, colour: Color)
 }
 
 @Composable
-private fun GstScreen(db: Db, reload: Int) {
+private fun GstScreen(db: Db, reload: Int, onChanged: () -> Unit = {}) {
     var offset by remember { mutableStateOf(0) }
     var msg by remember { mutableStateOf("") }
     var csvPath by remember { mutableStateOf("") }
@@ -506,6 +506,9 @@ private fun GstScreen(db: Db, reload: Int) {
                     fontSize = 10.sp, color = Muted)
             }
         }
+
+        Spacer(Modifier.height(12.dp))
+        HsnRateCard(db, reload, onChanged)
 
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
@@ -3402,6 +3405,70 @@ private fun PriceHistoryCard(db: Db, reload: Int) {
                         Text(inr(h.mopPaise), fontSize = 11.sp, modifier = Modifier.width(110.dp))
                         Text(inr(h.cashPaise), fontSize = 11.sp, modifier = Modifier.width(110.dp))
                         Text(h.source, fontSize = 10.sp, color = Muted)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HsnRateCard(db: Db, reload: Int, onChanged: () -> Unit) {
+    var hsn by remember { mutableStateOf("") }
+    var rate by remember { mutableStateOf("18") }
+    var note by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(true) }
+    val current = remember(reload) { com.swamendu.cckhata.data.HsnRates.current(db) }
+    val now = remember { System.currentTimeMillis() }
+    val unrated = remember(reload) {
+        com.swamendu.cckhata.data.HsnRates.unratedCodes(db,
+            com.swamendu.cckhata.data.Reports.monthStart(now, -1),
+            com.swamendu.cckhata.data.Reports.monthEnd(now))
+    }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text("HSN rates", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("A rate change closes the old one the day before. A code with no rate on record is listed below - " +
+                "those are the ones a return would quietly take the default for.",
+                fontSize = 10.sp, color = Muted)
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(hsn, { hsn = it }, label = { Text("HSN") },
+                    singleLine = true, modifier = Modifier.width(160.dp))
+                OutlinedTextField(rate, { rate = it }, label = { Text("GST %") },
+                    singleLine = true, modifier = Modifier.width(110.dp))
+                OutlinedTextField(note, { note = it }, label = { Text("Note") },
+                    singleLine = true, modifier = Modifier.weight(1f))
+                Button(onClick = {
+                    try {
+                        com.swamendu.cckhata.data.HsnRates.setRate(db, hsn, rate.toDoubleOrNull() ?: 18.0,
+                            System.currentTimeMillis(), note)
+                        ok = true; msg = "Saved " + hsn + " at " + rate + "%"
+                        note = ""
+                        onChanged()
+                    } catch (e: Exception) {
+                        ok = false; msg = "Could not save: " + (e.message ?: e.toString())
+                    }
+                }) { Text("Save rate") }
+            }
+            if (msg.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
+            }
+            if (unrated.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text("No rate on record: " + unrated.joinToString(", "), fontSize = 11.sp, color = Warn)
+            }
+            if (current.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                current.take(12).forEach { r ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                        Text(r.hsn, fontSize = 11.sp, modifier = Modifier.width(140.dp))
+                        Text(r.rate.toInt().toString() + "%", fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold, modifier = Modifier.width(70.dp))
+                        Text(r.note, fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f))
                     }
                 }
             }
