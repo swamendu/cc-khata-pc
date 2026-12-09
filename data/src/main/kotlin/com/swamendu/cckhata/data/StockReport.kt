@@ -37,7 +37,7 @@ data class StockModelRow(
  */
 object StockReport {
 
-    private const val IN_HAND = "IFNULL(status,'') NOT IN ('SOLD', 'ADJUSTED')"
+    private const val IN_HAND = "IFNULL(status,'') NOT IN ('SOLD', 'ADJUSTED', 'WARRANTY')"
 
     private fun gstOf(db: Db): Map<String, Double> =
         Master.models(db).associate { it.name.trim().uppercase() to it.gstRate }
