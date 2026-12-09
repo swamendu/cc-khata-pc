@@ -64,7 +64,7 @@ enum class Screen(val label: String) {
     Purchases("Purchases"), Master("Catalogue"),
     Schemes("Schemes"), PriceList("Price list"), Finance("Finance"), TradeIn("Trade-in"),
     Audit("Audit"), Customers("Customers"), Backup("Backup"),
-    Server("Hub"), Users("People"), Settings("Printer"), About("About")
+    Server("Hub"), Users("People"), Settings("Printer"), Shop("Settings"), About("About")
 }
 
 fun inr(v: Double): String =
@@ -110,6 +110,7 @@ fun App(db: Db, dbPath: String, user: UserRow, onLogout: () -> Unit, initialScre
                     Screen.Server -> ServerScreen(db)
                     Screen.Users -> UsersScreen(db, reload, user) { reload++ }
                     Screen.Settings -> SettingsScreen(db)
+                    Screen.Shop -> ShopSettingsScreen(db, reload, user) { reload++ }
                     Screen.About -> About(db, dbPath)
                 }
             }
@@ -2901,6 +2902,141 @@ private fun ReportsScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                             Spacer(Modifier.height(3.dp))
                             Text(label.take(3), fontSize = 9.sp, color = Muted)
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShopSettingsScreen(db: Db, reload: Int, who: String, onChanged: () -> Unit) {
+    val shop = remember(reload) { com.swamendu.cckhata.data.ShopSettings.load(db) }
+    var name by remember(shop) { mutableStateOf(shop?.name ?: "") }
+    var address by remember(shop) { mutableStateOf(shop?.address ?: "") }
+    var address2 by remember(shop) { mutableStateOf(shop?.address2 ?: "") }
+    var landmark by remember(shop) { mutableStateOf(shop?.landmark ?: "") }
+    var pincode by remember(shop) { mutableStateOf(shop?.pincode ?: "") }
+    var phone by remember(shop) { mutableStateOf(shop?.phone ?: "") }
+    var email by remember(shop) { mutableStateOf(shop?.email ?: "") }
+    var gstin by remember(shop) { mutableStateOf(shop?.gstin ?: "") }
+    var state by remember(shop) { mutableStateOf(shop?.state ?: "") }
+    var upi by remember(shop) { mutableStateOf(shop?.upi ?: "") }
+    var bank by remember(shop) { mutableStateOf(shop?.bank ?: "") }
+    var ifsc by remember(shop) { mutableStateOf(shop?.ifsc ?: "") }
+    var jurisdiction by remember(shop) { mutableStateOf(shop?.jurisdiction ?: "") }
+    var tax by remember(shop) { mutableStateOf((shop?.defaultTax ?: 18.0).toString()) }
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(true) }
+    val counts = remember(reload) { com.swamendu.cckhata.data.ShopSettings.tableCounts(db) }
+    val changes = remember(reload) { com.swamendu.cckhata.data.ShopSettings.changes(db, 20) }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
+        Heading("Settings", "The shop itself, what is in this database, and who changed what")
+        Spacer(Modifier.height(12.dp))
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp)) {
+                Text("Business", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(name, { name = it }, label = { Text("Firm name") },
+                        singleLine = true, modifier = Modifier.weight(2f))
+                    OutlinedTextField(gstin, { gstin = it.uppercase().take(15) }, label = { Text("GSTIN") },
+                        singleLine = true, modifier = Modifier.weight(1.4f))
+                    OutlinedTextField(state, { state = it.take(2) }, label = { Text("State code") },
+                        singleLine = true, modifier = Modifier.width(130.dp))
+                    OutlinedTextField(tax, { tax = it }, label = { Text("Default tax %") },
+                        singleLine = true, modifier = Modifier.width(150.dp))
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(address, { address = it }, label = { Text("Address line 1") },
+                        singleLine = true, modifier = Modifier.weight(2f))
+                    OutlinedTextField(address2, { address2 = it }, label = { Text("Address line 2") },
+                        singleLine = true, modifier = Modifier.weight(2f))
+                    OutlinedTextField(landmark, { landmark = it }, label = { Text("Landmark") },
+                        singleLine = true, modifier = Modifier.weight(1.4f))
+                    OutlinedTextField(pincode, { pincode = it.filter { c -> c.isDigit() }.take(6) },
+                        label = { Text("Pincode") }, singleLine = true, modifier = Modifier.width(130.dp))
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(phone, { phone = it }, label = { Text("Phone") },
+                        singleLine = true, modifier = Modifier.width(180.dp))
+                    OutlinedTextField(email, { email = it }, label = { Text("Email") },
+                        singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(upi, { upi = it }, label = { Text("UPI ID (for the payment QR)") },
+                        singleLine = true, modifier = Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(bank, { bank = it }, label = { Text("Bank name and account") },
+                        singleLine = true, modifier = Modifier.weight(2f))
+                    OutlinedTextField(ifsc, { ifsc = it.uppercase().take(11) }, label = { Text("IFSC") },
+                        singleLine = true, modifier = Modifier.width(180.dp))
+                    OutlinedTextField(jurisdiction, { jurisdiction = it }, label = { Text("Jurisdiction") },
+                        singleLine = true, modifier = Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(onClick = {
+                        try {
+                            val changed = com.swamendu.cckhata.data.ShopSettings.save(db, com.swamendu.cckhata.data.Shop(
+                                code = shop?.code ?: "S01", name = name, address = address, address2 = address2,
+                                landmark = landmark, pincode = pincode, phone = phone, email = email,
+                                gstin = gstin, state = state, upi = upi, bank = bank, ifsc = ifsc,
+                                jurisdiction = jurisdiction, defaultTax = tax.toDoubleOrNull() ?: 18.0,
+                                invoicePrefix = shop?.invoicePrefix ?: "S01"
+                            ), who = who)
+                            ok = true; msg = if (changed) "Saved - and recorded in the change log" else "Nothing changed"
+                            onChanged()
+                        } catch (e: Exception) {
+                            ok = false; msg = "Could not save: " + (e.message ?: e.toString())
+                        }
+                    }) { Text("Save") }
+                    if (msg.isNotBlank()) {
+                        Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("What is in this database", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                counts.chunked(5).forEach { row ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        row.forEach { (t, n) ->
+                            Column(Modifier.weight(1f)) {
+                                Text(t, fontSize = 10.sp, color = Muted)
+                                Text(n.toString(), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("Change log", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Append-only: nothing here is ever edited or deleted.",
+                    fontSize = 10.sp, color = Muted)
+                Spacer(Modifier.height(6.dp))
+                if (changes.isEmpty()) {
+                    Text("Nothing recorded yet.", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(6.dp))
+                }
+                changes.forEach { c ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                        Text(c.who.ifBlank { "-" }, fontSize = 12.sp, modifier = Modifier.width(140.dp))
+                        Text(c.action, fontSize = 12.sp, color = Muted, modifier = Modifier.width(120.dp))
+                        Text(c.detail, fontSize = 12.sp, modifier = Modifier.weight(1f))
                     }
                 }
             }

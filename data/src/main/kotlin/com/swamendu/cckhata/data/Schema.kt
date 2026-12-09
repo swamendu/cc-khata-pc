@@ -101,6 +101,8 @@ object Schema {
            active INTEGER DEFAULT 1)""",
         """CREATE TABLE IF NOT EXISTS vendors(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT DEFAULT '',
            phone TEXT DEFAULT '', note TEXT DEFAULT '', active INTEGER DEFAULT 1)""",
+        """CREATE TABLE IF NOT EXISTS change_log(id INTEGER PRIMARY KEY AUTOINCREMENT, ms INTEGER DEFAULT 0,
+           who TEXT DEFAULT '', action TEXT DEFAULT '', detail TEXT DEFAULT '')""",
         """CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT)""",
         "CREATE INDEX IF NOT EXISTS idx_bills_ms ON bills(ms)",
         "CREATE INDEX IF NOT EXISTS idx_bills_inv ON bills(inv)",
@@ -126,7 +128,15 @@ object Schema {
         "ALTER TABLE bills ADD COLUMN blmk TEXT DEFAULT ''",
         "ALTER TABLE bills ADD COLUMN bpin TEXT DEFAULT ''",
         "ALTER TABLE grn ADD COLUMN createdMs INTEGER DEFAULT 0",
-        "ALTER TABLE bills ADD COLUMN bd INTEGER DEFAULT 0"
+        "ALTER TABLE bills ADD COLUMN bd INTEGER DEFAULT 0",
+        "ALTER TABLE branches ADD COLUMN defaultTax REAL DEFAULT 18",
+        "ALTER TABLE branches ADD COLUMN landmark TEXT DEFAULT ''",
+        "ALTER TABLE branches ADD COLUMN jurisdiction TEXT DEFAULT ''",
+        "ALTER TABLE branches ADD COLUMN ifsc TEXT DEFAULT ''",
+        "ALTER TABLE branches ADD COLUMN bank TEXT DEFAULT ''",
+        "ALTER TABLE branches ADD COLUMN upi TEXT DEFAULT ''",
+        "ALTER TABLE branches ADD COLUMN email TEXT DEFAULT ''",
+        "ALTER TABLE branches ADD COLUMN address2 TEXT DEFAULT ''"
     )
 
     /**

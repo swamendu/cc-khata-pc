@@ -75,6 +75,7 @@ object Screenshots {
         go("12-backup.png") { App(db, dbFile.absolutePath, user, {}, Screen.Backup) }
         go("13-hub.png") { App(db, dbFile.absolutePath, user, {}, Screen.Server) }
         go("14-people.png") { App(db, dbFile.absolutePath, user, {}, Screen.Users) }
+        go("14b-settings.png") { App(db, dbFile.absolutePath, user, {}, Screen.Shop) }
         go("15-printer.png") { App(db, dbFile.absolutePath, user, {}, Screen.Settings) }
         go("16-about.png") { App(db, dbFile.absolutePath, user, {}, Screen.About) }
 
