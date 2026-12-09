@@ -3358,3 +3358,53 @@ private fun StockAdjustCard(db: Db, who: String, reload: Int, onChanged: () -> U
         }
     }
 }
+
+@Composable
+private fun PriceHistoryCard(db: Db, reload: Int) {
+    var sku by remember { mutableStateOf("") }
+    var shown by remember { mutableStateOf("") }
+    val periods = remember(reload, shown) {
+        if (shown.isBlank()) emptyList() else com.swamendu.cckhata.data.PriceHistory.history(db, shown)
+    }
+    val now = remember(reload, shown) {
+        if (shown.isBlank()) null else com.swamendu.cckhata.data.PriceHistory.priceOn(db, shown)
+    }
+
+    fun inr(p: Long) = com.swamendu.cckhata.domain.Paise(p).format()
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text("Price history", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("A new price closes the old one the day before. Nothing is overwritten, so an old bill can always be explained.",
+                fontSize = 10.sp, color = Muted)
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(sku, { sku = it }, label = { Text("Model") },
+                    singleLine = true, modifier = Modifier.width(280.dp))
+                Button(onClick = { shown = com.swamendu.cckhata.data.PriceList.skuOf(sku) }) { Text("Show history") }
+            }
+            val p = now
+            if (shown.isNotBlank()) {
+                Spacer(Modifier.height(8.dp))
+                if (p == null) {
+                    Text("No dated price for $shown.", fontSize = 11.sp, color = Muted)
+                } else {
+                    Text("In force now:  MOP " + inr(p.mopPaise) + "   Cash " + inr(p.cashPaise) +
+                        "   Card " + inr(p.cardPaise) + "   Finance " + inr(p.financePaise),
+                        fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ShopGreen)
+                }
+                periods.forEach { h ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                        Text(if (h.open) "open" else "closed", fontSize = 10.sp,
+                            color = if (h.open) ShopGreen else Muted, modifier = Modifier.width(60.dp))
+                        Text(java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.ENGLISH)
+                            .format(java.util.Date(h.validFrom)), fontSize = 11.sp, modifier = Modifier.width(100.dp))
+                        Text(inr(h.mopPaise), fontSize = 11.sp, modifier = Modifier.width(110.dp))
+                        Text(inr(h.cashPaise), fontSize = 11.sp, modifier = Modifier.width(110.dp))
+                        Text(h.source, fontSize = 10.sp, color = Muted)
+                    }
+                }
+            }
+        }
+    }
+}

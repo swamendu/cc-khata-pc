@@ -106,6 +106,10 @@ object Schema {
         """CREATE TABLE IF NOT EXISTS stock_adjust(id INTEGER PRIMARY KEY AUTOINCREMENT, ms INTEGER DEFAULT 0,
            model TEXT DEFAULT '', brand TEXT DEFAULT '', delta INTEGER DEFAULT 0,
            reason TEXT DEFAULT '', by TEXT DEFAULT '', branch TEXT DEFAULT '')""",
+        """CREATE TABLE IF NOT EXISTS sku_price_history(id INTEGER PRIMARY KEY AUTOINCREMENT, sku TEXT,
+           modelCode TEXT DEFAULT '', brand TEXT DEFAULT '', dp INTEGER DEFAULT 0, mop INTEGER DEFAULT 0,
+           cashPrice INTEGER DEFAULT 0, cardPrice INTEGER DEFAULT 0, financePrice INTEGER DEFAULT 0,
+           validFrom INTEGER DEFAULT 0, validTo INTEGER DEFAULT 0, source TEXT DEFAULT '')""",
         """CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT)""",
         "CREATE INDEX IF NOT EXISTS idx_bills_ms ON bills(ms)",
         "CREATE INDEX IF NOT EXISTS idx_bills_inv ON bills(inv)",
@@ -166,6 +170,7 @@ object Schema {
         "ledger" to listOf("amt"),
         "expenses" to listOf("amount"),
         "distributors" to listOf("creditLimit"),
+        "sku_price_history" to listOf("dp", "mop", "cashPrice", "cardPrice", "financePrice"),
         "trade_ins" to listOf("buyback", "resalePrice", "vendorRate"),
         "audit_lines" to listOf("cost")
     )

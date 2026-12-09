@@ -46,6 +46,9 @@ object PriceList {
     ): String {
         require(model.isNotBlank()) { "a price needs a model" }
         val sku = skuOf(model, variant)
+        // the dated record first, so the price list keeps its history
+        PriceHistory.record(db, sku, brand, dpRupees, mopRupees, cashRupees, cardRupees, financeRupees,
+            source = "manual")
         db.update(
             """INSERT OR REPLACE INTO skus(sku, brand, category, model, variant, hsn, gstRate, mrp,
                dp, mop, cashPrice, cardPrice, financePrice)
@@ -84,8 +87,22 @@ object PriceList {
         return row(r)
     }
 
-    /** The price to charge when the cashier has not typed one: the landing price for that mode. */
-    fun sellingPrice(db: Db, model: String, mode: String = "cash"): Paise? {
+    /**
+     * The price to charge when the cashier has not typed one: the landing price for that mode.
+     *
+     * The dated history is asked first, so a bill raised for a past date carries the price that
+     * was in force then, not today's.
+     */
+    fun sellingPrice(db: Db, model: String, mode: String = "cash", atMs: Long = System.currentTimeMillis()): Paise? {
+        PriceHistory.priceOn(db, skuOf(model), atMs)?.let { h ->
+            val v = when (mode.lowercase()) {
+                "card" -> h.cardPaise
+                "finance" -> h.financePaise
+                "mop" -> h.mopPaise
+                else -> if (h.cashPaise > 0) h.cashPaise else h.mopPaise
+            }
+            if (v > 0) return Paise(v)
+        }
         val s = byModel(db, model) ?: return null
         val r: PriceRow = parsePriceRow(
             s.dpPaise / 100.0, s.mopPaise / 100.0, s.cashPaise / 100.0, s.cardPaise / 100.0, s.financePaise / 100.0
