@@ -70,6 +70,11 @@ object BillView {
         return m?.groupValues?.get(1)?.replace("\\\"", "\"")?.replace("\\\\", "\\") ?: ""
     }
 
+    /** One numeric field from a line object - rate and qty are numbers, not strings. */
+    fun numberField(obj: String, key: String): Double =
+        Regex("\"" + Regex.escape(key) + "\"\\s*:\\s*(-?[0-9.]+)").find(obj)
+            ?.groupValues?.get(1)?.toDoubleOrNull() ?: 0.0
+
     private fun fieldInternal(json: String, key: String): String =
         Regex("\"" + key + "\":\"((?:[^\"\\\\]|\\\\.)*)\"").find(json)?.groupValues?.get(1)
             ?.replace("\\\\\"", "\"")?.replace("\\\\\\\\", "\\\\") ?: ""

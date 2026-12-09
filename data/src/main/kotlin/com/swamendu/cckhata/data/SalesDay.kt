@@ -37,8 +37,8 @@ object SalesDay {
             val amount = HashMap<String, Double>()
             for (o in com.swamendu.cckhata.data.BillView.splitObjects(json)) {
                 val brand = com.swamendu.cckhata.data.BillView.field(o, "brand").ifBlank { "UNBRANDED" }.uppercase()
-                val qty = com.swamendu.cckhata.data.BillView.field(o, "qty").toDoubleOrNull() ?: 1.0
-                val rate = com.swamendu.cckhata.data.BillView.field(o, "rate").toDoubleOrNull() ?: 0.0
+                val qty = com.swamendu.cckhata.data.BillView.numberField(o, "qty").let { if (it <= 0.0) 1.0 else it }
+                val rate = com.swamendu.cckhata.data.BillView.numberField(o, "rate")
                 units[brand] = (units[brand] ?: 0.0) + qty
                 amount[brand] = (amount[brand] ?: 0.0) + qty * rate * 100.0
             }
