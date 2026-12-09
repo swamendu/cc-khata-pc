@@ -59,3 +59,12 @@ tasks.register<JavaExec>("renderScreenshots") {
     args = listOf("--screenshots", layout.buildDirectory.dir("screenshots").get().asFile.absolutePath)
     systemProperty("skiko.renderApi", "SOFTWARE")
 }
+
+tasks.register<JavaExec>("demoInvoice") {
+    group = "verification"
+    description = "Writes a real invoice using the app's own bill writer"
+    mainClass.set("com.swamendu.cckhata.pc.MainKt")
+    classpath = sourceSets["main"].runtimeClasspath
+    args = listOf("--demo-invoice", layout.buildDirectory.dir("demo").get().asFile.absolutePath)
+    systemProperty("skiko.renderApi", "SOFTWARE")
+}

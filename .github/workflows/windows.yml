@@ -59,16 +59,13 @@ jobs:
           Write-Output "stage=$stage" >> $env:GITHUB_OUTPUT
 
       - name: render a demo invoice from the app itself
-        run: |
-          New-Item -ItemType Directory -Force -Path demo | Out-Null
-          & "$env:JAVA_HOME\bin\java.exe" -cp "app\build\install\cc-khata\lib\*" com.swamendu.cckhata.pc.MainKt --demo-invoice demo
-        shell: pwsh
+        run: gradle :app:demoInvoice --no-daemon --console=plain
 
       - name: upload the demo invoice
         uses: actions/upload-artifact@v4
         with:
           name: cc-khata-demo-invoice
-          path: demo/
+          path: app/build/demo/
 
       - name: render every screen to a PNG
         run: gradle :app:renderScreenshots --no-daemon --console=plain
