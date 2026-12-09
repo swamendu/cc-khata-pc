@@ -312,6 +312,13 @@ private fun Bills(db: Db, reload: Int) {
                                 Printing.open(html, d.inv + "-A4")
                             }
                         }) { Text("A4 invoice") }
+                        OutlinedButton(onClick = {
+                            val shop = com.swamendu.cckhata.data.ShopSettings.load(db)
+                            if (shop != null) {
+                                val html = InvoiceA4.render(db, d, shop, quotation = true)
+                                Printing.open(html, d.inv + "-QUOTE")
+                            }
+                        }) { Text("Quotation", fontSize = 11.sp) }
                         if (!d.cancelled) {
                             OutlinedTextField(reason, { reason = it }, label = { Text("Reason for cancelling") },
                                 singleLine = true, modifier = Modifier.weight(1f))

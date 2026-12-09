@@ -96,10 +96,15 @@ object InvoiceA4 {
         return """
 <!doctype html><html><head><meta charset="utf-8"><title>${esc(d.inv)}</title>
 <style>
-  @page { size: A4; margin: 10mm; }
+  @page {
+    size: A4; margin: 10mm 10mm 16mm 10mm;
+    @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 7.5pt; }
+    @bottom-center { content: "Computer generated invoice."; font-size: 7.5pt; }
+  }
   * { box-sizing: border-box; }
   body { font-family: "Segoe UI", Arial, sans-serif; font-size: 9pt; color: #000; margin: 0; }
-  .sheet { width: 190mm; border: 1px solid #000; position: relative; }
+  .sheet { width: 190mm; border: 1px solid #000; }
+  .keep { page-break-inside: avoid; break-inside: avoid; }
   .title { text-align: center; font-weight: bold; font-size: 14pt; padding: 4px 0 3px; border-bottom: 1px solid #000; }
   table.head { width: 100%; border-collapse: collapse; table-layout: fixed; }
   table.head td { vertical-align: top; padding: 5px 6px; border-bottom: 1px solid #000; }
@@ -158,17 +163,19 @@ object InvoiceA4 {
   </table>
 
   <table class="items">
-    <tr>
-      <th style="width:8%">SI</th><th style="width:37%">Desc</th><th style="width:14%">HSN</th>
-      <th style="width:7%">Qty</th><th style="width:13%">Rate Incl.</th><th style="width:8%">Per</th>
-      <th style="width:13%">Amt</th>
-    </tr>
+    <thead>
+      <tr>
+        <th style="width:8%">SI</th><th style="width:37%">Desc</th><th style="width:14%">HSN</th>
+        <th style="width:7%">Qty</th><th style="width:13%">Rate Incl.</th><th style="width:8%">Per</th>
+        <th style="width:13%">Amt</th>
+      </tr>
+    </thead>
+    <tbody>
     $rows
+    </tbody>
   </table>
 
-  <div class="mid-area"></div>
-
-  <div class="bottom">
+  <div class="bottom keep">
     <div class="left">
       <div>Amount: ${esc(amountInWords(d.totalPaise / 100.0))}</div>
       <div style="margin-top:3px">Paid: &#8377; ${money(d.paidPaise)}${if (paidParts.isEmpty()) "" else " (" + paidParts.joinToString(", ") + ")"}</div>
@@ -186,7 +193,7 @@ object InvoiceA4 {
     </div>
   </div>
 
-  <div class="foot">
+  <div class="foot keep">
     <div class="decl">
       <div>Declaration: We declare this invoice shows the actual price of goods.</div>
       <div>Subject to ${esc(shop.jurisdiction.ifBlank { "the local" })} Jurisdiction</div>
@@ -198,7 +205,7 @@ object InvoiceA4 {
     </div>
   </div>
 
-  <div class="tail">Computer generated invoice. &nbsp;&nbsp;&nbsp; Page 1 of 1</div>
+
 </div>
 </body></html>
 """.trimIndent()

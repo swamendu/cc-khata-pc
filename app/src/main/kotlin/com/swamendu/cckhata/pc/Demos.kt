@@ -47,9 +47,9 @@ object Demos {
                 System.currentTimeMillis())
 
             Master.addCategory(db, "mobile")
-            Master.addModel(db, "SAMSUNG", "mobile", "GALAXY A57", hsn = "8517", gstRate = 18.0, warrantyMonths = 12)
-            Master.addModel(db, "REDMI", "mobile", "NOTE 15", hsn = "8517", gstRate = 18.0, warrantyMonths = 12)
-            Master.addModel(db, "BOAT", "accessories", "SCREEN GUARD", hsn = "3926", gstRate = 18.0, warrantyMonths = 0)
+            Master.addModel(db, "SAMSUNG", "mobile", "GALAXY A57", hsn = "85171300", gstRate = 18.0, warrantyMonths = 12)
+            Master.addModel(db, "REDMI", "mobile", "NOTE 15", hsn = "85171300", gstRate = 18.0, warrantyMonths = 12)
+            Master.addModel(db, "BOAT", "accessories", "SCREEN GUARD", hsn = "39269099", gstRate = 18.0, warrantyMonths = 0)
 
             Purchase.receive(db, GrnDraft(
                 distributor = "Sri Mobiles", invoiceNo = "SM/2026/0411", branch = "S01",
@@ -58,7 +58,7 @@ object Demos {
                     GrnLine(model = "NOTE 15", qty = 1.0, costRupees = 12500.0, serials = "350600000000311"),
                     // an accessory has no serial, so it is received by quantity
                     GrnLine(model = "SCREEN GUARD", qty = 5.0, costRupees = 60.0,
-                        category = "accessories", hsn = "3926", serials = "")
+                        category = "accessories", hsn = "39269099", serials = "")
                 )
             ))
 
@@ -72,11 +72,11 @@ object Demos {
                 buyerState = "21",
                 lines = listOf(
                     NewBillLine(model = "GALAXY A57", qty = 1.0, rate = 21999.0, cost = 18500.0,
-                        serial = "350600000000310", brand = "SAMSUNG", hsn = "8517", gstRate = 18.0),
+                        serial = "350600000000310", brand = "SAMSUNG", hsn = "85171300", gstRate = 18.0),
                     NewBillLine(model = "NOTE 15", qty = 1.0, rate = 15999.0, cost = 12500.0,
-                        serial = "350600000000311", brand = "REDMI", hsn = "8517", gstRate = 18.0),
+                        serial = "350600000000311", brand = "REDMI", hsn = "85171300", gstRate = 18.0),
                     NewBillLine(model = "SCREEN GUARD", qty = 1.0, rate = 199.0, cost = 60.0,
-                        brand = "BOAT", hsn = "3926", gstRate = 18.0, category = "accessories")
+                        brand = "BOAT", hsn = "39269099", gstRate = 18.0, category = "accessories")
                 ),
                 billDiscount = 197.0,
                 cash = 20000.0,
