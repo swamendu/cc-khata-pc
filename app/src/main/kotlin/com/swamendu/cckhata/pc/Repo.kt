@@ -73,14 +73,22 @@ object Repo {
                 val taxable = (total / 1.18).toLong()
                 val tax = total - taxable
                 val half = tax / 2
+                // a bill without its lines is a row, not a bill: the HSN summary, the rate split,
+                // the detail card and the customer history all read the lines
+                val seededLines = com.swamendu.cckhata.data.Billing.linesJson(listOf(
+                    com.swamendu.cckhata.data.NewBillLine(
+                        model = "GALAXY A57", qty = 1.0, rate = totalR, gstRate = 18.0, cost = cogsR,
+                        serial = "", brand = "SAMSUNG", hsn = "8517"
+                    )
+                ))
                 db.update(
                     """INSERT OR IGNORE INTO bills(ms, quote, inv, date, total, taxable, cgst, sgst, igst,
-                       tax, interState, cogs, profit, paid, balance, cash, upi, card, buyer, branch, series, gstin)
-                       VALUES(?,0,?,?,?,?,?,?,0,?,0,?,?,?,0,?,0,0,?,?,?,?)""",
+                       tax, interState, cogs, profit, paid, balance, cash, upi, card, buyer, branch, series, gstin, lines)
+                       VALUES(?,0,?,?,?,?,?,?,0,?,0,?,?,?,0,?,0,0,?,?,?,?,?)""",
                     now - (3 - i) * 3_600_000L, inv, "08/12/2026",
                     total, taxable, half, tax - half, tax,
                     cogsR * 100, total - cogsR * 100, total, total,
-                    "Walk-in customer", "S01", "S01/2627", "21ABCDE1234F1Z5"
+                    "Walk-in customer", "S01", "S01/2627", "21ABCDE1234F1Z5", seededLines
                 )
             }
             db.update("INSERT OR IGNORE INTO schemes(id,name,brand,kind,perUnit,dealerShare,status) VALUES(1,'Diwali slab','SAMSUNG','SLAB',70000,70000,'OPEN')")
