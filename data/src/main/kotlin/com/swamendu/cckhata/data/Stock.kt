@@ -57,9 +57,21 @@ object Stock {
     }
 
     /** What the stock rule checks against: only units still on the shelf. */
-    fun entries(db: Db, branch: String? = null): List<StockEntry> =
-        units(db, branch).filter { it.status != "SOLD" }
-            .map { StockEntry(it.model, it.serial, 1.0, "") }
+    fun entries(db: Db, branch: String? = null): List<StockEntry> {
+        // a counted row carries its quantity: ten screen guards are ten, not one
+        val sql = "SELECT IFNULL(sku,'') AS m, IFNULL(serial1,'') AS s, IFNULL(qty,1) AS q FROM units " +
+            "WHERE IFNULL(status,'') NOT IN ('SOLD','ADJUSTED','WARRANTY')" +
+            (if (branch.isNullOrBlank()) "" else " AND IFNULL(branch,'') = ?")
+        val rows = if (branch.isNullOrBlank()) db.query(sql) else db.query(sql, branch)
+        return rows.map {
+            StockEntry(
+                model = it["m"] as? String ?: "",
+                imei = it["s"] as? String ?: "",
+                qty = ((it["q"] as? Number)?.toDouble() ?: 1.0).coerceAtLeast(1.0),
+                variant = ""
+            )
+        }
+    }
 
     /** Mark the serials of a saved bill as sold, in the same transaction as the bill. */
     fun markSold(db: Db, serials: List<String>, billMs: Long): Int {
