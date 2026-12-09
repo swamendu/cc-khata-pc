@@ -128,6 +128,11 @@ object Schema {
         """CREATE TABLE IF NOT EXISTS settlements(utr TEXT PRIMARY KEY, bank TEXT DEFAULT '',
            date TEXT DEFAULT '', amount INTEGER DEFAULT 0, mode TEXT DEFAULT 'SINGLE',
            note TEXT DEFAULT '', createdMs INTEGER DEFAULT 0)""",
+        """CREATE TABLE IF NOT EXISTS sales_day(day TEXT, brand TEXT, units REAL DEFAULT 0,
+           value INTEGER DEFAULT 0, cogs INTEGER DEFAULT 0, bills INTEGER DEFAULT 0,
+           PRIMARY KEY(day, brand))""",
+        """CREATE TABLE IF NOT EXISTS dist_brands(distributor TEXT, brand TEXT, categories TEXT,
+           PRIMARY KEY(distributor, brand))""",
         """CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT)""",
         "CREATE INDEX IF NOT EXISTS idx_bills_ms ON bills(ms)",
         "CREATE INDEX IF NOT EXISTS idx_bills_inv ON bills(inv)",
@@ -193,6 +198,7 @@ object Schema {
         "sku_price_history" to listOf("dp", "mop", "cashPrice", "cardPrice", "financePrice"),
         "purchases" to listOf("taxable", "gst", "total"),
         "purchase_lines" to listOf("cost"),
+        "sales_day" to listOf("value", "cogs"),
         "trade_ins" to listOf("buyback", "resalePrice", "vendorRate"),
         "audit_lines" to listOf("cost")
     )

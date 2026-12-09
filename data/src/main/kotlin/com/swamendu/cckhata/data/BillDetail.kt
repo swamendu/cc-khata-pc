@@ -45,7 +45,32 @@ data class BillDetail(
 object BillView {
 
     private val OBJECT = Regex("\\{[^{}]*\\}")
-    private fun field(json: String, key: String): String =
+    /** The line objects in a saved bill, as raw JSON strings. */
+    fun splitObjects(json: String): List<String> {
+        val out = mutableListOf<String>()
+        var depth = 0; var start = -1; var inStr = false; var esc = false
+        for (i in json.indices) {
+            val c = json[i]
+            if (inStr) {
+                if (esc) esc = false else if (c == '\\') esc = true else if (c == '"') inStr = false
+                continue
+            }
+            when (c) {
+                '"' -> inStr = true
+                '{' -> { if (depth == 0) start = i; depth++ }
+                '}' -> { depth--; if (depth == 0 && start >= 0) { out.add(json.substring(start, i + 1)); start = -1 } }
+            }
+        }
+        return out
+    }
+
+    /** One string field from a line object. */
+    fun field(obj: String, key: String): String {
+        val m = Regex("\"" + Regex.escape(key) + "\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").find(obj)
+        return m?.groupValues?.get(1)?.replace("\\\"", "\"")?.replace("\\\\", "\\") ?: ""
+    }
+
+    private fun fieldInternal(json: String, key: String): String =
         Regex("\"" + key + "\":\"((?:[^\"\\\\]|\\\\.)*)\"").find(json)?.groupValues?.get(1)
             ?.replace("\\\\\"", "\"")?.replace("\\\\\\\\", "\\\\") ?: ""
     private fun number(json: String, key: String): Double =
@@ -66,10 +91,10 @@ object BillView {
             val qty = number(o, "qty")
             val rate = number(o, "rate")
             BillLineView(
-                model = field(o, "model"),
-                brand = field(o, "brand"),
-                serial = field(o, "serial"),
-                hsn = field(o, "hsn"),
+                model = fieldInternal(o, "model"),
+                brand = fieldInternal(o, "brand"),
+                serial = fieldInternal(o, "serial"),
+                hsn = fieldInternal(o, "hsn"),
                 qty = qty,
                 ratePaise = Math.round(rate * 100),
                 discount = number(o, "discount"),
