@@ -33,6 +33,15 @@ object Demos {
                    nextSerial, invCode, serialMonth) VALUES('S01',?,?,?,?,?,?,?,1,?,'')""",
                 name, "College Square, Station Road", "753003", gstin, "9776172542", "21", "S01", "S01"
             )
+            com.swamendu.cckhata.data.ShopSettings.save(db, com.swamendu.cckhata.data.Shop(
+                code = "S01", name = name, address = "College Square",
+                address2 = "Station Road, Cuttack",
+                landmark = "Infront of Ravenshaw University", pincode = "753003",
+                phone = "9776172542", email = "mobilemaniashop11@gmail.com",
+                gstin = gstin, state = "21", upi = "mobilemania@upi",
+                bank = "PUNJAB NATIONAL BANK", ifsc = "PUNB0024420",
+                jurisdiction = "CUTTACK", defaultTax = 18.0, invoicePrefix = "S01"
+            ), who = "Ramesh Roy")
             db.update("INSERT OR REPLACE INTO people(name, role, phone, active) VALUES('Ramesh Roy','Owner','9776172542',1)")
             db.update("INSERT OR REPLACE INTO customers(phone,name,addr1,pin,lastMs,bills) VALUES('9776124931','Sandhyarani Samal','Kumarpada, Nuabazar','753004',?,1)",
                 System.currentTimeMillis())

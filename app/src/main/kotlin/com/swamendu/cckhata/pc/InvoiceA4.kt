@@ -63,13 +63,13 @@ object InvoiceA4 {
             if (d.state.isNotBlank()) add("Place of Supply: " + esc(d.state) + " - " + esc(stateName(d.state)))
         }.joinToString("<br>")
 
-        val rows = d.lines.joinToString("") { l ->
+        val rows = d.lines.withIndex().joinToString("") { (i, l) ->
             val disc = if (l.discount > 0.004) {
                 "<div class='sub'>Disc " + qtyText(l.discount) + "%  -" +
                     money(Math.round(l.qty * l.ratePaise * l.discount / 100.0)) + "</div>"
             } else ""
             val ser = if (l.serial.isNotBlank()) "<div class='sub'>SR/IMEI: " + esc(l.serial) + "</div>" else ""
-            "<tr><td class='c'>" + "</td>" +
+            "<tr><td class='c'>" + (i + 1) + "</td>" +
                 "<td><b>" + esc(l.model) + "</b>" + ser + disc + "</td>" +
                 "<td class='c'>" + esc(l.hsn) + "</td>" +
                 "<td class='c'>" + qtyText(l.qty) + "</td>" +
