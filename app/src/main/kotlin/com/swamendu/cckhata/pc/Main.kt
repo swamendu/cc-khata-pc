@@ -31,6 +31,10 @@ fun main(args: Array<String>) {
     if (args.contains("--selftest")) {
         kotlin.system.exitProcess(SelfTest.run())
     }
+    if (args.contains("--demo-invoice")) {
+        val dir = args.getOrNull(args.indexOf("--demo-invoice") + 1) ?: "demo"
+        kotlin.system.exitProcess(Demos.invoice(java.io.File(dir)))
+    }
     if (args.contains("--screenshots")) {
         val dir = args.getOrNull(args.indexOf("--screenshots") + 1) ?: "screenshots"
         kotlin.system.exitProcess(Screenshots.renderAll(java.io.File(dir)))
