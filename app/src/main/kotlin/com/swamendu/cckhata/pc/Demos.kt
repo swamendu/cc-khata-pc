@@ -64,7 +64,7 @@ object Demos {
                     NewBillLine(model = "NOTE 15", qty = 1.0, rate = 15999.0, cost = 12500.0,
                         serial = "350600000000311", brand = "REDMI", hsn = "8517", gstRate = 18.0),
                     NewBillLine(model = "SCREEN GUARD", qty = 1.0, rate = 199.0, cost = 60.0,
-                        brand = "BOAT", hsn = "3926", gstRate = 18.0)
+                        brand = "BOAT", hsn = "3926", gstRate = 18.0, category = "accessories")
                 ),
                 billDiscount = 197.0,
                 cash = 20000.0,
