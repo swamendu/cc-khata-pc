@@ -38,7 +38,7 @@ class StockAdjustTest {
             var threw = false
             try { StockAdjust.apply(db, "GALAXY A57", -1, "  ") } catch (e: Exception) { threw = true }
             assertTrue(threw, "a silent correction is how a stock file rots")
-            assertEquals(2, StockReport.summary(db).units)
+            assertEquals(7, StockReport.summary(db).units, "two handsets and five counted accessories")
         } finally { db.close() }
     }
 
@@ -67,7 +67,7 @@ class StockAdjustTest {
         val db = open()
         try {
             StockAdjust.apply(db, "SCREEN GUARD", -2, "Count error")
-            val left = db.query("SELECT COUNT(*) AS n FROM units WHERE UPPER(sku)='SCREEN GUARD' AND status='IN_STOCK'")
+            val left = db.query("SELECT IFNULL(SUM(qty),0) AS n FROM units WHERE UPPER(sku)='SCREEN GUARD' AND status='IN_STOCK'")
                 .firstOrNull()?.get("n") as? Number
             assertEquals(3, left?.toInt(), "five counted, two taken away")
         } finally { db.close() }

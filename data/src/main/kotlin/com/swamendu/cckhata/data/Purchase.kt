@@ -85,9 +85,11 @@ object Purchase {
                 )
                 if (identFor(l.category) == Ident.NONE) {
                     // not serialised: one row carrying the quantity
+                    // not serialised: one row carrying the quantity, or five screen guards would
+                    // be recorded as one
                     db.update(
-                        "INSERT INTO units(sku, serial1, cost, dateIn, status, billMs, branch, mrp) VALUES(?,?,?,?,'IN_STOCK',0,?,?)",
-                        l.model, "", Math.round(l.costRupees * 100), draft.date, draft.branch, 0
+                        "INSERT INTO units(sku, serial1, cost, dateIn, status, billMs, branch, mrp, qty) VALUES(?,?,?,?,'IN_STOCK',0,?,?,?)",
+                        l.model, "", Math.round(l.costRupees * 100), draft.date, draft.branch, 0, l.qty.toInt()
                     )
                 } else {
                     for (s in serials) {

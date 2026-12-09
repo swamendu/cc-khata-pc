@@ -45,7 +45,7 @@ object StockReport {
     fun summary(db: Db): StockSummary {
         val gst = gstOf(db)
         val rows = db.query(
-            "SELECT IFNULL(sku,'') AS s, IFNULL(cost,0) AS c, IFNULL(mrp,0) AS m, IFNULL(serial1,'') AS ser, IFNULL(status,'') AS st FROM units WHERE $IN_HAND"
+            "SELECT IFNULL(sku,'') AS s, IFNULL(cost,0) AS c, IFNULL(mrp,0) AS m, IFNULL(serial1,'') AS ser, IFNULL(status,'') AS st, IFNULL(qty,1) AS q FROM units WHERE $IN_HAND"
         )
         var units = 0
         var cost = 0L
@@ -57,12 +57,13 @@ object StockReport {
             val model = (r["s"] as? String ?: "").trim().uppercase()
             val c = (r["c"] as? Number)?.toLong() ?: 0L
             val m = (r["m"] as? Number)?.toLong() ?: 0L
+            val q = ((r["q"] as? Number)?.toInt() ?: 1).coerceAtLeast(1)
             val rate = gst[model] ?: 18.0
-            units++
-            cost += c
-            taxable += Math.round(c / (1.0 + rate / 100.0))
-            mrp += m
-            perModel[model] = (perModel[model] ?: 0) + 1
+            units += q
+            cost += c * q
+            taxable += Math.round(c * q / (1.0 + rate / 100.0))
+            mrp += m * q
+            perModel[model] = (perModel[model] ?: 0) + q
             val ser = (r["ser"] as? String ?: "").trim()
             if (ser.isBlank() || (r["st"] as? String) == "PENDING") awaiting++
         }
@@ -81,12 +82,13 @@ object StockReport {
         val gst = gstOf(db)
         val catalogue = Master.models(db).associate { it.name.trim().uppercase() to it.brand }
         val acc = HashMap<String, Pair<Int, Long>>()
-        db.query("SELECT IFNULL(sku,'') AS s, IFNULL(cost,0) AS c FROM units WHERE $IN_HAND").forEach { r ->
+        db.query("SELECT IFNULL(sku,'') AS s, IFNULL(cost,0) AS c, IFNULL(qty,1) AS q FROM units WHERE $IN_HAND").forEach { r ->
             val model = (r["s"] as? String ?: "").trim().uppercase()
             val brand = catalogue[model]?.ifBlank { null } ?: "UNBRANDED"
-            val c = (r["c"] as? Number)?.toLong() ?: 0L
+            val q = ((r["q"] as? Number)?.toInt() ?: 1).coerceAtLeast(1)
+            val c = ((r["c"] as? Number)?.toLong() ?: 0L) * q
             val prev = acc[brand] ?: (0 to 0L)
-            acc[brand] = (prev.first + 1) to (prev.second + c)
+            acc[brand] = (prev.first + q) to (prev.second + c)
         }
         return acc.map { (b, v) -> BrandStock(b, v.first, v.second) }.sortedByDescending { it.costPaise }
     }
@@ -94,12 +96,13 @@ object StockReport {
     fun models(db: Db): List<StockModelRow> {
         val catalogue = Master.models(db).associate { it.name.trim().uppercase() to it.brand }
         val acc = HashMap<String, Triple<Int, Long, Long>>()
-        db.query("SELECT IFNULL(sku,'') AS s, IFNULL(cost,0) AS c, IFNULL(mrp,0) AS m FROM units WHERE $IN_HAND").forEach { r ->
+        db.query("SELECT IFNULL(sku,'') AS s, IFNULL(cost,0) AS c, IFNULL(mrp,0) AS m, IFNULL(qty,1) AS q FROM units WHERE $IN_HAND").forEach { r ->
             val model = (r["s"] as? String ?: "").trim().uppercase()
-            val c = (r["c"] as? Number)?.toLong() ?: 0L
-            val m = (r["m"] as? Number)?.toLong() ?: 0L
+            val q = ((r["q"] as? Number)?.toInt() ?: 1).coerceAtLeast(1)
+            val c = ((r["c"] as? Number)?.toLong() ?: 0L) * q
+            val m = ((r["m"] as? Number)?.toLong() ?: 0L) * q
             val prev = acc[model] ?: Triple(0, 0L, 0L)
-            acc[model] = Triple(prev.first + 1, prev.second + c, prev.third + m)
+            acc[model] = Triple(prev.first + q, prev.second + c, prev.third + m)
         }
         return acc.map { (m, v) ->
             StockModelRow(m, catalogue[m] ?: "UNBRANDED", v.first, v.second, v.third)
@@ -110,12 +113,13 @@ object StockReport {
     fun ageing(db: Db, now: Long = System.currentTimeMillis()): List<AgeBucket> {
         val labels = listOf("0-30" to (0L..30L), "31-60" to (31L..60L), "61-90" to (61L..90L), "90+" to (91L..100_000L))
         val acc = HashMap<String, Pair<Int, Long>>()
-        db.query("SELECT IFNULL(dateIn,'') AS d, IFNULL(cost,0) AS c FROM units WHERE $IN_HAND").forEach { r ->
-            val cost = (r["c"] as? Number)?.toLong() ?: 0L
+        db.query("SELECT IFNULL(dateIn,'') AS d, IFNULL(cost,0) AS c, IFNULL(qty,1) AS q FROM units WHERE $IN_HAND").forEach { r ->
+            val q = ((r["q"] as? Number)?.toInt() ?: 1).coerceAtLeast(1)
+            val cost = ((r["c"] as? Number)?.toLong() ?: 0L) * q
             val days = daysSince((r["d"] as? String ?: "").trim(), now)
             val label = labels.firstOrNull { days in it.second }?.first ?: "90+"
             val prev = acc[label] ?: (0 to 0L)
-            acc[label] = (prev.first + 1) to (prev.second + cost)
+            acc[label] = (prev.first + q) to (prev.second + cost)
         }
         return labels.map { (l, _) -> AgeBucket(l, acc[l]?.first ?: 0, acc[l]?.second ?: 0L) }
     }
@@ -165,37 +169,44 @@ object StockAdjust {
 
         val sku = model.trim().uppercase()
         val inHand = db.query(
-            "SELECT id, IFNULL(serial1,'') AS ser FROM units WHERE IFNULL(status,'')='IN_STOCK' AND UPPER(sku)=? ORDER BY (serial1 IS NULL OR serial1='') DESC, id DESC",
+            "SELECT id, IFNULL(serial1,'') AS ser, IFNULL(qty,1) AS q FROM units WHERE IFNULL(status,'')='IN_STOCK' AND UPPER(sku)=? ORDER BY (serial1 IS NULL OR serial1='') DESC, id DESC",
             sku
         )
+        val available = inHand.sumOf { ((it["q"] as? Number)?.toInt() ?: 1).coerceAtLeast(1) }
         if (delta < 0) {
             require(inHand.isNotEmpty()) { "there is no $sku in stock to take away" }
-            require(inHand.size >= -delta) { "only ${inHand.size} of $sku in stock" }
+            require(available >= -delta) { "only $available of $sku in stock" }
         }
 
         val brand = Master.models(db).firstOrNull { it.name.equals(model.trim(), true) }?.brand ?: ""
 
         db.tx {
-            repeat(Math.abs(delta)) { step ->
-                if (delta < 0) {
-                    val row = inHand[step]
-                    val id = (row["id"] as? Number)?.toLong() ?: 0L
-                    val serial = (row["ser"] as? String ?: "").trim()
-                    if (serial.isBlank()) {
-                        // a counted accessory has no serial to keep, so the row goes
-                        db.update("DELETE FROM units WHERE id = ?", id)
-                    } else {
-                        // a handset keeps its serial history; it is marked out, never erased
-                        db.update("UPDATE units SET status = 'ADJUSTED' WHERE id = ?", id)
-                    }
+            var taken = 0
+            var rowIdx = 0
+            while (taken < -delta && delta < 0 && rowIdx < inHand.size) {
+                val row = inHand[rowIdx]
+                val id = (row["id"] as? Number)?.toLong() ?: 0L
+                val serial = (row["ser"] as? String ?: "").trim()
+                val have = ((row["q"] as? Number)?.toInt() ?: 1).coerceAtLeast(1)
+                val need = -delta - taken
+                if (serial.isBlank()) {
+                    // a counted row loses as many as it can, and goes when it reaches zero
+                    if (have <= need) { db.update("DELETE FROM units WHERE id = ?", id); taken += have }
+                    else { db.update("UPDATE units SET qty = qty - ? WHERE id = ?", need, id); taken += need }
                 } else {
+                    // a handset keeps its serial history; it is marked out, never erased
+                    db.update("UPDATE units SET status = 'ADJUSTED' WHERE id = ?", id)
+                    taken += 1
+                }
+                rowIdx++
+            }
+            repeat(if (delta > 0) delta else 0) { _ ->
                     val lastCost = (db.query("SELECT IFNULL(MAX(cost),0) AS c FROM units WHERE UPPER(sku)=?", sku)
                         .firstOrNull()?.get("c") as? Number)?.toLong() ?: 0L
                     db.update(
                         "INSERT INTO units(sku, serial1, cost, dateIn, status, billMs, branch, mrp) VALUES(?,'',?,?,'IN_STOCK',0,?,0)",
                         sku, lastCost, Billing.today(now), branch
                     )
-                }
             }
             db.update(
                 "INSERT INTO stock_adjust(ms, model, brand, delta, reason, by, branch) VALUES(?,?,?,?,?,?,?)",
