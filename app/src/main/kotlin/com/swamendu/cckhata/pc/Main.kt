@@ -13,7 +13,7 @@ import com.swamendu.cckhata.data.Db
 import com.swamendu.cckhata.data.Schema
 import java.io.File
 
-const val APP_VERSION = "1.0.0-PP7.9"
+const val APP_VERSION = "1.0.0-PP7.10"
 
 fun dbFile(): File {
     val base = System.getenv("APPDATA")?.let { File(it) }
@@ -46,7 +46,7 @@ fun main(args: Array<String>) {
         ) {
             val signedIn = user
             if (signedIn == null) {
-                LoginScreen(db) { user = it }
+                LoginScreen(db, file.absolutePath) { user = it }
             } else if (!com.swamendu.cckhata.data.Onboarding.isSetUp(db)) {
                 OnboardingScreen(db) { user = signedIn }
             } else {

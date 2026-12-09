@@ -22,7 +22,7 @@ class MaintenanceTest {
         Schema.migrateToPaise(db)
         db.update("INSERT INTO branches(code,name,state,series,nextSerial,gstin) VALUES('S01','M','21','S01',1,'21X')")
         db.update("INSERT INTO customers(phone,name,lastMs,bills) VALUES('9820000001','Ramesh',0,1)")
-        db.update("INSERT INTO users(name,pinHash,salt,role,active) VALUES('Owner','x','y','OWNER',1)")
+        db.update("INSERT INTO users(name,salt,hash,role,active) VALUES('Owner','y','x','OWNER',1)")
         Master.addModel(db, "SAMSUNG", "mobile", "A57", hsn = "8517")
         Purchase.receive(db, GrnDraft(distributor = "D", invoiceNo = "1", branch = "S01",
             lines = listOf(GrnLine(model = "A57", qty = 1.0, costRupees = 10000.0, serials = "350600000000301"))))

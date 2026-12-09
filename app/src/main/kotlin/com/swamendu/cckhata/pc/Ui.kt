@@ -1541,14 +1541,20 @@ private fun DevicesCard(db: Db, running: Boolean) {
 }
 
 @Composable
-fun LoginScreen(db: Db, onLogin: (UserRow) -> Unit) {
+fun LoginScreen(db: Db, dbPath: String = "", onLogin: (UserRow) -> Unit) {
     var name by remember { mutableStateOf("") }
     var pin by remember { mutableStateOf("") }
     var err by remember { mutableStateOf("") }
+    var showHealth by remember { mutableStateOf(false) }
     val firstRun = remember { Users.count(db) == 0 }
 
+    if (showHealth) {
+        HealthScreen(db, dbPath) { showHealth = false }
+        return
+    }
+
     Box(Modifier.fillMaxSize().background(Rail), contentAlignment = androidx.compose.ui.Alignment.Center) {
-        Card(Modifier.width(360.dp)) {
+        Card(Modifier.width(380.dp)) {
             Column(Modifier.padding(20.dp)) {
                 Text("cc khata", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Ink)
                 Text(
@@ -1586,6 +1592,92 @@ fun LoginScreen(db: Db, onLogin: (UserRow) -> Unit) {
                     Spacer(Modifier.height(8.dp))
                     Text("The PIN is at least four digits. It is stored hashed, never as typed.",
                         fontSize = 10.sp, color = Muted)
+                }
+                Spacer(Modifier.height(12.dp))
+                OutlinedButton(onClick = { showHealth = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Something wrong? Run diagnostics", fontSize = 11.sp)
+                }
+                Text("Checks the database, the money arithmetic, invoice numbering and the pincode file - without signing in.",
+                    fontSize = 9.sp, color = Muted)
+            }
+        }
+    }
+}
+
+/** Runs every check the install can run about itself, and says what to do about a failure. */
+@Composable
+private fun HealthScreen(db: Db, dbPath: String, onClose: () -> Unit) {
+    var report by remember { mutableStateOf<com.swamendu.cckhata.data.HealthReport?>(null) }
+    var running by remember { mutableStateOf(true) }
+
+    androidx.compose.runtime.LaunchedEffect(dbPath) {
+        report = try {
+            com.swamendu.cckhata.data.HealthCheck.run(db, dbPath, "1.0.0-PP7.10", "PP7.10")
+        } catch (e: Exception) {
+            com.swamendu.cckhata.data.HealthCheck.runRulesOnly()
+        }
+        running = false
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Diagnostics", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Ink)
+                Text("Everything this install can check about itself", fontSize = 11.sp, color = Muted)
+            }
+            OutlinedButton(onClick = onClose) { Text("Back to sign in", fontSize = 11.sp) }
+        }
+        Spacer(Modifier.height(12.dp))
+
+        val r = report
+        if (running || r == null) {
+            Text("Running the checks...", fontSize = 12.sp, color = Muted)
+            return@Column
+        }
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp)) {
+                Text(
+                    if (r.healthy) "Everything passed" else r.failed.toString() + " check(s) failed",
+                    fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                    color = if (r.healthy) ShopGreen else Bad
+                )
+                Text(r.passed.toString() + " passed  ·  " + r.warned + " warning(s)  ·  " + r.checks.size + " checks run",
+                    fontSize = 11.sp, color = Muted)
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+        r.checks.groupBy { it.group }.forEach { (group, checks) ->
+            Card(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                Column(Modifier.padding(12.dp)) {
+                    Text(group, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(6.dp))
+                    checks.forEach { c ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                            Text(
+                                when {
+                                    c.ok -> "\u2713"
+                                    c.warnOnly -> "!"
+                                    else -> "\u2717"
+                                },
+                                fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                                color = when {
+                                    c.ok -> ShopGreen
+                                    c.warnOnly -> Warn
+                                    else -> Bad
+                                },
+                                modifier = Modifier.width(28.dp)
+                            )
+                            Column(Modifier.weight(1f)) {
+                                Text(c.name, fontSize = 12.sp)
+                                Text(c.detail, fontSize = 10.sp, color = Muted)
+                                if (!c.ok && c.fix.isNotBlank()) {
+                                    Text("What to do: " + c.fix, fontSize = 10.sp, color = Warn)
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
