@@ -2109,6 +2109,8 @@ private fun FinanceScreen(db: Db, reload: Int, onChanged: () -> Unit) {
     var disbursed by remember { mutableStateOf("") }
     var settleInv by remember { mutableStateOf("") }
     var received by remember { mutableStateOf("") }
+    var utr by remember { mutableStateOf("") }
+    var bank by remember { mutableStateOf("") }
     var msg by remember { mutableStateOf("") }
     var ok by remember { mutableStateOf(true) }
 
@@ -2170,14 +2172,22 @@ private fun FinanceScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                         singleLine = true, modifier = Modifier.weight(1.6f))
                     OutlinedTextField(received, { received = it }, label = { Text("Received") },
                         singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(utr, { utr = it }, label = { Text("UTR") },
+                        singleLine = true, modifier = Modifier.width(170.dp))
+                    OutlinedTextField(bank, { bank = it }, label = { Text("Bank") },
+                        singleLine = true, modifier = Modifier.width(140.dp))
                     Button(onClick = {
                         try {
                             val row = rows.firstOrNull { it.inv.equals(settleInv.trim(), true) }
                                 ?: throw IllegalStateException("no finance line for " + settleInv)
-                            com.swamendu.cckhata.data.Finance.settle(db, row.ms, received.toDoubleOrNull() ?: 0.0)
-                            ok = true; msg = "Settled " + settleInv
-                            settleInv = ""; received = ""
-                            onChanged()
+                            val err = com.swamendu.cckhata.data.Settlements.settle(db, listOf(row.ms), utr, bank,
+                                com.swamendu.cckhata.data.Billing.today(), received.toDoubleOrNull() ?: 0.0)
+                            if (err != null) { ok = false; msg = err }
+                            else {
+                                ok = true; msg = "Settled " + settleInv + " against " + utr
+                                settleInv = ""; received = ""; utr = ""
+                                onChanged()
+                            }
                         } catch (e: Exception) {
                             ok = false; msg = "Could not settle: " + (e.message ?: e.toString())
                         }
