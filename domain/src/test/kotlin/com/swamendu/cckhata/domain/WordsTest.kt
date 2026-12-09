@@ -49,6 +49,7 @@ class WordsTest {
         val jan2027 = java.util.Calendar.getInstance().apply {
             set(2027, java.util.Calendar.JANUARY, 5, 12, 0, 0); set(java.util.Calendar.MILLISECOND, 0)
         }.timeInMillis
-        assertEquals("30 Nov 2028", d(creditNoteDeadline(jan2027)), "January 2027 is still FY 2026-27")
+        assertEquals("30 Nov 2027", d(creditNoteDeadline(jan2027)),
+            "January 2027 is still FY 2026-27, so its deadline is the same November")
     }
 }
