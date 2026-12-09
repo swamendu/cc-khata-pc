@@ -91,7 +91,30 @@ object Demos {
             val detail = com.swamendu.cckhata.data.BillView.byInv(db, saved.inv)
             val shop = com.swamendu.cckhata.data.ShopSettings.load(db)
             if (detail != null && shop != null) {
-                File(dir, "demo-invoice-a4.html").writeText(InvoiceA4.render(db, detail, shop))
+                File(dir, "demo-invoice-a4.html").writeText(InvoiceA4.render(detail, shop))
+            }
+
+            // a second bill with enough lines to run onto a second page, so pagination is proved
+            val bulkSerials = (320..335).map { "350600000000" + it }
+            Purchase.receive(db, GrnDraft(
+                distributor = "Sri Mobiles", invoiceNo = "SM/2026/0412", branch = "S01",
+                lines = listOf(GrnLine(model = "GALAXY A57", qty = 16.0, costRupees = 18500.0,
+                    serials = bulkSerials.joinToString("\n")))
+            ))
+            val bulk = NewBill(
+                salesman = "Ramesh Roy", buyerName = "Bulk Buyer", buyerPhone = "9776124931",
+                buyerState = "21",
+                lines = bulkSerials.map { ser ->
+                    NewBillLine(model = "GALAXY A57", qty = 1.0, rate = 21999.0, cost = 18500.0,
+                        serial = ser, brand = "SAMSUNG", hsn = "85171300", gstRate = 18.0)
+                },
+                cash = 16 * 21999.0
+            )
+            val bulkSaved = Billing.saveBill(db, "S01", bulk)
+            com.swamendu.cckhata.data.BillView.byInv(db, bulkSaved.inv)?.let { d2 ->
+                com.swamendu.cckhata.data.ShopSettings.load(db)?.let { sh ->
+                    File(dir, "demo-invoice-multipage.html").writeText(InvoiceA4.render(d2, sh))
+                }
             }
 
             val summary = StringBuilder()

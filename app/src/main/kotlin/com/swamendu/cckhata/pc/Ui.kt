@@ -308,14 +308,14 @@ private fun Bills(db: Db, reload: Int) {
                         Button(onClick = {
                             val shop = com.swamendu.cckhata.data.ShopSettings.load(db)
                             if (shop != null) {
-                                val html = InvoiceA4.render(db, d, shop)
+                                val html = InvoiceA4.render(d, shop)
                                 Printing.open(html, d.inv + "-A4")
                             }
                         }) { Text("A4 invoice") }
                         OutlinedButton(onClick = {
                             val shop = com.swamendu.cckhata.data.ShopSettings.load(db)
                             if (shop != null) {
-                                val html = InvoiceA4.render(db, d, shop, quotation = true)
+                                val html = InvoiceA4.render(d, shop, quotation = true)
                                 Printing.open(html, d.inv + "-QUOTE")
                             }
                         }) { Text("Quotation", fontSize = 11.sp) }

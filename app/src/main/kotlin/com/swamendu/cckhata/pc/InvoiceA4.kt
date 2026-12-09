@@ -34,7 +34,7 @@ object InvoiceA4 {
     private fun day(ms: Long): String =
         SimpleDateFormat("dd-MMM-yyyy", Locale.ENGLISH).format(Date(ms))
 
-    fun render(db: com.swamendu.cckhata.data.Db, d: BillDetail, shop: Shop, quotation: Boolean = false): String {
+    fun render(d: BillDetail, shop: Shop, quotation: Boolean = false): String {
         val sellerState = shop.state.ifBlank { com.swamendu.cckhata.domain.stateFromGstin(shop.gstin) ?: "" }
         val sellerDistrict = Pincodes.district(shop.pincode)
         val buyerDistrict = Pincodes.district(d.pin)
