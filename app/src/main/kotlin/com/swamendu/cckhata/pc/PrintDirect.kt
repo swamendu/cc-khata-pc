@@ -89,7 +89,7 @@ object PrintDirect {
 
             var y = 0.0
             // title
-            g.font = Font("Serif", Font.BOLD, 14)
+            g.font = font(14f, bold = true)
             centre(g, "TAX INVOICE", w, y + 16)
             y += 22
             g.drawLine(0, y.toInt(), w.toInt(), y.toInt())
@@ -98,10 +98,10 @@ object PrintDirect {
             // seller block, left; No and Date, right
             val midX = w * 0.62
             val sellerTop = y
-            g.font = Font("SansSerif", Font.BOLD, 11)
+            g.font = font(11f, bold = true)
             g.drawString(shop.name, 6, (y + 12).toInt())
             y += 16
-            g.font = Font("SansSerif", Font.PLAIN, 7.5f)
+            g.font = font(7.5f)
             val sellerLines = buildList {
                 if (shop.address.isNotBlank()) add(shop.address)
                 if (shop.address2.isNotBlank()) add(shop.address2)
@@ -117,8 +117,8 @@ object PrintDirect {
             for (l in sellerLines) { g.drawString(l, 6, (y + 8).toInt()); y += 10 }
 
             // right cells
-            val rx = midX + 4
-            g.font = Font("SansSerif", Font.PLAIN, 8)
+            val rx = (midX + 4).toInt()
+            g.font = font(8f)
             g.drawString("No", rx, (sellerTop + 12).toInt())
             g.drawString(d.inv, rx + 46, (sellerTop + 12).toInt())
             g.drawString("Date", rx, (sellerTop + 28).toInt())
@@ -128,10 +128,10 @@ object PrintDirect {
             y += 6
 
             // buyer block
-            g.font = Font("SansSerif", Font.BOLD, 10)
+            g.font = font(10f, bold = true)
             g.drawString("Buyer: " + d.buyer.ifBlank { "Walk-in customer" }, 6, (y + 11).toInt())
             y += 15
-            g.font = Font("SansSerif", Font.PLAIN, 7.5f)
+            g.font = font(7.5f)
             val buyerLines = buildList {
                 if (d.addr1.isNotBlank()) add(d.addr1)
                 if (d.addr2.isNotBlank() && !d.addr2.equals(d.addr1, true)) add(d.addr2)
@@ -157,14 +157,14 @@ object PrintDirect {
             val xs = DoubleArray(cols.size)
             var acc = 0.0
             for (i in cols.indices) { xs[i] = acc * w; acc += cols[i] }
-            g.font = Font("SansSerif", Font.BOLD, 7.5f)
+            g.font = font(7.5f, bold = true)
             val head = listOf("SI", "Desc", "HSN", "Qty", "Rate Incl.", "Per", "Amt")
             for (i in head.indices) g.drawString(head[i], (xs[i] + 3).toInt(), (y + 10).toInt())
             y += 14
             g.drawLine(0, y.toInt(), w.toInt(), y.toInt())
             for (i in 1 until cols.size) g.drawLine((xs[i]).toInt(), (y - 14).toInt(), (xs[i]).toInt(), y.toInt())
 
-            g.font = Font("SansSerif", Font.PLAIN, 7.5f)
+            g.font = font(7.5f)
             d.lines.forEachIndexed { i, l ->
                 if (y > h - 150) return@forEachIndexed
                 g.drawString((i + 1).toString(), (xs[0] + 3).toInt(), (y + 10).toInt())
@@ -176,9 +176,9 @@ object PrintDirect {
                 g.drawString(money(l.amountPaise), (xs[6] + 3).toInt(), (y + 10).toInt())
                 y += 11
                 if (l.serial.isNotBlank()) {
-                    g.font = Font("SansSerif", Font.PLAIN, 6.5f)
+                    g.font = font(6.5f)
                     g.drawString("SR/IMEI: " + l.serial, (xs[1] + 3).toInt(), (y + 8).toInt())
-                    g.font = Font("SansSerif", Font.PLAIN, 7.5f)
+                    g.font = font(7.5f)
                     y += 9
                 }
             }
@@ -199,7 +199,7 @@ object PrintDirect {
             var ty = h - 60 - rows.size * rowH
             val tx = w * 0.62
             g.drawLine(tx.toInt(), ty.toInt(), tx.toInt(), (h - 60).toInt())
-            g.font = Font("SansSerif", Font.PLAIN, 8)
+            g.font = font(8f)
             for ((label, value) in rows) {
                 g.drawString(label, (tx + 4).toInt(), (ty + 9).toInt())
                 right(g, value, w - 4, ty + 9)
@@ -208,29 +208,32 @@ object PrintDirect {
             }
 
             // the words and the legal lines, left of the totals
-            g.font = Font("SansSerif", Font.PLAIN, 7)
+            g.font = font(7f)
             var ly = h - 60 - rows.size * rowH + 10
             g.drawString("Amount: " + amountInWords(d.totalPaise / 100.0), 4, ly.toInt()); ly += 10
             if (d.paidPaise > 0) { g.drawString("Paid: Rs " + money(d.paidPaise), 4, ly.toInt()); ly += 10 }
             val dl = SimpleDateFormat("dd-MMM-yyyy", Locale.ENGLISH).format(Date(creditNoteDeadline(d.ms)))
             g.drawString("Correction deadline: $dl", 4, ly.toInt()); ly += 12
             if (shop.bank.isNotBlank()) {
-                g.font = Font("SansSerif", Font.BOLD, 7)
+                g.font = font(7f, bold = true)
                 g.drawString("Bank Details:", 4, ly.toInt()); ly += 9
                 g.drawString(shop.bank + " | " + shop.ifsc, 4, ly.toInt())
             }
 
             // footer
             g.drawLine(0, (h - 60).toInt(), w.toInt(), (h - 60).toInt())
-            g.font = Font("SansSerif", Font.PLAIN, 6.5f)
+            g.font = font(6.5f)
             g.drawString("Declaration: We declare this invoice shows the actual price of goods.", 4, (h - 48).toInt())
             g.drawString("Subject to " + shop.jurisdiction.ifBlank { "the local" } + " Jurisdiction", 4, (h - 39).toInt())
             g.drawString("Goods are covered by the manufacturer's warranty.", 4, (h - 30).toInt())
-            g.font = Font("SansSerif", Font.BOLD, 8)
+            g.font = font(8f, bold = true)
             centre(g, "For, " + shop.name, w * 0.81 + w * 0.19 / 2, h - 44)
-            g.font = Font("SansSerif", Font.PLAIN, 7)
+            g.font = font(7f)
             centre(g, "Authorised Signatory", w * 0.81 + w * 0.19 / 2, h - 16)
         }
+
+        private fun font(size: Float, bold: Boolean = false): Font =
+            Font("SansSerif", if (bold) Font.BOLD else Font.PLAIN, 10).deriveFont(size)
 
         private fun centre(g: Graphics2D, text: String, w: Double, y: Double) {
             val fm = g.fontMetrics
