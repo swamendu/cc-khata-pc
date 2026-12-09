@@ -77,7 +77,7 @@ object Repo {
                 // the detail card and the customer history all read the lines
                 val seededLines = com.swamendu.cckhata.data.Billing.linesJson(listOf(
                     com.swamendu.cckhata.data.NewBillLine(
-                        model = "GALAXY A57", qty = 1.0, rate = totalR, gstRate = 18.0, cost = cogsR,
+                        model = "GALAXY A57", qty = 1.0, rate = totalR.toDouble(), gstRate = 18.0, cost = cogsR.toDouble(),
                         serial = "", brand = "SAMSUNG", hsn = "8517"
                     )
                 ))
