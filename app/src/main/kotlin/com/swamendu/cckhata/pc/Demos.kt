@@ -125,6 +125,63 @@ object Demos {
                 }
             }
 
+            // a reproduction of the real MOBMAN invoice, so the PC paper can be held against it
+            val exactDb = File(dir, "demo-exact.db")
+            exactDb.delete()
+            val xdb = Db.open(exactDb.absolutePath)
+            try {
+                Schema.create(xdb); Schema.migrateToPaise(xdb)
+                xdb.update("""INSERT OR REPLACE INTO branches(code, name, address, pincode, gstin, phone, state,
+                    series, nextSerial, invCode, serialMonth) VALUES('S01',?,?,?,?,?,?,?,1,?,'')""",
+                    "MOBILE MANIA", "COLLEGE SQUARE", "753003", "21ATOHY8756F1Z5", "9776172542", "21", "S01", "S01")
+                com.swamendu.cckhata.data.ShopSettings.save(xdb, com.swamendu.cckhata.data.Shop(
+                    code = "S01", name = "MOBILE MANIA", address = "COLLEGE SQUARE",
+                    address2 = "STATION ROAD CUTTACK",
+                    landmark = "INFRONT OF RAVENSHAW UNIVERSITY", pincode = "753003",
+                    phone = "9776172542", email = "mobilemaniashop11@gmail.com",
+                    gstin = "21ATOHY8756F1Z5", state = "21", upi = "",
+                    bank = "PUNJAB NATIONAL BANK", ifsc = "PUNB0024420",
+                    jurisdiction = "CUTTACK", defaultTax = 18.0, invoicePrefix = "S01"
+                ), who = "demo")
+                com.swamendu.cckhata.data.Master.addModel(xdb, "OPPO", "mobile", "RENO 15 5G 8/256",
+                    hsn = "85171300", gstRate = 18.0, warrantyMonths = 12)
+                com.swamendu.cckhata.data.Master.addModel(xdb, "SMART", "watch", "WATCH T500",
+                    hsn = "85176290", gstRate = 18.0, warrantyMonths = 12)
+                Purchase.receive(xdb, GrnDraft(distributor = "Sri Mobiles", invoiceNo = "SM/EXACT", branch = "S01",
+                    lines = listOf(
+                        GrnLine(model = "RENO 15 5G 8/256", qty = 1.0, costRupees = 38000.0,
+                            hsn = "85171300", serials = "354445381157604"),
+                        GrnLine(model = "WATCH T500", qty = 1.0, costRupees = 1800.0,
+                            category = "watch", hsn = "85176290", serials = "356193625181124")
+                    )))
+                val exactBill = NewBill(
+                    salesman = "Ramesh Roy", buyerName = "MANOJ BEHERA", buyerPhone = "9340571642",
+                    buyerAddr1 = "248, BAJRAKABATI ROAD", buyerAddr2 = "CUTTACK", buyerPin = "753002",
+                    lines = listOf(
+                        NewBillLine(model = "RENO 15 5G 8/256", qty = 1.0, rate = 45999.0, cost = 38000.0,
+                            serial = "354445381157604", brand = "OPPO", hsn = "85171300", gstRate = 18.0),
+                        NewBillLine(model = "WATCH T500", qty = 1.0, rate = 2499.0, cost = 1800.0,
+                            serial = "356193625181124", brand = "SMART", hsn = "85176290",
+                            gstRate = 18.0, category = "watch")
+                    ),
+                    billDiscount = 7398.0, card = 48498.0
+                )
+                val exSaved = Billing.saveBill(xdb, "S01", exactBill)
+                val exDetail = com.swamendu.cckhata.data.BillView.byInv(xdb, exSaved.inv)
+                val exShop = com.swamendu.cckhata.data.ShopSettings.load(xdb)
+                if (exDetail != null && exShop != null) {
+                    javax.imageio.ImageIO.write(InvoiceExact.render(exDetail, exShop, dpi = 300), "png",
+                        File(dir, "demo-exact-300dpi.png"))
+                    File(dir, "demo-exact.txt").writeText(
+                        "invoice   " + exSaved.inv + "\n" +
+                        "gross     " + exSaved.totals.gross.format() + "\n" +
+                        "taxable   " + exSaved.totals.taxable.format() + "\n" +
+                        "cgst      " + exSaved.totals.cgst.format() + "\n" +
+                        "sgst      " + exSaved.totals.sgst.format() + "\n" +
+                        "grand     " + exSaved.totals.grand.format() + "\n")
+                }
+            } finally { xdb.close() }
+
             val summary = StringBuilder()
             summary.append("invoice   ").append(saved.inv).append('\n')
             summary.append("total     ").append(saved.totals.grand.format()).append('\n')
