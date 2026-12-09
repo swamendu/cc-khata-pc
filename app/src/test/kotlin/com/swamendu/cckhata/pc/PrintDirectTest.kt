@@ -48,7 +48,8 @@ class PrintDirectTest {
 
     @Test fun theLayoutDrawsRealInkOnBothPapers() {
         for (a5 in listOf(false, true)) {
-            val img = PrintDirect.preview(bill, shop, a5)
+            // 72 dpi makes one pixel one point, which is the size check
+            val img = PrintDirect.preview(bill, shop, a5, dpi = 72)
             assertEquals(if (a5) 420 else 595, img.width)
             assertEquals(if (a5) 595 else 842, img.height)
             var dark = 0
@@ -59,6 +60,12 @@ class PrintDirectTest {
             }
             assertTrue(dark > 200, "the ${if (a5) "A5" else "A4"} page must have ink on it, found $dark dark pixels")
         }
+    }
+
+    @Test fun thePreviewCanBeRenderedAtPrinterResolution() {
+        val img = PrintDirect.preview(bill, shop, a5 = false, dpi = 300)
+        assertEquals(2479, img.width, "595 pt at 300 dpi")
+        assertEquals(3508, img.height, "842 pt at 300 dpi")
     }
 
     @Test fun thePrinterListIsReadNotInvented() {
