@@ -97,7 +97,7 @@ fun App(db: Db, dbPath: String, user: UserRow, onLogout: () -> Unit, initialScre
                     Screen.Margin -> MarginScreen(db, reload)
                     Screen.Gst -> GstScreen(db, reload)
                     Screen.Customers -> CustomersScreen(db, reload)
-                    Screen.Stock -> StockScreen(db, reload) { reload++ }
+                    Screen.Stock -> StockScreen(db, reload, { reload++ }, user.name)
                     Screen.Serial -> SerialScreen(db, reload)
                     Screen.Grn -> GrnScreen(db, reload) { reload++ }
                     Screen.Purchases -> PurchasesScreen(db, reload) { reload++ }
@@ -917,7 +917,7 @@ private fun BackupScreen(db: Db) {
 }
 
 @Composable
-private fun StockScreen(db: Db, reload: Int, onChanged: () -> Unit) {
+private fun StockScreen(db: Db, reload: Int, onChanged: () -> Unit, who: String = "") {
     val units = remember(reload) { com.swamendu.cckhata.data.Stock.units(db) }
     val summary = remember(reload) { com.swamendu.cckhata.data.StockReport.summary(db) }
     val brands = remember(reload) { com.swamendu.cckhata.data.StockReport.byBrand(db) }
@@ -1031,6 +1031,9 @@ private fun StockScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 }
             }
         }
+
+        Spacer(Modifier.height(12.dp))
+        StockAdjustCard(db, who, reload, onChanged)
 
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
@@ -3292,6 +3295,63 @@ private fun DeveloperScreen(db: Db, reload: Int, who: String, dbPath: String, on
                         Text(c.who.ifBlank { "-" }, fontSize = 12.sp, modifier = Modifier.width(140.dp))
                         Text(c.action, fontSize = 12.sp, color = Muted, modifier = Modifier.width(180.dp))
                         Text(c.detail, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StockAdjustCard(db: Db, who: String, reload: Int, onChanged: () -> Unit) {
+    var model by remember { mutableStateOf("") }
+    var reason by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(true) }
+    val history = remember(reload) { com.swamendu.cckhata.data.StockAdjust.history(db, 10) }
+
+    fun apply(delta: Int) {
+        try {
+            com.swamendu.cckhata.data.StockAdjust.apply(db, model, delta, reason, who)
+            ok = true; msg = (if (delta > 0) "+" else "") + delta + " of " + model + "  ·  " + reason
+            reason = ""
+            onChanged()
+        } catch (e: Exception) {
+            ok = false; msg = "Could not adjust: " + (e.message ?: e.toString())
+        }
+    }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text("Adjust the count", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("A miscount is corrected here, never by editing a number. Every change carries a reason and your name.",
+                fontSize = 10.sp, color = Muted)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(model, { model = it }, label = { Text("Model") },
+                    singleLine = true, modifier = Modifier.width(260.dp))
+                com.swamendu.cckhata.data.StockAdjust.REASONS.forEach { r ->
+                    OutlinedButton(onClick = { reason = r }) {
+                        Text((if (reason == r) "\u25CF " else "") + r, fontSize = 10.sp)
+                    }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { apply(-1) }) { Text("\u2212 1", fontSize = 12.sp) }
+                Button(onClick = { apply(+1) }) { Text("+ 1", fontSize = 12.sp) }
+                if (msg.isNotBlank()) Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
+            }
+            if (history.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                Text("Recent adjustments", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Muted)
+                history.forEach { h ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                        Text(h.model, fontSize = 11.sp, modifier = Modifier.width(220.dp))
+                        Text((if (h.delta > 0) "+" else "") + h.delta, fontSize = 11.sp,
+                            color = if (h.delta > 0) ShopGreen else Bad, modifier = Modifier.width(50.dp))
+                        Text(h.reason, fontSize = 11.sp, color = Muted, modifier = Modifier.weight(1f))
+                        Text(h.by.ifBlank { "-" }, fontSize = 11.sp, color = Muted, modifier = Modifier.width(120.dp))
                     }
                 }
             }
