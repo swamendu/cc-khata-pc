@@ -64,7 +64,8 @@ enum class Screen(val label: String) {
     Purchases("Purchases"), Master("Catalogue"),
     Schemes("Schemes"), PriceList("Price list"), Finance("Finance"), TradeIn("Trade-in"),
     Audit("Audit"), Customers("Customers"), Backup("Backup"),
-    Server("Hub"), Users("People"), Settings("Printer"), Shop("Settings"), About("About")
+    Server("Hub"), Users("People"), Settings("Printer"), Shop("Settings"),
+    Developer("Diagnostics"), About("About")
 }
 
 fun inr(v: Double): String =
@@ -111,6 +112,7 @@ fun App(db: Db, dbPath: String, user: UserRow, onLogout: () -> Unit, initialScre
                     Screen.Users -> UsersScreen(db, reload, user) { reload++ }
                     Screen.Settings -> SettingsScreen(db)
                     Screen.Shop -> ShopSettingsScreen(db, reload, user.name) { reload++ }
+                    Screen.Developer -> DeveloperScreen(db, reload, user.name, dbPath) { reload++ }
                     Screen.About -> About(db, dbPath)
                 }
             }
@@ -3036,6 +3038,131 @@ private fun ShopSettingsScreen(db: Db, reload: Int, who: String, onChanged: () -
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
                         Text(c.who.ifBlank { "-" }, fontSize = 12.sp, modifier = Modifier.width(140.dp))
                         Text(c.action, fontSize = 12.sp, color = Muted, modifier = Modifier.width(120.dp))
+                        Text(c.detail, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeveloperScreen(db: Db, reload: Int, who: String, dbPath: String, onChanged: () -> Unit) {
+    val d = remember(reload) { com.swamendu.cckhata.data.Maintenance.diagnostics(db, dbPath, "1.0.0-PP7.9", "PP7.9") }
+    val changes = remember(reload) { com.swamendu.cckhata.data.ShopSettings.changes(db, 20) }
+    var confirmTxn by remember { mutableStateOf("") }
+    var confirmAll by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(true) }
+
+    fun kb(b: Long) = String.format(java.util.Locale.ENGLISH, "%.1f MB", b / 1_048_576.0)
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
+        Heading("Diagnostics", "What this install is, what is in it, and the two guarded resets")
+
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp)) {
+                Text("This install", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                listOf(
+                    "Version" to d.version,
+                    "Stage" to d.stage,
+                    "Database" to d.dbPath,
+                    "Database size" to kb(d.dbBytes),
+                    "Free disk" to kb(d.freeDiskBytes),
+                    "Java" to d.javaVersion,
+                    "Machine" to d.os
+                ).forEach { (k, v) ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                        Text(k, fontSize = 11.sp, color = Muted, modifier = Modifier.width(160.dp))
+                        Text(v, fontSize = 11.sp)
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("Row counts", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                d.counts.chunked(5).forEach { row ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        row.forEach { (t, n) ->
+                            Column(Modifier.weight(1f)) {
+                                Text(t, fontSize = 10.sp, color = Muted)
+                                Text(n.toString(), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("Clear transactions", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Deletes bills, stock, purchases, ledger, expenses, claims, trade-ins and loans. " +
+                    "The shop, its people, its catalogue and its parties stay. The invoice series is never reset.",
+                    fontSize = 10.sp, color = Muted)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(confirmTxn, { confirmTxn = it }, label = { Text("Type DELETE") },
+                        singleLine = true, modifier = Modifier.width(240.dp))
+                    Button(onClick = {
+                        try {
+                            val n = com.swamendu.cckhata.data.Maintenance.wipeTransactions(db, who, confirmTxn)
+                            ok = true; msg = "Cleared " + n + " rows"; confirmTxn = ""; onChanged()
+                        } catch (e: Exception) {
+                            ok = false; msg = "Not cleared: " + (e.message ?: e.toString())
+                        }
+                    }) { Text("Clear transactions") }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("Total reset", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Deletes everything, including the shop, its people and the PIN. The app goes back to a fresh install.",
+                    fontSize = 10.sp, color = Bad)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(confirmAll, { confirmAll = it }, label = { Text("Type DELETE EVERYTHING") },
+                        singleLine = true, modifier = Modifier.width(300.dp))
+                    Button(onClick = {
+                        try {
+                            val n = com.swamendu.cckhata.data.Maintenance.wipeEverything(db, who, confirmAll)
+                            ok = true; msg = "Deleted " + n + " rows - restart the app"; confirmAll = ""; onChanged()
+                        } catch (e: Exception) {
+                            ok = false; msg = "Not deleted: " + (e.message ?: e.toString())
+                        }
+                    }) { Text("Delete everything") }
+                }
+                if (msg.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("Change log", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                if (changes.isEmpty()) {
+                    Text("Nothing recorded yet.", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(6.dp))
+                }
+                changes.forEach { c ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                        Text(c.who.ifBlank { "-" }, fontSize = 12.sp, modifier = Modifier.width(140.dp))
+                        Text(c.action, fontSize = 12.sp, color = Muted, modifier = Modifier.width(180.dp))
                         Text(c.detail, fontSize = 12.sp, modifier = Modifier.weight(1f))
                     }
                 }
