@@ -52,7 +52,7 @@ class QuotationConvertTest {
             val bill = BillView.byInv(db, inv)!!
             assertFalse(bill.quote, "and it is a real bill")
             assertEquals("Ramesh", bill.buyer)
-            assertEquals(q.totals.grand.value, bill.totals.grand.value, "for the same money")
+            assertEquals(q.totals.grand.value, bill.totalPaise, "for the same money")
         } finally { db.close() }
     }
 
