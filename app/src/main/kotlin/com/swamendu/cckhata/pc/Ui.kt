@@ -237,6 +237,7 @@ private fun Bills(db: Db, reload: Int) {
     var msg by remember { mutableStateOf("") }
     var ok by remember { mutableStateOf(true) }
     var local by remember { mutableStateOf(0) }
+    var shareMsg by remember { mutableStateOf("") }
     val bills = remember(reload, local) { Repo.recentBills(db) }
     val detail = remember(selected, local) { selected?.let { com.swamendu.cckhata.data.BillView.byInv(db, it) } }
 
@@ -280,6 +281,19 @@ private fun Bills(db: Db, reload: Int) {
                                 }, modifier = Modifier.testTag("convertQuote")) { Text("Make this a bill", fontSize = 10.sp) }
                             }
                         }
+                        OutlinedButton(onClick = {
+                            try {
+                                val shop = com.swamendu.cckhata.data.ShopSettings.load(db)
+                                if (shop == null) shareMsg = "Set the shop's particulars first"
+                                else {
+                                    val f = Share.billPdf(db, d, shop)
+                                    Share.reveal(f)
+                                    shareMsg = "Saved " + f.absolutePath
+                                }
+                            } catch (e: Exception) {
+                                shareMsg = "Could not write the PDF: " + (e.message ?: e.toString())
+                            }
+                        }, modifier = Modifier.testTag("sharePdf")) { Text("Send the PDF", fontSize = 10.sp) }
                         OutlinedButton(onClick = { selected = null }) { Text("close", fontSize = 10.sp) }
                     }
                     Spacer(Modifier.height(8.dp))

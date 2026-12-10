@@ -19,6 +19,8 @@ dependencies {
     implementation("org.json:json:20260814")
     // the same encoder the Android app uses, so the QR a customer scans is identical
     implementation("com.google.zxing:core:3.5.3")
+    // a real PDF, so the bill can be sent to a customer the way the phone sends it
+    implementation("org.apache.pdfbox:pdfbox:2.0.31")
     testImplementation(kotlin("test-junit"))
     // drives the real screens: types into fields, clicks buttons, reads what comes back
     @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
