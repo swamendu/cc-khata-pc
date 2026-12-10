@@ -27,7 +27,9 @@ class BackupTest {
         val now = Calendar.getInstance().apply { clear(); set(2026, 11, 8, 12, 0, 0) }.timeInMillis
         Stock.receive(db, "Samsung A57", "350600000000310", 71000.0, 79999.0, "S01")
         val b = Billing.saveBill(db, "S01", NewBill(
-            buyerName = "Ramesh",
+            // a Rs 79,999 sale to an unregistered buyer now has to be named and addressed,
+            // because Rule 46(e) applies above Rs 50,000 of taxable value
+            buyerName = "Ramesh", buyerAddr1 = "College Square", buyerState = "21",
             lines = listOf(NewBillLine(model = "Samsung A57", qty = 1.0, rate = 79999.0, gstRate = 18.0,
                 cost = 71000.0, serial = "350600000000310")),
             cash = 79999.0

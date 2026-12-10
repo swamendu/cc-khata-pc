@@ -33,7 +33,7 @@ class BillGateSaveTest {
         Billing.saveBill(db, "S01", NewBill(
             buyerName = name, buyerAddr1 = addr, buyerState = state,
             buyerPan = pan, form97 = form97, cash = 236000.0,
-            lines = listOf(NewBillLine(model = "GALAXY A57", qty = 2.0, rate = 118000.0, cost = 100000.0,
+            lines = listOf(NewBillLine(model = "GALAXY A57", qty = 1.0, rate = 236000.0, cost = 100000.0,
                 serial = "350600000000301", brand = "SAMSUNG", hsn = "85171300"))))
 
     @Test fun aSaleOverTwoLakhWithoutAPanIsRefused() {
