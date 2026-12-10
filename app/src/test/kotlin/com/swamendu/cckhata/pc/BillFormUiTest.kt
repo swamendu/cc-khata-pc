@@ -122,11 +122,15 @@ class BillFormUiTest {
             onNodeWithTag("saveBill").performClick()
             waitForIdle()
 
-            val printed = File(outDir, "receipt.bin")
-            assertTrue(printed.exists() && printed.length() > 0, "the receipt reached the printer")
-            val text = printed.readText(Charsets.ISO_8859_1)
+            // in file mode the printer writes to the home directory, named after the bill
             val inv = bills(db).first()["inv"] as String
-            assertTrue(text.contains(inv), "and it carries the bill number: $inv")
+            val printed = File(System.getProperty("user.home"), "cckhata-" + inv.replace("/", "-") + ".bin")
+            try {
+                assertTrue(printed.exists() && printed.length() > 0,
+                    "the receipt reached the printer: " + printed.absolutePath)
+                val text = printed.readText(Charsets.ISO_8859_1)
+                assertTrue(text.contains(inv), "and it carries the bill number: $inv")
+            } finally { printed.delete() }
         } finally { db.close() }
     }
 
