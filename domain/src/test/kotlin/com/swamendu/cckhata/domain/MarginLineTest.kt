@@ -15,7 +15,8 @@ class MarginLineTest {
         assertEquals(1_000_000L, t.buyback.value, "the buyback is recorded")
         assertEquals(1_694_915L, t.taxable.value, "tax falls on 20,000 inclusive, not 30,000")
         assertEquals(305_085L, t.tax.value)
-        assertEquals(3_000_000L, t.grand.value, "the customer still pays the full price")
+        assertEquals(2_000_000L, t.grand.value,
+            "the customer pays 30,000 less the 10,000 given for the old phone")
     }
 
     @Test fun anOrdinaryLineIsUnchanged() {
