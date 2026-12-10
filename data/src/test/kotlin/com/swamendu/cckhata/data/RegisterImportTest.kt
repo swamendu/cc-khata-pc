@@ -69,7 +69,7 @@ class RegisterImportTest {
             B-1,GUARD,100,
         """.trimIndent())
         assertEquals(1, p.zeroValue, "a zero-value row is counted so the shop can see it")
-        assertEquals(1, p.noBrand)
+        assertEquals(2, p.noBrand, "both rows came in without a brand")
         assertEquals("OTHER", p.bills.first().lines[0].brand, "and an unbranded line is not left blank")
     }
 
