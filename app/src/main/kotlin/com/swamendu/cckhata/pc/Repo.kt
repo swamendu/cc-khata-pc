@@ -142,7 +142,9 @@ fun cashInRange(db: Db, fromMs: Long, toMs: Long): Double =
 
 fun gstrSections(db: Db, fromMs: Long, toMs: Long): List<SectionRow> {
     val rows = db.query(
-        "SELECT IFNULL(bgst,'') AS g, IFNULL(total,0)/100.0 AS t, IFNULL(interState,0) AS i " + BILLS_IN,
+        // the invoice value is taxable plus tax, not the total after a trade-in
+        "SELECT IFNULL(bgst,'') AS g, (IFNULL(taxable,0)+IFNULL(cgst,0)+IFNULL(sgst,0)+IFNULL(igst,0))/100.0 AS t, " +
+            "IFNULL(interState,0) AS i " + BILLS_IN,
         fromMs, toMs
     )
     val acc = LinkedHashMap<String, Pair<Int, Double>>()
@@ -150,7 +152,7 @@ fun gstrSections(db: Db, fromMs: Long, toMs: Long): List<SectionRow> {
         val g = r["g"] as? String ?: ""
         val t = (r["t"] as? Number)?.toDouble() ?: 0.0
         val i = ((r["i"] as? Number)?.toInt() ?: 0) != 0
-        val key = com.swamendu.cckhata.domain.gstrSection(g, t, i)
+        val key = com.swamendu.cckhata.domain.gstrSection(g, t, i, fromMs)
         val prev = acc[key] ?: (0 to 0.0)
         acc[key] = (prev.first + 1) to (prev.second + t)
     }
