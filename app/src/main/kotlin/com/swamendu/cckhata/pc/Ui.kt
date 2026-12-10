@@ -3148,7 +3148,8 @@ private fun ReportsScreen(db: Db, reload: Int, onChanged: () -> Unit) {
 }
 
 @Composable
-private fun ShopSettingsScreen(db: Db, reload: Int, who: String, onChanged: () -> Unit) {
+/** Not private: a test types into it to prove the settings screen is wired up. */
+fun ShopSettingsScreen(db: Db, reload: Int, who: String, onChanged: () -> Unit) {
     val shop = remember(reload) { com.swamendu.cckhata.data.ShopSettings.load(db) }
     var name by remember(shop) { mutableStateOf(shop?.name ?: "") }
     var address by remember(shop) { mutableStateOf(shop?.address ?: "") }
@@ -3179,9 +3180,9 @@ private fun ShopSettingsScreen(db: Db, reload: Int, who: String, onChanged: () -
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(name, { name = it }, label = { Text("Firm name") },
-                        singleLine = true, modifier = Modifier.weight(2f))
+                        singleLine = true, modifier = Modifier.weight(2f).testTag("shopName"))
                     OutlinedTextField(gstin, { gstin = it.uppercase().take(15) }, label = { Text("GSTIN") },
-                        singleLine = true, modifier = Modifier.weight(1.4f))
+                        singleLine = true, modifier = Modifier.weight(1.4f).testTag("shopGstin"))
                     OutlinedTextField(state, { state = it.take(2) }, label = { Text("State code") },
                         singleLine = true, modifier = Modifier.width(130.dp))
                     OutlinedTextField(tax, { tax = it }, label = { Text("Default tax %") },
@@ -3232,7 +3233,7 @@ private fun ShopSettingsScreen(db: Db, reload: Int, who: String, onChanged: () -
                         } catch (e: Exception) {
                             ok = false; msg = "Could not save: " + (e.message ?: e.toString())
                         }
-                    }) { Text("Save") }
+                    }, modifier = Modifier.testTag("shopSave")) { Text("Save") }
                     if (msg.isNotBlank()) {
                         Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
                     }
