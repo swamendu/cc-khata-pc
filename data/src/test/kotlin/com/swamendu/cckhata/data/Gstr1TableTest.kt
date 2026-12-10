@@ -103,7 +103,8 @@ class Gstr1TableTest {
     @Test fun anInterStateSaleOverTwoAndAHalfLakhIsB2cLarge() {
         val db = open()
         try {
-            Billing.saveBill(db, "S01", NewBill(buyerState = "19", cash = 295000.0, lines = listOf(
+            Billing.saveBill(db, "S01", NewBill(buyerState = "19", buyerName = "Ramesh",
+                buyerAddr1 = "College Square", buyerPan = "ABCDE1234F", cash = 295000.0, lines = listOf(
                 NewBillLine(model = "NOTE 15", qty = 1.0, rate = 295000.0, serial = "350600000000301", hsn = "8517")
             )))
             val csv = Gstr1Table.exportCsv(db, 0L, System.currentTimeMillis() + 86_400_000L)

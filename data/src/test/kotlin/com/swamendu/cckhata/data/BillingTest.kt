@@ -53,7 +53,9 @@ class BillingTest {
         try {
             Stock.receive(db, "Samsung A57", "350600000000310", 71000.0, 79999.0, "S01")
             val bill = NewBill(
-                buyerName = "Ramesh", buyerState = "",
+                // Rule 46(e): above Rs 50,000 of taxable value an unregistered buyer must be
+                // named, addressed and in a State - so the test buyer is
+                buyerName = "Ramesh", buyerState = "21", buyerAddr1 = "College Square",
                 lines = listOf(NewBillLine(model = "Samsung A57", qty = 1.0, rate = 79999.0, gstRate = 18.0,
                     cost = 71000.0, serial = "350600000000310")),
                 cash = 79999.0
@@ -127,6 +129,7 @@ class BillingTest {
         try {
             Stock.receive(db, "Samsung A57", "350600000000310", 71000.0, 79999.0, "S01")
             Billing.saveBill(db, "S01", NewBill(
+                buyerName = "Ramesh", buyerState = "21", buyerAddr1 = "College Square",
                 lines = listOf(NewBillLine(model = "Samsung A57", qty = 1.0, rate = 79999.0, serial = "350600000000310"))
             ), at(2026, 12, 8))
 
