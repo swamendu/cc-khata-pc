@@ -19,13 +19,27 @@ private const val BILLS_IN = "FROM bills WHERE ms >= ? AND ms < ? AND IFNULL(quo
 /** The margin for a period, read from the same rows the Android app reads. */
 fun marginTotals(db: Db, fromMs: Long, toMs: Long): MarginTotals {
     val head = db.query(
-        // Sales are before GST: what the shop sold, not what it collected for the government.
-        // Ported from PP-8.1-8.3 in the Android app - "the margin report was counting GST as profit".
-        "SELECT IFNULL(SUM(IFNULL(taxable,0)+IFNULL(cgst,0)+IFNULL(sgst,0)+IFNULL(igst,0)),0)/100.0 AS s, " +
-            "IFNULL(SUM(cogs),0)/100.0 AS c, " +
+        "SELECT IFNULL(SUM(cogs),0)/100.0 AS c, " +
         "SUM(CASE WHEN IFNULL(cogs,0) <= 400 THEN 1 ELSE 0 END) AS nc " + BILLS_IN,
         fromMs, toMs
     ).firstOrNull()
+
+    // Sales are read line by line and taken before GST, exactly as `loadMargin` does in the
+    // Android app: "the margin report was counting GST as profit". A line's value is its price
+    // divided by (1 + rate), so 18,000 of goods counts as 15,254.24 of sales and the 2,745.76
+    // of tax is left to the government. The bill's own total cannot be used - it carries the
+    // tax, and it is net of any trade-in.
+    val salesPaise = db.query(
+        "SELECT IFNULL(lines,'') AS l " + BILLS_IN, fromMs, toMs
+    ).sumOf { r ->
+        val json = r["l"] as? String ?: ""
+        BillView.splitObjects(json).sumOf { o ->
+            val qty = BillView.numberField(o, "qty").let { if (it <= 0.0) 1.0 else it }
+            val rate = BillView.numberField(o, "rate")
+            val tr = BillView.numberField(o, "gstRate").let { if (it <= 0.0) 18.0 else it.coerceIn(0.0, 100.0) }
+            Math.round(qty * rate * 100.0 / (1.0 + tr / 100.0))
+        }
+    }
 
     fun d(m: Map<String, Any?>?, k: String) = (m?.get(k) as? Number)?.toDouble() ?: 0.0
 
@@ -46,6 +60,6 @@ fun marginTotals(db: Db, fromMs: Long, toMs: Long): MarginTotals {
         fromMs, toMs
     ).firstOrNull().let { (it?.get("v") as? Number)?.toDouble() ?: 0.0 }
 
-    return MarginTotals(d(head, "s"), d(head, "c"), scheme, share, subsidy,
+    return MarginTotals(salesPaise / 100.0, d(head, "c"), scheme, share, subsidy,
         (head?.get("nc") as? Number)?.toInt() ?: 0)
 }
