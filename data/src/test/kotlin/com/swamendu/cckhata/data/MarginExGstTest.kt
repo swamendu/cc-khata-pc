@@ -51,7 +51,7 @@ class MarginExGstTest {
                 lines = listOf(NewBillLine(model = "GALAXY A57", qty = 1.0, rate = 18000.0, cost = 10000.0,
                     serial = "350600000000301", brand = "SAMSUNG", hsn = "85171300"))), now)
             val m = marginTotals(db, now - 86_400_000L, now + 86_400_000L)
-            assertEquals(5_254.24, m.sales - m.cost, 0.05,
+            assertEquals(5_254.24, m.gross, 0.05,
                 "15,254.24 of goods against 10,000 of cost is 5,254.24, not 8,000")
         } finally { db.close() }
     }
