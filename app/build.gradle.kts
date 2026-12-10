@@ -17,6 +17,8 @@ dependencies {
     implementation("io.ktor:ktor-server-netty-jvm:3.6.2")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     implementation("org.json:json:20260814")
+    // the same encoder the Android app uses, so the QR a customer scans is identical
+    implementation("com.google.zxing:core:3.5.3")
     testImplementation(kotlin("test-junit"))
     // drives the real screens: types into fields, clicks buttons, reads what comes back
     @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)

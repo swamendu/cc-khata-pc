@@ -25,6 +25,23 @@ object InvoiceA4 {
         s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
     /** The finance strip: who lent, how much, how long, and what is paid each month. */
+    /**
+     * The UPI code, so the customer can pay by scanning the bill itself.
+     *
+     * A shop that has not set a UPI id gets nothing - a blank code on a tax invoice is worse than
+     * no code. The amount is the bill's own total, to the paisa.
+     */
+    private fun payBlock(d: BillDetail, shop: Shop): String {
+        if (shop.upi.isBlank()) return ""
+        if (d.cancelled) return ""
+        val link = Qr.upiLink(shop.upi, shop.name, d.totalPaise / 100.0, "Bill " + d.inv)
+        val png = Qr.pngDataUri(link, 200)
+        return "<div style='margin-top:8px;display:flex;align-items:center;gap:8px'>" +
+            "<img alt='UPI payment code' src='" + png + "' style='width:84px;height:84px'/>" +
+            "<div style='font-size:9px'><b>Pay by UPI</b><br>" + esc(shop.upi) +
+            "<br>Scan with any UPI app<br>Amount &#8377; " + money(d.totalPaise) + "</div></div>"
+    }
+
     private fun financeBlock(d: BillDetail): String {
         val f = d.finance.split("|")
         if (f.size >= 6 && f[0] == "FINANCE") {
@@ -201,6 +218,7 @@ object InvoiceA4 {
       <div style="margin-top:3px">Correction deadline: $deadline</div>
       ${financeBlock(d)}
       ${if (shop.bank.isNotBlank()) "<div style='margin-top:8px'><b>Bank Details:</b><br>" + esc(shop.bank) + " | " + esc(shop.ifsc) + "</div>" else ""}
+      ${payBlock(d, shop)}
     </div>
     <div class="right">
       <table class="tot">
