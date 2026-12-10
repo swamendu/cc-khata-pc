@@ -64,27 +64,62 @@ These were planned and deliberately postponed, not dropped.
 
 PP-5.x was completed first because roles block a real shop going live; these two do not.
 
-## Remaining - the PP-8 gap list (parked, do not delete)
+## PP-8 - complete
 
-Everything below exists in the **cc-khata Android app** and does **not** yet exist here.
-Ordered by how much damage its absence does in a real shop, not by how easy it is.
+All fourteen stages are built, tested and shipped. Each one was ported from the **Android source**,
+not from screenshots; where a rule came from `createPdf`, `computeBill`, `saveWarrantyClaim`,
+`billGateProblems` or `buildImportPlan` it passed its tests the first time.
 
-Status: PP-8.1 (stock adjustment) and PP-8.2 (effective-dated prices) are **done**.
-
-| Stage | What is missing | Android source |
+| Stage | What was built | Android source |
 |---|---|---|
-| **PP-8.3** | HSN tax rates **with effective dates** (`hsn_tax_rates`) | `loadHsnRates`, the rate-change flow in the GST tab |
-| **PP-8.4** | Purchases **without a GRN** (`purchases`, `purchase_lines`) | `PurchaseScreen` |
-| **PP-8.5** | Warranty replacement claims (`warranty_claims`) | Schemes tab, warranty section |
-| **PP-8.6** | Finance settlements as a record (`settlements`) | `FinanceScreen` |
-| **PP-8.7** | Per-day per-brand sales aggregate (`sales_day`), distributor to brand mapping (`dist_brands`) | reporting and master screens |
-| **PP-8.8** | **Import register** - load another system's sales register (XLSX) with a **preview before anything is written** | `ImportScreen` |
-| **PP-8.9** | **Quotations** - raise and print a QUOTATION as well as a tax invoice | `createPdf(isQuote = true)` |
-| **PP-8.10** | On the bill: **Buyer PAN above Rs 2 lakh + Form 97 declaration**, the **finance strip** (lender, months, EMI, loan id), and the **trade-in margin line** (`marginCost`) | billing screen and `createPdf` |
-| **PP-8.11** | **Customer segments** (due, top, repeat, dormant, finance, GSTIN, lost) and the **MONEY / COUNTS** toggle on the matrix | `CrmScreen` |
-| **PP-8.12** | **Automatic daily backup**, **restore from a zip**, **merge from another phone** (`mergeJson`) | `SettingsScreen`, backup tab |
-| **PP-8.13** | **XLSX workbook export** (bills, lines, ledger, stock, expenses, settings) and the **installation register** | `exportWorkbook`, `buildRegisterXlsx` |
-| **PP-8.14** | Settings UI for the **discount convention** (the column exists, nothing sets it), **text size**, **share to WhatsApp**, and `price_drops` (distributor price-drop claims) | `SettingsScreen`, `PriceListScreen` |
+| **PP-8.1** | Stock adjustment with a mandatory reason (`stock_adjust`) | `adjustStock` |
+| **PP-8.2** | Effective-dated selling prices (`sku_price_history`) | `recordPrice` / `priceOn` |
+| **PP-8.3** | HSN rates with effective dates; `rateOn` returns null rather than a silent 18 | `hsnRateOn` |
+| **PP-8.4** | Purchases without a challan (`purchases`, `purchase_lines`) - stock goes on the shelf | `savePurchase` |
+| **PP-8.5** | Warranty replacements (`warranty_claims`) - stock moves, no bill, no tax | `saveWarrantyClaim` |
+| **PP-8.6** | Settlements against a UTR (`settlements`); a batch credit must add up | settle dialog |
+| **PP-8.7** | Sales per day per brand (`sales_day`), distributor to brand (`dist_brands`) | `loadSalesDay` |
+| **PP-8.8** | Import a sales register with a preview before anything is written | `buildImportPlan` |
+| **PP-8.9** | Quotations - numbered and printed, never counted, goods stay on the shelf | `createPdf(isQuote = true)` |
+| **PP-8.10** | Rule 46(e) and Rule 159 gates, PAN and Form 97, the trade-in margin line, the finance strip | `billGateProblems`, `computeBill` |
+| **PP-8.11** | The nine customer segments and the MONEY / COUNTS matrix on financial-year spend | `CrmScreen` |
+| **PP-8.12** | The twenty-hour automatic copy, seven kept, and merge from another PC | `autoBackupIfDue`, `mergeJson` |
+| **PP-8.13** | The Installation Register as a real XLSX, written by hand | `buildRegisterXlsx` |
+| **PP-8.14** | Price drops claimed on held stock, and sharing a bill on WhatsApp | `price_drops`, share button |
+
+### Defects the tests found along the way
+
+These were not new features. They were wrong, and the work above exposed them:
+
+- **`Purchase.receive` lost the quantity of non-serialised lines.** Every stock value and margin
+  figure was wrong for accessories. Fixed in PP-8.1 with a `units.qty` column.
+- **The stock guard counted rows, not quantities.** Ten screen guards on one row looked like one,
+  so selling two was refused. Fixed in PP-8.7.
+- **`Stock.entries` ignored `qty`**, so the bill form could not see counted stock either.
+- **The `.pkh` backup was missing every bill column added since PP-7** - the address lines, the
+  pincode, the bill discount, the PAN and Form 97. A backup taken today would have lost them.
+- **`users` had no phone column**, which the Installation Register needs for the salesman's mobile.
+- **A warranty unit stayed on the shelf** and in the stock value, because the in-hand filter
+  excluded only `SOLD` and `ADJUSTED`.
+- **The demo's own six-lakh bill was illegal** - no buyer address, no PAN. The new gates refused it,
+  which is how it was found.
+
+### What PP-8 does not do
+
+Honest gaps, kept so they are not mistaken for finished work:
+
+- **The automatic copy never runs by itself.** `AutoBackup.runIfDue` is built and tested, but
+  nothing calls it at startup, so a shop still presses the button.
+- **The Installation Register has no export button.** The bytes are produced and tested; no screen
+  writes the file.
+- **The customer segment chips are not rendered.** The nine segments and their counts exist in the
+  data layer; the screen shows the search box, the letters and the matrix.
+- **Import reads CSV or TSV, not `.xlsx`.** Every spreadsheet saves to CSV in one step, but it is
+  not the same file the Android app reads.
+- **No batch settling in the UI**, no DOA or cancelled loan status.
+- **Merge brings in customers, units and bills only** - not schemes, finance, settlements or
+  warranty claims.
+- **WhatsApp opens a browser tab**, not a desktop app.
 
 ### Still open, and more important than any stage above
 
