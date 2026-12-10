@@ -52,8 +52,13 @@ class QrTest {
         val flat = m.flatMap { it.toList() }
         assertTrue(flat.any { it }, "there are dark modules")
         assertTrue(flat.any { !it }, "and light ones")
-        // the three corner finder patterns are what a scanner locks on to
-        assertTrue(m[10][10] || m[11][11], "a finder pattern sits near the top left")
+        // a scanner locks on to the three corner finder patterns, which are identical squares
+        assertTrue(m.size >= 21, "a QR is at least 21 modules across, got " + m.size)
+        assertEquals(m.size, m[0].size, "and it is square")
+        fun corner(oy: Int, ox: Int): List<Boolean> =
+            (0 until 7).flatMap { y -> (0 until 7).map { x -> m[oy + y][ox + x] } }
+        assertEquals(corner(0, 0), corner(0, m.size - 7), "the top corners carry the same finder")
+        assertEquals(corner(0, 0), corner(m.size - 7, 0), "and so does the bottom left")
     }
 
     @Test fun theInvoiceCarriesTheCodeWhenTheShopHasAUpiId() {
