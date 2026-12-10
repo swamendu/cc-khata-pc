@@ -50,10 +50,16 @@ class BranchesTest {
         } finally { db.close() }
     }
 
+    private fun stockFor(db: Db, branch: String, serial: String) = Purchase.receive(db,
+        GrnDraft(distributor = "D", invoiceNo = "GRN-" + branch, branch = branch,
+            lines = listOf(GrnLine(model = "GALAXY A57", qty = 1.0, costRupees = 10000.0,
+                hsn = "85171300", serials = serial))))
+
     @Test fun aSecondOutletGetsItsOwnSeries() {
         val db = open()
         try {
             Branches.add(db, "S02", "Mobile Mania - Link Road", gstin = "21ABCDE1234F2Z4", state = "21")
+            stockFor(db, "S02", "350600000000302")
             assertEquals(2, Branches.list(db).size)
             val a = sell(db, "S01", "350600000000301")
             val b = sell(db, "S02", "350600000000302")
@@ -69,6 +75,7 @@ class BranchesTest {
         val db = open()
         try {
             Branches.add(db, "S02", "Link Road", gstin = "21ABCDE1234F2Z4", state = "21")
+            stockFor(db, "S02", "350600000000302")
             sell(db, "S01", "350600000000301")
             assertEquals("S01", Branches.active(db)?.code)
 
@@ -83,6 +90,7 @@ class BranchesTest {
         val db = open()
         try {
             Branches.add(db, "S02", "Link Road", gstin = "21ABCDE1234F2Z4", state = "21")
+            stockFor(db, "S02", "350600000000302")
             sell(db, "S01", "350600000000301")
             sell(db, "S02", "350600000000302")
             val rows = db.query("SELECT inv, branch FROM bills ORDER BY inv")
