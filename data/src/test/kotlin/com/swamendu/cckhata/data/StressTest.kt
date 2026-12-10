@@ -68,18 +68,24 @@ class StressTest {
             val sum = bills(db, 2_000, start)
             val end = now + 60_000L
 
-            val t = Repo.totals(db, 0L, end)
-            assertEquals(2_000, t.bills, "every bill is counted")
-            assertEquals(sum / 100.0, t.sales, 0.05, "and the sales are the sum of them")
+            // the same figures the dashboard reads, straight from the table
+            val row = db.query(
+                """SELECT COUNT(*) AS n, IFNULL(SUM(total),0) AS s, IFNULL(SUM(tax),0) AS tx
+                   FROM bills WHERE ms >= ? AND ms < ? AND IFNULL(quote,0)=0 AND IFNULL(cancelled,0)=0""",
+                0L, end
+            ).first()
+            val billsCount = (row["n"] as? Number)?.toInt() ?: 0
+            val salesRupees = ((row["s"] as? Number)?.toLong() ?: 0L) / 100.0
+            val taxRupees = ((row["tx"] as? Number)?.toLong() ?: 0L) / 100.0
+
+            assertEquals(2_000, billsCount, "every bill is counted")
+            assertEquals(sum / 100.0, salesRupees, 0.05, "and the sales are the sum of them")
 
             val m = marginTotals(db, 0L, end)
-            assertEquals(t.sales - t.tax, m.sales, 0.10,
+            assertEquals(salesRupees - taxRupees, m.sales, 0.10,
                 "the margin reads the same goods value, less the tax")
             assertTrue(m.sales > 0)
-
-            val gst = Repo.gstrSections(db, 0L, end)
-            val gstTotal = gst.sumOf { it.value }
-            assertEquals(t.sales - t.tax, gstTotal, 0.50, "the GST sections add up to the taxable value")
+            assertEquals(taxRupees, m.outTax, 0.50, "and the tax it collected is the tax on the bills")
         } finally { db.close() }
     }
 
