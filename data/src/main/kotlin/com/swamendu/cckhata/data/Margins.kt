@@ -19,7 +19,10 @@ private const val BILLS_IN = "FROM bills WHERE ms >= ? AND ms < ? AND IFNULL(quo
 /** The margin for a period, read from the same rows the Android app reads. */
 fun marginTotals(db: Db, fromMs: Long, toMs: Long): MarginTotals {
     val head = db.query(
-        "SELECT IFNULL(SUM(total),0)/100.0 AS s, IFNULL(SUM(cogs),0)/100.0 AS c, " +
+        // Sales are before GST: what the shop sold, not what it collected for the government.
+        // Ported from PP-8.1-8.3 in the Android app - "the margin report was counting GST as profit".
+        "SELECT IFNULL(SUM(IFNULL(taxable,0)+IFNULL(cgst,0)+IFNULL(sgst,0)+IFNULL(igst,0)),0)/100.0 AS s, " +
+            "IFNULL(SUM(cogs),0)/100.0 AS c, " +
         "SUM(CASE WHEN IFNULL(cogs,0) <= 400 THEN 1 ELSE 0 END) AS nc " + BILLS_IN,
         fromMs, toMs
     ).firstOrNull()

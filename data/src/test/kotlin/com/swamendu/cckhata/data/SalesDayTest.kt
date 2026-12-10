@@ -42,7 +42,7 @@ class SalesDayTest {
                 NewBillLine(model = "SCREEN GUARD", qty = 2.0, rate = 600.0, cost = 60.0,
                     brand = "BOAT", hsn = "39269099", category = "accessories"))))
             assertEquals(2, SalesDay.rebuild(db), "one day, two brands")
-            val rows = SalesDay.between(db, "01/01/2020", "31/12/2030")
+            val rows = SalesDay.between(db, 0L, 2_000_000_000_000L)
             assertEquals(2, rows.size)
             val samsung = rows.first { it.brand == "SAMSUNG" }
             assertEquals(1.0, samsung.units)
@@ -87,7 +87,7 @@ class SalesDayTest {
                     serial = "350600000000301", brand = "SAMSUNG", hsn = "85171300"))))
             SalesDay.rebuild(db)
             SalesDay.rebuild(db)
-            assertEquals(1, SalesDay.between(db, "01/01/2020", "31/12/2030").size, "the table is rebuilt, not appended to")
+            assertEquals(1, SalesDay.between(db, 0L, 2_000_000_000_000L).size, "the table is rebuilt, not appended to")
         } finally { db.close() }
     }
 

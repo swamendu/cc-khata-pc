@@ -27,11 +27,13 @@ object SalesDay {
         )
         // day|brand -> [units, value, cogs, bills]
         val agg = LinkedHashMap<String, DoubleArray>()
+        val msOfDay = HashMap<String, Long>()
         for (r in rows) {
             val ms = (r["ms"] as? Number)?.toLong() ?: 0L
             val json = r["l"] as? String ?: ""
             val cogsPaise = ((r["c"] as? Number)?.toLong() ?: 0L).toDouble()
             val day = dayOf(ms)
+            msOfDay[day] = maxOf(msOfDay[day] ?: 0L, ms)
 
             val units = HashMap<String, Double>()
             val amount = HashMap<String, Double>()
@@ -58,19 +60,23 @@ object SalesDay {
             for ((k, v) in agg) {
                 val parts = k.split("|")
                 if (parts.size < 2) continue
+                // the day is stored as a number too: "31/12/2026" sorted as text comes after
+                // "01/01/2027", so a date range compared as strings silently reads the wrong days
                 db.update(
-                    "INSERT OR REPLACE INTO sales_day(day, brand, units, value, cogs, bills) VALUES(?,?,?,?,?,?)",
-                    parts[0], parts[1], v[0], Math.round(v[1]), Math.round(v[2]), v[3].toInt()
+                    "INSERT OR REPLACE INTO sales_day(day, brand, units, value, cogs, bills, ms) VALUES(?,?,?,?,?,?,?)",
+                    parts[0], parts[1], v[0], Math.round(v[1]), Math.round(v[2]), v[3].toInt(),
+                    msOfDay.getOrDefault(k, 0L)
                 )
             }
         }
         return agg.size
     }
 
-    fun between(db: Db, fromDay: String, toDay: String): List<DayBrand> =
+    /** Rows between two instants. Compared as numbers, never as text. */
+    fun between(db: Db, fromMs: Long, toMs: Long): List<DayBrand> =
         db.query(
             """SELECT day, brand, IFNULL(units,0) AS u, IFNULL(value,0) AS v FROM sales_day
-               WHERE day >= ? AND day <= ? ORDER BY day DESC, v DESC""", fromDay, toDay
+               WHERE ms >= ? AND ms < ? ORDER BY ms DESC, v DESC""", fromMs, toMs
         ).map {
             DayBrand(
                 day = it["day"] as? String ?: "",
@@ -85,10 +91,8 @@ object SalesDay {
 
     /** Brand totals for a period, heaviest first. */
     fun byBrand(db: Db, fromMs: Long, toMs: Long): List<Pair<String, Pair<Double, Long>>> {
-        val from = dayOf(fromMs)
-        val to = dayOf(toMs)
         val acc = LinkedHashMap<String, Pair<Double, Long>>()
-        for (r in between(db, from, to)) {
+        for (r in between(db, fromMs, toMs)) {
             val prev = acc[r.brand] ?: (0.0 to 0L)
             acc[r.brand] = (prev.first + r.units) to (prev.second + r.valuePaise)
         }
