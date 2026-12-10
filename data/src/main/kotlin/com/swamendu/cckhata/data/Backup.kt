@@ -37,8 +37,48 @@ object Backup {
         "schemes" to listOf("id", "name", "brand", "kind", "fromMs", "toMs", "perUnit", "dealerShare", "status", "note"),
         "scheme_claims" to listOf("id", "schemeId", "billMs", "inv", "day", "modelCode", "imei", "qty", "amount", "status", "note", "createdMs"),
         "credit_notes" to listOf("id", "cnNo", "billInv", "billMs", "date", "ms", "taxable", "cgst", "sgst", "igst", "tax", "total", "reason", "who"),
-        "finance" to listOf("ms", "inv", "date", "buyer", "phone", "lender", "tenure", "loanId", "financed", "disbursed", "receivedAmt", "status", "note")
+        "finance" to listOf("ms", "inv", "date", "buyer", "phone", "lender", "tenure", "loanId", "financed", "disbursed", "receivedAmt", "status", "note"),
+
+        // Everything below was missing until PP-9.9, when a test that seeds a shop and restores it
+        // showed a backup losing its purchases, its ledger, its expenses and its catalogue. A
+        // backup that silently drops tables is worse than none: the shop believes it is safe.
+        "brands" to listOf("id", "name"),
+        "categories" to listOf("id", "name"),
+        "models" to listOf("id", "brand", "category", "name", "hsn", "gstRate", "warrantyMonths", "serialised"),
+        "skus" to listOf("sku", "brand", "category", "model", "variant", "hsn", "gstRate", "mrp", "identType",
+            "modelId", "modelCode", "dp", "mop", "cashPrice", "cardPrice", "financePrice"),
+        "distributors" to listOf("id", "name", "gstin", "phone", "address", "creditLimit", "creditDays", "brands", "active"),
+        "vendors" to listOf("id", "name", "phone", "note", "active"),
+        "dist_brands" to listOf("distributor", "brand", "categories"),
+        "purchases" to listOf("ms", "distributor", "invoiceNo", "date", "branch", "taxable", "gst", "total", "creditDays", "note"),
+        "purchase_lines" to listOf("ms", "model", "brand", "category", "hsn", "qty", "cost", "gstRate", "serials"),
+        "grn" to listOf("id", "no", "distributor", "brand", "date", "docType", "paperTotal", "taxable", "gst",
+            "total", "creditDays", "status", "branch", "createdAt", "createdMs"),
+        "grn_lines" to listOf("id", "grnId", "sku", "model", "variant", "category", "hsn", "gstRate", "units", "price", "taxable", "identType"),
+        "grn_payments" to listOf("id", "grnId", "distributor", "ms", "amount", "mode", "ref", "note", "kind"),
+        "ledger" to listOf("id", "ms", "date", "party", "type", "amt", "descr", "branch"),
+        "expenses" to listOf("id", "ms", "note", "amount"),
+        "settlements" to listOf("utr", "bank", "date", "amount", "mode", "note", "createdMs"),
+        "stock_adjust" to listOf("id", "ms", "model", "brand", "delta", "reason", "by", "branch"),
+        "audits" to listOf("id", "ms", "date", "branch", "countedBy", "note", "bookUnits", "countedUnits", "varianceUnits"),
+        "audit_lines" to listOf("id", "auditId", "model", "bookQty", "countedQty", "cost"),
+        "trade_ins" to listOf("id", "imei", "model", "buyback", "sellerName", "sellerPhone", "condition",
+            "declaration", "ms", "resaleMs", "resalePrice", "vendorId", "vendorRate", "note", "branch"),
+        "hsn_tax_rates" to listOf("id", "hsn", "rate", "validFrom", "validTo", "note"),
+        "sku_price_history" to listOf("id", "sku", "modelCode", "brand", "dp", "mop", "cashPrice",
+            "cardPrice", "financePrice", "validFrom", "validTo", "source"),
+        "price_drops" to listOf("id", "sku", "model", "oldDp", "newDp", "effectiveMs", "heldUnits", "claimAmt", "note", "createdMs"),
+        "debit_notes" to listOf("id", "no", "distributor", "date", "ms", "model", "imei", "qty", "taxable", "gst", "total", "reason"),
+        "warranty_claims" to listOf("id", "outSerial", "outModel", "inSerial", "inModel", "brand",
+            "customerName", "customerPhone", "claimNo", "ms", "replenished", "note"),
+        "sales_day" to listOf("day", "brand", "units", "value", "cogs", "bills", "ms")
     )
+
+    /** What the backup carries - exposed so a test can prove it covers the schema. */
+    fun tablesCarried(): Set<String> = TABLES.keys + "bills"
+
+    /** The columns named for each table, for the same reason. */
+    fun tableColumns(): Map<String, List<String>> = TABLES + ("bills" to BILL_COLUMNS)
 
     private val BILL_COLUMNS = listOf("ms", "quote", "inv", "date", "payMode", "buyer", "bgst", "bphone", "bstate",
         "total", "taxable", "cgst", "sgst", "igst", "tax", "interState", "cogs", "profit", "paid", "balance",
@@ -48,7 +88,10 @@ object Backup {
     /** Columns that hold money and therefore need converting. */
     private val MONEY = setOf("total", "taxable", "cgst", "sgst", "igst", "tax", "cogs", "profit",
         "paid", "balance", "cash", "upi", "card", "cost", "mrp", "perUnit", "dealerShare", "amount", "bd",
-        "financed", "disbursed", "receivedAmt")
+        "financed", "disbursed", "receivedAmt",
+        // the tables added in PP-9.9 carry money too, and it must be converted like the rest
+        "paperTotal", "gst", "price", "amt", "dp", "mop", "cashPrice", "cardPrice", "financePrice",
+        "oldDp", "newDp", "claimAmt", "buyback", "resalePrice", "vendorRate", "creditLimit", "value")
 
     // ------------------------------------------------------------------ writing
 
