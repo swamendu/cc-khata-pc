@@ -48,7 +48,7 @@ class CrmSegmentsTest {
                 1500000,0,0)""", now)
             val m = CrmSegments.matrix(db, now)
             assertEquals(1, m.sum(), "the customer is counted once")
-            assertEquals(1, m[4 * 5 + 0], "nothing spent in this financial year yet lands in the bottom row")
+            assertEquals(1, m[3 * 5 + 0], "Rs 15,000 this year, seen today: the 10-25k row, the 30-day column")
         } finally { db.close() }
     }
 

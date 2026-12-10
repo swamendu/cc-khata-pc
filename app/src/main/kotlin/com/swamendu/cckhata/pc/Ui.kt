@@ -694,7 +694,7 @@ private fun CustomersScreen(db: Db, reload: Int) {
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
                         Text(label, fontSize = 10.sp, color = Muted, modifier = Modifier.width(110.dp))
                         for (ri in 0..4) {
-                            val n = matrix.at(si, ri)
+                            val n = matrix[si * 5 + ri]
                             val m = money[si * 5 + ri]
                             val shown = if (showMoney) (if (m == 0L) "" else com.swamendu.cckhata.domain.shortMoney(com.swamendu.cckhata.domain.Paise(m)))
                                         else (if (n == 0) "" else n.toString())
