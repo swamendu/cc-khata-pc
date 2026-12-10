@@ -82,7 +82,7 @@ class ConcurrencyTest {
             val written = invs.size
             assertTrue(written > 0, "something was written")
             assertEquals(written, invs.toSet().size, "no two bills share an invoice number: $invs")
-            assertTrue(invs.all { it.length == 16 }, "every number is sixteen characters: $invs")
+            assertTrue(invs.all { it.length in 12..16 }, "every number fits the sixteen characters: $invs")
             assertTrue(errors.isEmpty() || errors.all { it.contains("busy") || it.contains("locked") },
                 "the only acceptable failure is a lock timeout, and none happened: $errors")
         } finally { db.close() }
@@ -104,7 +104,8 @@ class ConcurrencyTest {
             invs.forEachIndexed { i, inv ->
                 assertEquals(String.format("S01/2627/%05d", startSerial + i), inv,
                     "the serial is continuous and has no gap")
-                assertEquals(16, inv.length)
+                // S01/2627/00001 is fourteen characters - inside the sixteen the rule allows
+                assertTrue(inv.length <= 16, "a number may not exceed sixteen characters: $inv")
             }
         } finally { db.close() }
     }
