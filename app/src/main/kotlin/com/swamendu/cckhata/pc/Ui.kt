@@ -4214,7 +4214,7 @@ private fun CoverageCard(db: Db, onChanged: () -> Unit) {
                         r.second.first() + " " + (if (r.third.isBlank()) "" else "(" + r.third + ")")
                     }, fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f))
                     rows.forEach { r ->
-                        TextButton(onClick = {
+                        androidx.compose.material3.TextButton(onClick = {
                             com.swamendu.cckhata.data.DistBrands.remove(db, r.first, r.second)
                             reload++; onChanged()
                         }, modifier = Modifier.testTag("covDel" + r.first + r.second)) { Text("x " + r.second, fontSize = 9.sp) }
