@@ -63,13 +63,12 @@ private val Good = Color(0xFF2E7D32)
 
 @Composable
 fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
-    val outlet = remember { Branches.active(db)?.let { b ->
-        mapOf("code" to b.code, "name" to b.name, "gstin" to b.gstin, "state" to b.state)
-    } }
-    val outletCode = outlet?.get("code") as? String ?: "S01"
-    val outletName = outlet?.get("name") as? String ?: "cc khata"
-    val outletGstin = outlet?.get("gstin") as? String ?: ""
-    val sellerState = outlet?.get("state") as? String ?: "21"
+    // the outlet the counter is billing from, not simply the first row in the table
+    val outlet = remember { com.swamendu.cckhata.data.Branches.active(db) }
+    val outletCode = outlet?.code ?: "S01"
+    val outletName = outlet?.name ?: "cc khata"
+    val outletGstin = outlet?.gstin ?: ""
+    val sellerState = outlet?.state?.takeIf { it.isNotBlank() } ?: "21"
 
     val drafts = remember { mutableStateListOf(DraftLine()) }
     var buyer by remember { mutableStateOf("") }
