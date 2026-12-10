@@ -425,13 +425,23 @@ private fun MarginScreen(db: Db, reload: Int) {
             Column(Modifier.padding(14.dp)) {
                 Text("The honest line", fontSize = 10.sp, color = Muted)
                 Spacer(Modifier.height(6.dp))
-                ReconRow("Sales", m.sales, false, Ink)
-                ReconRow("Cost of goods", -m.cogs, false, Ink)
+                ReconRow("Sales (before GST)", m.sales, false, Ink)
+                ReconRow("Cost of goods (before GST)", -m.cogs, false, Ink)
                 ReconRow("Gross margin", m.gross, true, Blue)
                 if (m.scheme > 0.5) ReconRow("Scheme earned from brands", m.scheme, false, ShopGreen)
                 if (m.dealerShare > 0.5) ReconRow("Dealer share you paid", -m.dealerShare, false, Warn)
                 if (m.subsidy > 0.5) ReconRow("Interest subsidy you bore", -m.subsidy, false, Warn)
                 ReconRow("True margin", m.net, true, if (m.net < 0) Bad else ShopGreen)
+                if (m.outTax > 0.5 || m.inTax > 0.5) {
+                    Spacer(Modifier.height(8.dp))
+                    Text("GST for the month", fontSize = 10.sp, color = Muted)
+                    ReconRow("GST collected on these sales", m.outTax, false, Ink)
+                    ReconRow("GST paid to distributors (credit)", -m.inTax, false, Ink)
+                    ReconRow("GST to pay", m.netGst, true, if (m.netGst < 0) ShopGreen else Ink)
+                    Text("The distributor's GST is a credit you claim back, so it is not a cost - " +
+                        "a phone that reads as a loss here is not one.",
+                        fontSize = 9.sp, color = Muted)
+                }
             }
         }
         Spacer(Modifier.height(12.dp))
