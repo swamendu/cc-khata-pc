@@ -137,6 +137,11 @@ object Schema {
            model TEXT DEFAULT '', oldDp INTEGER DEFAULT 0, newDp INTEGER DEFAULT 0,
            effectiveMs INTEGER DEFAULT 0, heldUnits REAL DEFAULT 0, claimAmt INTEGER DEFAULT 0,
            note TEXT DEFAULT '', createdMs INTEGER DEFAULT 0)""",
+        """CREATE TABLE IF NOT EXISTS debit_notes(id INTEGER PRIMARY KEY AUTOINCREMENT,
+           no TEXT DEFAULT '', distributor TEXT DEFAULT '', date TEXT DEFAULT '', ms INTEGER DEFAULT 0,
+           model TEXT DEFAULT '', imei TEXT DEFAULT '', qty INTEGER DEFAULT 0,
+           taxable INTEGER DEFAULT 0, gst INTEGER DEFAULT 0, total INTEGER DEFAULT 0,
+           reason TEXT DEFAULT '')""",
         """CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT)""",
         "CREATE INDEX IF NOT EXISTS idx_bills_ms ON bills(ms)",
         "CREATE INDEX IF NOT EXISTS idx_bills_inv ON bills(inv)",
@@ -191,6 +196,7 @@ object Schema {
         "bills" to listOf("total", "taxable", "cgst", "sgst", "igst", "tax", "cogs", "profit",
             "paid", "balance", "cash", "upi", "card"),
         "credit_notes" to listOf("taxable", "cgst", "sgst", "igst", "tax", "total"),
+        "debit_notes" to listOf("taxable", "gst", "total"),
         "finance" to listOf("financed", "disbursed", "receivedAmt"),
         "schemes" to listOf("perUnit", "dealerShare"),
         "scheme_claims" to listOf("amount"),
@@ -210,6 +216,7 @@ object Schema {
         "sales_day" to listOf("value", "cogs"),
         "price_drops" to listOf("oldDp", "newDp", "claimAmt"),
         "credit_notes" to listOf("taxable", "cgst", "sgst", "igst", "tax", "total"),
+        "debit_notes" to listOf("taxable", "gst", "total"),
         "trade_ins" to listOf("buyback", "resalePrice", "vendorRate"),
         "audit_lines" to listOf("cost")
     )

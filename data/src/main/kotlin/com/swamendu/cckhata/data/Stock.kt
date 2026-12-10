@@ -60,7 +60,7 @@ object Stock {
     fun entries(db: Db, branch: String? = null): List<StockEntry> {
         // a counted row carries its quantity: ten screen guards are ten, not one
         val sql = "SELECT IFNULL(sku,'') AS m, IFNULL(serial1,'') AS s, IFNULL(qty,1) AS q FROM units " +
-            "WHERE IFNULL(status,'') NOT IN ('SOLD','ADJUSTED','WARRANTY')" +
+            "WHERE IFNULL(status,'') NOT IN ('SOLD','ADJUSTED','WARRANTY','RETURNED')" +
             (if (branch.isNullOrBlank()) "" else " AND IFNULL(branch,'') = ?")
         val rows = if (branch.isNullOrBlank()) db.query(sql) else db.query(sql, branch)
         return rows.map {
