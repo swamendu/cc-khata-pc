@@ -87,6 +87,7 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
     var upi by remember { mutableStateOf("") }
     var card by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
+    var scanPath by remember { mutableStateOf("") }
     var printedPath by remember { mutableStateOf("") }
     var quotation by remember { mutableStateOf(false) }
     var finOn by remember { mutableStateOf(false) }
@@ -146,6 +147,29 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                     Text("Buyer", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(scanPath, { scanPath = it }, label = { Text("Picture of the label") },
+                            singleLine = true, modifier = Modifier.weight(1.4f).testTag("scanPath"))
+                        OutlinedButton(onClick = {
+                            try {
+                                val f = java.io.File(scanPath.trim())
+                                if (!f.isFile) message = "There is no picture at " + f.absolutePath
+                                else {
+                                    val code = Barcode.decodeFile(f)
+                                    if (code.isNullOrBlank()) message = "No code could be read in that picture"
+                                    else {
+                                        val c = Barcode.clean(code)
+                                        drafts[0].serial = c
+                                        val unit = com.swamendu.cckhata.data.Stock.units(db)
+                                            .firstOrNull { u -> u.serial.equals(c, true) }
+                                        if (unit != null) {
+                                            drafts[0].model = unit.model
+                                            drafts[0].cost = (unit.costPaise / 100.0).toString()
+                                        }
+                                        message = "Read " + c
+                                    }
+                                }
+                            } catch (e: Exception) { message = "Could not read it: " + (e.message ?: e.toString()) }
+                        }, modifier = Modifier.testTag("scanRead")) { Text("Scan", fontSize = 11.sp) }
                         OutlinedTextField(buyer, { buyer = it }, label = { Text("Name") },
                             singleLine = true, modifier = Modifier.weight(2f).testTag("billBuyer"))
                         OutlinedTextField(phone, { phone = it }, label = { Text("Phone") },
