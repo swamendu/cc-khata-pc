@@ -70,10 +70,10 @@ class BranchesTest {
         val db = open()
         try {
             Branches.add(db, "S02", "Mobile Mania - Link Road", gstin = "21ABCDE1234F2Z4", state = "21")
-            stockFor(db, "S02", "350600000000302")
+            stockFor(db, "S02", "350600000000401")
             assertEquals(2, Branches.list(db).size)
             val a = sell(db, "S01", "350600000000301")
-            val b = sell(db, "S02", "350600000000302")
+            val b = sell(db, "S02", "350600000000401")
             assertTrue(a.inv.startsWith("S01/"), a.inv)
             assertTrue(b.inv.startsWith("S02/"), b.inv)
             assertNotEquals(a.inv, b.inv, "two counters never share a number")
@@ -88,7 +88,7 @@ class BranchesTest {
         val db = open()
         try {
             Branches.add(db, "S02", "Link Road", gstin = "21ABCDE1234F2Z4", state = "21")
-            stockFor(db, "S02", "350600000000302")
+            stockFor(db, "S02", "350600000000401")
             sell(db, "S01", "350600000000301")
             assertEquals("S01", Branches.active(db)?.code)
 
@@ -105,9 +105,9 @@ class BranchesTest {
         val db = open()
         try {
             Branches.add(db, "S02", "Link Road", gstin = "21ABCDE1234F2Z4", state = "21")
-            stockFor(db, "S02", "350600000000302")
+            stockFor(db, "S02", "350600000000401")
             sell(db, "S01", "350600000000301")
-            sell(db, "S02", "350600000000302")
+            sell(db, "S02", "350600000000401")
             val rows = db.query("SELECT inv, branch FROM bills ORDER BY inv")
             assertEquals("S01", rows[0]["branch"], "the first bill belongs to S01")
             assertEquals("S02", rows[1]["branch"], "the second to S02")
