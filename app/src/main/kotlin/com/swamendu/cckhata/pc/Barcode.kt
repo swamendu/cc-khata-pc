@@ -95,16 +95,17 @@ object Barcode {
         if (code.isEmpty()) return Scan.Nothing
         if (alreadyOn.any { it.equals(code, true) }) return Scan.AlreadyOnBill(code)
 
-        val onShelf = com.swamendu.cckhata.data.Stock.units(db).firstOrNull { it.serial.equals(code, true) }
-        if (onShelf != null) return Scan.Found(code, onShelf.model, onShelf.costPaise)
-
-        // it exists in the books but has left the shelf: say which, rather than "not found"
-        val ever = db.query(
-            "SELECT status FROM units WHERE UPPER(serial1) = ? ORDER BY dateIn DESC LIMIT 1",
+        // the shelf is the authority: only a unit still IN_STOCK can be sold. A sold phone is
+        // still in the books, so it must be reported as gone rather than as never seen.
+        val row = db.query(
+            "SELECT IFNULL(sku,'') AS m, IFNULL(cost,0) AS c, IFNULL(status,'') AS s " +
+                "FROM units WHERE UPPER(IFNULL(serial1,'')) = ? ORDER BY dateIn DESC LIMIT 1",
             code.uppercase()
-        ).firstOrNull()
-        if (ever != null) return Scan.Gone(code, ever["status"] as? String ?: "SOLD")
-        return Scan.NotInStock(code)
+        ).firstOrNull() ?: return Scan.NotInStock(code)
+
+        val status = (row["s"] as? String ?: "").uppercase()
+        if (status != "IN_STOCK") return Scan.Gone(code, status.ifBlank { "SOLD" })
+        return Scan.Found(code, row["m"] as? String ?: "", (row["c"] as? Number)?.toLong() ?: 0L)
     }
 
     /** A sentence a cashier can act on. */
