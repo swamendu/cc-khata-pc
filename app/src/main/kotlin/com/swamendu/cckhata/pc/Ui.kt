@@ -1990,6 +1990,9 @@ private fun PriceListScreen(db: Db, reload: Int, onChanged: () -> Unit) {
             }
         }
     }
+    Spacer(Modifier.height(12.dp))
+    PriceDropsCard(db)
+
 }
 
 @Composable
@@ -3789,6 +3792,72 @@ private fun AutoBackupCard(db: Db) {
                 else Text("Brought in " + r.customers + " customers, " + r.units + " units, " +
                     r.bills + " bills. Left alone: " + r.skipped + ".",
                     fontSize = 11.sp, color = ShopGreen)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PriceDropsCard(db: Db) {
+    var sku by remember { mutableStateOf("") }
+    var model by remember { mutableStateOf("") }
+    var oldDp by remember { mutableStateOf("") }
+    var newDp by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(true) }
+    var reload by remember { mutableStateOf(0) }
+    val drops = remember(reload) { com.swamendu.cckhata.data.PriceDrops.list(db, 10) }
+    val total = remember(reload) { com.swamendu.cckhata.data.PriceDrops.totalClaimPaise(db) }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text("Price drops", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("When a brand cuts the dealer price, the difference is claimed on the units still on the shelf. " +
+                "A rise is not a claim.",
+                fontSize = 10.sp, color = Muted)
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(sku, { sku = it }, label = { Text("SKU") },
+                    singleLine = true, modifier = Modifier.width(150.dp))
+                OutlinedTextField(model, { model = it }, label = { Text("Model") },
+                    singleLine = true, modifier = Modifier.weight(1f))
+                OutlinedTextField(oldDp, { oldDp = it }, label = { Text("Old DP") },
+                    singleLine = true, modifier = Modifier.width(110.dp))
+                OutlinedTextField(newDp, { newDp = it }, label = { Text("New DP") },
+                    singleLine = true, modifier = Modifier.width(110.dp))
+                Button(onClick = {
+                    try {
+                        com.swamendu.cckhata.data.PriceDrops.record(db, sku, model,
+                            oldDp.toDoubleOrNull() ?: 0.0, newDp.toDoubleOrNull() ?: 0.0,
+                            System.currentTimeMillis())
+                        ok = true; msg = "Recorded the drop for " + sku
+                        sku = ""; model = ""; oldDp = ""; newDp = ""
+                        reload++
+                    } catch (e: Exception) {
+                        ok = false; msg = "Could not record: " + (e.message ?: e.toString())
+                    }
+                }) { Text("Record") }
+            }
+            if (msg.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
+            }
+            if (drops.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text("To claim: " + com.swamendu.cckhata.domain.Paise(total).format(),
+                    fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ShopGreen)
+                drops.forEach { d ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 1.dp)) {
+                        Text(d.sku, fontSize = 11.sp, modifier = Modifier.width(120.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(d.oldDpPaise).format() + " to " +
+                            com.swamendu.cckhata.domain.Paise(d.newDpPaise).format(),
+                            fontSize = 11.sp, color = Muted, modifier = Modifier.weight(1f))
+                        Text(d.heldUnits.toInt().toString() + " held", fontSize = 11.sp,
+                            color = Muted, modifier = Modifier.width(80.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(d.claimPaise).format(), fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold, color = ShopGreen)
+                    }
+                }
             }
         }
     }

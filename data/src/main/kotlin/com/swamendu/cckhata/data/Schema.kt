@@ -133,6 +133,10 @@ object Schema {
            PRIMARY KEY(day, brand))""",
         """CREATE TABLE IF NOT EXISTS dist_brands(distributor TEXT, brand TEXT, categories TEXT,
            PRIMARY KEY(distributor, brand))""",
+        """CREATE TABLE IF NOT EXISTS price_drops(id INTEGER PRIMARY KEY AUTOINCREMENT, sku TEXT DEFAULT '',
+           model TEXT DEFAULT '', oldDp INTEGER DEFAULT 0, newDp INTEGER DEFAULT 0,
+           effectiveMs INTEGER DEFAULT 0, heldUnits REAL DEFAULT 0, claimAmt INTEGER DEFAULT 0,
+           note TEXT DEFAULT '', createdMs INTEGER DEFAULT 0)""",
         """CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT)""",
         "CREATE INDEX IF NOT EXISTS idx_bills_ms ON bills(ms)",
         "CREATE INDEX IF NOT EXISTS idx_bills_inv ON bills(inv)",
@@ -203,6 +207,7 @@ object Schema {
         "purchases" to listOf("taxable", "gst", "total"),
         "purchase_lines" to listOf("cost"),
         "sales_day" to listOf("value", "cogs"),
+        "price_drops" to listOf("oldDp", "newDp", "claimAmt"),
         "trade_ins" to listOf("buyback", "resalePrice", "vendorRate"),
         "audit_lines" to listOf("cost")
     )
