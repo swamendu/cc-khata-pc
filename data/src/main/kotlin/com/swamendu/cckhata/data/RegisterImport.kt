@@ -97,7 +97,7 @@ object RegisterImport {
             } else existing.lines.add(line)
         }
 
-        val bills = order.values.map { b -> b.copy(totalRupees = b.lines.sumOf { it.qty * it.rate }) }
+        val bills = order.values.map { b -> b.copy(totalRupees = b.lines.sumOf { l -> l.qty * l.rateRupees }) }
         if (bills.isEmpty()) return ImportPlan(error = "No bill rows found under the header")
 
         return ImportPlan(
@@ -131,7 +131,7 @@ object RegisterImport {
                        branch, series, gstin, lines, bd)
                        VALUES(?,0,?,?,?,?,?,?,?,?,0,0,0,?,0,?,0,0,?,?,?,?,'S01',?,?,?,0)""",
                     b.ms, b.inv, b.date, t.grand.value, t.taxable.value, t.cgst.value, t.sgst.value,
-                    t.igst.value, t.tax.value, t.paid.value, t.cash.value, b.name, b.phone, b.addr, b.pin,
+                    t.igst.value, t.tax.value, t.paid.value, t.paid.value, b.name, b.phone, b.addr, b.pin,
                     b.inv.substringBeforeLast('/', ""), "", linesJson
                 )
                 written++
