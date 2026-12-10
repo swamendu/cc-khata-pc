@@ -938,7 +938,7 @@ private fun BackupScreen(db: Db) {
              "a restore into a shop that already has bills will merge, not clear.", fontSize = 11.sp, color = Muted)
     }
     Spacer(Modifier.height(12.dp))
-    AutoBackupCard(db, reload, onChanged)
+    AutoBackupCard(db)
 
 }
 
@@ -3725,7 +3725,9 @@ private fun ImportCard(db: Db, onChanged: () -> Unit) {
 }
 
 @Composable
-private fun AutoBackupCard(db: Db, reload: Int, onChanged: () -> Unit) {
+private fun AutoBackupCard(db: Db) {
+    var reload by remember { mutableStateOf(0) }
+    fun onChanged() { reload++ }
     var msg by remember { mutableStateOf("") }
     var ok by remember { mutableStateOf(true) }
     var mergeText by remember { mutableStateOf("") }
