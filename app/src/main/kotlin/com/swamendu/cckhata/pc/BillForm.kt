@@ -1,5 +1,6 @@
 package com.swamendu.cckhata.pc
 
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -268,7 +269,25 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                                             ?.let { p -> d.rate = (p.value / 100.0).toString() }
                                     }
                                 }
-                            }, singleLine = true, modifier = Modifier.weight(1.4f).testTag("serial" + i))
+                            }, singleLine = true,
+                                modifier = Modifier.weight(1.4f).testTag("serial" + i)
+                                    .onPreviewKeyEvent { e ->
+                                        // a USB scanner is a keyboard: it types the code, then Enter
+                                        if (e.key == androidx.compose.ui.input.key.Key.Enter &&
+                                            e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) {
+                                            val others = drafts.filterIndexed { j, _ -> j != i }.map { it.serial }
+                                            when (val scan = Barcode.resolve(db, d.serial, others)) {
+                                                is Barcode.Scan.Found -> {
+                                                    d.serial = scan.serial
+                                                    d.model = scan.model
+                                                    d.cost = (scan.costPaise / 100.0).toString()
+                                                    message = Barcode.say(scan)
+                                                }
+                                                else -> message = Barcode.say(scan)
+                                            }
+                                            true
+                                        } else false
+                                    })
                             OutlinedTextField(d.qty, { d.qty = it }, singleLine = true,
                                 modifier = Modifier.width(60.dp).testTag("qty" + i))
                             OutlinedTextField(d.rate, { d.rate = it }, singleLine = true,

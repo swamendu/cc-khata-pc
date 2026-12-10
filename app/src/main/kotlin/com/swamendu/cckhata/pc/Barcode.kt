@@ -65,6 +65,57 @@ object Barcode {
     /** Does this look like a phone's IMEI, rather than a box code? */
     fun looksLikeImei(code: String): Boolean = code.length == 15 && code.all { it.isDigit() }
 
+    /**
+     * What a scan turned into.
+     *
+     * A gun that cannot read a label says nothing at all - it simply does not type. A gun that
+     * reads it wrongly types the wrong digits. Both are handled here: the code is looked up in the
+     * shop's own stock before anything is filled in, and a code that matches nothing is said out
+     * loud rather than quietly accepted.
+     */
+    sealed class Scan {
+        data class Found(val serial: String, val model: String, val costPaise: Long) : Scan()
+        /** The digits arrived but no unit on the shelf carries them. */
+        data class NotInStock(val serial: String) : Scan()
+        /** It is on the shelf, but it has already gone - sold, returned or adjusted. */
+        data class Gone(val serial: String, val status: String) : Scan()
+        /** The same unit is already on this bill. */
+        data class AlreadyOnBill(val serial: String) : Scan()
+        object Nothing : Scan()
+    }
+
+    /**
+     * Reads what was typed or scanned and says what it found.
+     *
+     * [alreadyOn] is the serials on the bill as it stands, so a gun that fires twice does not put
+     * the same phone on the bill twice.
+     */
+    fun resolve(db: com.swamendu.cckhata.data.Db, raw: String, alreadyOn: List<String> = emptyList()): Scan {
+        val code = clean(raw)
+        if (code.isEmpty()) return Scan.Nothing
+        if (alreadyOn.any { it.equals(code, true) }) return Scan.AlreadyOnBill(code)
+
+        val onShelf = com.swamendu.cckhata.data.Stock.units(db).firstOrNull { it.serial.equals(code, true) }
+        if (onShelf != null) return Scan.Found(code, onShelf.model, onShelf.costPaise)
+
+        // it exists in the books but has left the shelf: say which, rather than "not found"
+        val ever = db.query(
+            "SELECT status FROM units WHERE UPPER(serial1) = ? ORDER BY dateIn DESC LIMIT 1",
+            code.uppercase()
+        ).firstOrNull()
+        if (ever != null) return Scan.Gone(code, ever["status"] as? String ?: "SOLD")
+        return Scan.NotInStock(code)
+    }
+
+    /** A sentence a cashier can act on. */
+    fun say(scan: Scan): String = when (scan) {
+        is Scan.Found -> "Read " + scan.serial + " - " + scan.model
+        is Scan.NotInStock -> "No unit on the shelf carries " + scan.serial + ". Type the number by hand, or search the model."
+        is Scan.Gone -> scan.serial + " is already " + scan.status.lowercase() + " - it cannot be sold again."
+        is Scan.AlreadyOnBill -> scan.serial + " is already on this bill."
+        Scan.Nothing -> "Nothing was read. Type the number by hand."
+    }
+
     /** A brightness map of the picture, which is all ZXing needs to read. */
     private class Source(private val img: BufferedImage) : LuminanceSource(img.width, img.height) {
         private val pixels: ByteArray = ByteArray(img.width * img.height).also { out ->
