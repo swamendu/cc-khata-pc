@@ -111,7 +111,9 @@ object Demos {
             ))
             val bulk = NewBill(
                 salesman = "Ramesh Roy", buyerName = "Bulk Buyer", buyerPhone = "9776124931",
-                buyerState = "21",
+                // a six-lakh bill needs the buyer named, addressed, in a State, and with a PAN
+                buyerState = "21", buyerAddr1 = "College Square", buyerAddr2 = "Station Road",
+                buyerPin = "753003", buyerPan = "ABCDE1234F",
                 lines = bulkSerials.map { ser ->
                     NewBillLine(model = "GALAXY A57", qty = 1.0, rate = 21999.0, cost = 18500.0,
                         serial = ser, brand = "SAMSUNG", hsn = "85171300", gstRate = 18.0)
