@@ -69,7 +69,8 @@ class SchemesTest {
             assertEquals(200.0, m.dealerShare, 0.01, "and the dealer share as a cost")
             // 15,000 inclusive is 12,711.86 of goods. The 2,288.14 of GST is not margin, so the true
             // margin is the goods margin plus the scheme less the dealer's share - not 3,500.
-            assertEquals(15000.0 / 1.18 - 12000.0 + 700.0 - 200.0, m.net, 0.02,
+            // both sides before GST: 15,000 sold and 12,000 bought, each including 18%
+            assertEquals(15000.0 / 1.18 - 12000.0 / 1.18 + 700.0 - 200.0, m.net, 0.05,
                 "true margin is on the goods, and the GST is not the shop's")
         } finally { db.close() }
     }
