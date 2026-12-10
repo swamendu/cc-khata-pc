@@ -161,6 +161,8 @@ object Schema {
         "ALTER TABLE bills ADD COLUMN bd INTEGER DEFAULT 0",
         "ALTER TABLE branches ADD COLUMN defaultTax REAL DEFAULT 18",
         "ALTER TABLE branches ADD COLUMN divisor INTEGER DEFAULT 1",
+        "ALTER TABLE bills ADD COLUMN bpan TEXT DEFAULT ''",
+        "ALTER TABLE bills ADD COLUMN form97 INTEGER DEFAULT 0",
         "ALTER TABLE units ADD COLUMN qty INTEGER DEFAULT 1",
         "ALTER TABLE finance ADD COLUMN settledDate TEXT DEFAULT ''",
         "ALTER TABLE finance ADD COLUMN settlementUtr TEXT DEFAULT ''",

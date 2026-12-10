@@ -70,6 +70,8 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
     var buyer by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var bgst by remember { mutableStateOf("") }
+    var bpan by remember { mutableStateOf("") }
+    var form97 by remember { mutableStateOf(false) }
     var addr1 by remember { mutableStateOf("") }
     var addr2 by remember { mutableStateOf("") }
     var landmark by remember { mutableStateOf("") }
@@ -94,6 +96,7 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
         quote = quotation,
         salesman = userName,
         buyerName = buyer, buyerPhone = phone, buyerGst = bgst,
+        buyerPan = bpan, form97 = form97,
         buyerState = pos.state,
         buyerAddr1 = addr1, buyerAddr2 = addr2, buyerLandmark = landmark, buyerPin = pin,
         lines = drafts.map {
@@ -136,6 +139,14 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                         OutlinedTextField(phone, { phone = it }, label = { Text("Phone") },
                             singleLine = true, modifier = Modifier.weight(1.2f))
                         OutlinedTextField(bgst, { bgst = it }, label = { Text("GSTIN") },
+
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                OutlinedTextField(bpan, { bpan = it.uppercase() }, label = { Text("Buyer PAN (over \u20B92,00,000)") },
+                    singleLine = true, modifier = Modifier.width(260.dp))
+                Spacer(Modifier.width(12.dp))
+                androidx.compose.material3.Checkbox(checked = form97, onCheckedChange = { form97 = it })
+                Text("Form 97 - buyer has no PAN", fontSize = 10.sp, color = Muted)
+            }
                             singleLine = true, modifier = Modifier.weight(1.6f))
                     }
                 }

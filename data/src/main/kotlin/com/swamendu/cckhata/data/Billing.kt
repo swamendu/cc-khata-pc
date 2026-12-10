@@ -27,6 +27,8 @@ data class NewBill(
     val buyerPhone: String = "",
     val buyerGst: String = "",
     val buyerState: String = "",
+    val buyerPan: String = "",
+    val form97: Boolean = false,
     val buyerAddr1: String = "",
     val buyerAddr2: String = "",
     val buyerLandmark: String = "",
@@ -136,6 +138,20 @@ object Billing {
             }
 
             val t = totalsFor(bill, sellerState, divisor)
+
+            // the two gates are not warnings: above these thresholds the invoice would be short of
+            // a particular the law requires, so it does not get written
+            val gateStop = com.swamendu.cckhata.domain.billGateProblems(
+                taxableRupees = t.taxable.value / 100.0,
+                totalRupees = t.grand.value / 100.0,
+                buyerName = bill.buyerName,
+                buyerAddr = (bill.buyerAddr1 + " " + bill.buyerAddr2).trim(),
+                buyerState = bill.buyerState,
+                buyerGst = bill.buyerGst,
+                pan = bill.buyerPan,
+                form97 = bill.form97
+            )
+            if (gateStop.isNotEmpty()) throw IllegalStateException(gateStop.first())
             val cogs = Paise.of(bill.lines.sumOf { it.cost * it.qty })
             val profit = t.grand - cogs
             val mode = when {
@@ -149,15 +165,15 @@ object Billing {
                 """INSERT INTO bills(ms, quote, inv, date, payMode, buyer, bgst, bphone, bstate,
                    total, taxable, cgst, sgst, igst, tax, interState, cogs, profit, paid, balance,
                    cash, upi, card, seller, lines, cancelled, branch, series, salesman, gstin,
-                   baddr1, baddr2, blmk, bpin, bd)
-                   VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,?,?,?,?,?)""",
+                   baddr1, baddr2, blmk, bpin, bd, bpan, form97)
+                   VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,?,?,?,?,?,?,?)""",
                 billMs, if (bill.quote) 1 else 0, inv, today(billMs), mode, bill.buyerName, bill.buyerGst, bill.buyerPhone, bill.buyerState,
                 t.grand.value, t.taxable.value, t.cgst.value, t.sgst.value, t.igst.value, t.tax.value,
                 if (t.interState) 1 else 0, cogs.value, profit.value, t.paid.value, t.balance.value,
                 Paise.of(bill.cash).value, Paise.of(bill.upi).value, Paise.of(bill.card).value,
                 outletCode, linesJson(bill.lines), outletCode, series, bill.salesman, gstin,
                 bill.buyerAddr1, bill.buyerAddr2, bill.buyerLandmark, bill.buyerPin,
-                Math.round(bill.billDiscount * 100)
+                Math.round(bill.billDiscount * 100), bill.buyerPan.trim().uppercase(), if (bill.form97) 1 else 0
             )
             // a quotation promises nothing: the goods stay on the shelf and no scheme is claimed
             if (!bill.quote) {
