@@ -66,11 +66,17 @@ class RulesTest {
     }
 
     @Test fun gstr1() {
-        assertEquals("B2B", gstrSection("21ATOHY8756F1Z5", 5000.0, false), "a buyer with a GSTIN is B2B")
-        assertEquals("B2C small", gstrSection("", 5000.0, false), "a walk-in is B2C small")
-        assertEquals("B2C large", gstrSection("", 300000.0, true), "inter-state over 2.5 lakh is B2C large")
-        assertEquals("B2C small", gstrSection("", 300000.0, false), "intra-state stays B2C small")
-        assertEquals("B2C small", gstrSection("", 250000.0, true), "exactly 2.5 lakh is not large")
+        // judged against the month it is filed for, because the limit changed in August 2024
+        val now = System.currentTimeMillis()
+        val beforeChange = java.util.Calendar.getInstance().apply {
+            clear(); set(2024, java.util.Calendar.JUNE, 1, 0, 0, 0)
+        }.timeInMillis
+        assertEquals("B2B", gstrSection("21ATOHY8756F1Z5", 5000.0, false, now), "a buyer with a GSTIN is B2B")
+        assertEquals("B2C small", gstrSection("", 5000.0, false, now), "a walk-in is B2C small")
+        assertEquals("B2C large", gstrSection("", 300000.0, true, beforeChange), "inter-state over 2.5 lakh was large")
+        assertEquals("B2C small", gstrSection("", 300000.0, false, now), "intra-state stays B2C small")
+        assertEquals("B2C small", gstrSection("", 250000.0, true, beforeChange), "exactly 2.5 lakh is not large")
+        assertEquals("B2C large", gstrSection("", 250000.0, true, now), "but 2.5 lakh is large under the 1 lakh rule")
     }
 
     @Test fun merge() {
