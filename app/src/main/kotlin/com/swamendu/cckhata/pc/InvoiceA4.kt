@@ -66,7 +66,8 @@ object InvoiceA4 {
     private fun day(ms: Long): String =
         SimpleDateFormat("dd-MMM-yyyy", Locale.ENGLISH).format(Date(ms))
 
-    fun render(d: BillDetail, shop: Shop, quotation: Boolean = false, paper: String = "A4"): String {
+    fun render(d: BillDetail, shop: Shop, quotation: Boolean = false, paper: String = "A4",
+               showQr: Boolean = false): String {
         val a5 = paper.equals("A5", true)
         val sellerState = shop.state.ifBlank { com.swamendu.cckhata.domain.stateFromGstin(shop.gstin) ?: "" }
         val sellerDistrict = Pincodes.district(shop.pincode)
@@ -218,7 +219,7 @@ object InvoiceA4 {
       <div style="margin-top:3px">Correction deadline: $deadline</div>
       ${financeBlock(d)}
       ${if (shop.bank.isNotBlank()) "<div style='margin-top:8px'><b>Bank Details:</b><br>" + esc(shop.bank) + " | " + esc(shop.ifsc) + "</div>" else ""}
-      ${payBlock(d, shop)}
+      ${if (showQr) payBlock(d, shop) else ""}
     </div>
     <div class="right">
       <table class="tot">

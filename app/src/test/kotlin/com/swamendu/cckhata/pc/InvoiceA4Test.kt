@@ -89,7 +89,7 @@ class InvoiceA4Test {
 
     @Test fun anInterStateSaleShowsIgstAndNoCgst() {
         val html = InvoiceA4.render(bill(listOf(line)).copy(
-            state = "19", igstPaise = 739_800L, cgstPaise = 0L, sgstPaise = 0L), shop)
+            state = "19", igstPaise = 739_800L, cgstPaise = 0L, sgstPaise = 0L), sampleShop())
         assertTrue(html.contains("IGST"))
         assertTrue(!html.contains("CGST"), "an inter-state bill carries IGST only")
     }

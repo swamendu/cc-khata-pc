@@ -309,7 +309,7 @@ private fun Bills(db: Db, reload: Int) {
                         Button(onClick = {
                             val shop = com.swamendu.cckhata.data.ShopSettings.load(db)
                             if (shop != null) {
-                                val html = InvoiceA4.render(d, shop)
+                                val html = InvoiceA4.render(d, shop, showQr = Qr.isOn(db))
                                 Printing.open(html, d.inv + "-A4")
                             }
                         }) { Text("A4 invoice") }
@@ -3176,6 +3176,9 @@ fun ShopSettingsScreen(db: Db, reload: Int, who: String, onChanged: () -> Unit) 
 
         BranchesCard(db) { onChanged() }
 
+        Spacer(Modifier.height(12.dp))
+        QrSwitchCard(db) { onChanged() }
+
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp)) {
                 Text("Business", fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -4055,6 +4058,39 @@ private fun BranchesCard(db: Db, onChanged: () -> Unit) {
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
                 Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
+            }
+        }
+    }
+}
+
+
+/** Whether the printed bill carries a UPI payment code. */
+@Composable
+private fun QrSwitchCard(db: Db, onChanged: () -> Unit) {
+    var on by remember { mutableStateOf(Qr.isOn(db)) }
+    val upi = remember { com.swamendu.cckhata.data.ShopSettings.load(db)?.upi ?: "" }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Payment code on the bill", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        when {
+                            upi.isBlank() -> "Set a UPI id above first - a code with nothing in it is worse than none."
+                            on -> "The invoice carries a UPI code for " + upi + " with the bill's own amount."
+                            else -> "The invoice carries no payment code."
+                        },
+                        fontSize = 10.sp, color = if (upi.isBlank()) Warn else Muted)
+                }
+                androidx.compose.material3.Switch(
+                    checked = on && upi.isNotBlank(),
+                    enabled = upi.isNotBlank(),
+                    onCheckedChange = { v ->
+                        on = v
+                        Qr.setOn(db, v)
+                        onChanged()
+                    },
+                    modifier = Modifier.testTag("qrSwitch"))
             }
         }
     }

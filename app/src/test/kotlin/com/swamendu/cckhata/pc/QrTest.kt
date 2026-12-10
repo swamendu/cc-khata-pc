@@ -57,22 +57,30 @@ class QrTest {
     }
 
     @Test fun theInvoiceCarriesTheCodeWhenTheShopHasAUpiId() {
-        val html = InvoiceA4.render(InvoiceA4Test.sampleBill(), InvoiceA4Test.sampleShop(upi = "mobilemania@okhdfcbank"))
+        val html = InvoiceA4.render(InvoiceA4Test.sampleBill(),
+            InvoiceA4Test.sampleShop(upi = "mobilemania@okhdfcbank"), showQr = true)
         assertTrue(html.contains("data:image/png;base64,"), "the code is on the page")
         assertTrue(html.contains("Pay by UPI"), "and says what it is for")
         assertTrue(html.contains("mobilemania@okhdfcbank"), "with the id in words beside it")
     }
 
     @Test fun aShopWithNoUpiIdGetsNoCode() {
-        val html = InvoiceA4.render(InvoiceA4Test.sampleBill(), InvoiceA4Test.sampleShop(upi = ""))
+        val html = InvoiceA4.render(InvoiceA4Test.sampleBill(), InvoiceA4Test.sampleShop(upi = ""), showQr = true)
         assertFalse(html.contains("data:image/png;base64,"), "no id, no code")
+        assertFalse(html.contains("Pay by UPI"))
+    }
+
+    @Test fun theSwitchOffMeansNoCodeEvenWhenTheShopHasAUpiId() {
+        val html = InvoiceA4.render(InvoiceA4Test.sampleBill(),
+            InvoiceA4Test.sampleShop(upi = "mobilemania@okhdfcbank"), showQr = false)
+        assertFalse(html.contains("data:image/png;base64,"), "the switch is off, so the bill carries nothing")
         assertFalse(html.contains("Pay by UPI"))
     }
 
     @Test fun aCancelledBillCarriesNoPaymentCode() {
         val html = InvoiceA4.render(
             InvoiceA4Test.sampleBill().copy(cancelled = true, cancelReason = "returned"),
-            InvoiceA4Test.sampleShop(upi = "mobilemania@okhdfcbank")
+            InvoiceA4Test.sampleShop(upi = "mobilemania@okhdfcbank"), showQr = true
         )
         assertFalse(html.contains("Pay by UPI"), "you cannot pay a cancelled bill")
     }

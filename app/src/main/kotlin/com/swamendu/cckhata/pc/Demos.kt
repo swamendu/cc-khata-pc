@@ -91,8 +91,8 @@ object Demos {
             val detail = com.swamendu.cckhata.data.BillView.byInv(db, saved.inv)
             val shop = com.swamendu.cckhata.data.ShopSettings.load(db)
             if (detail != null && shop != null) {
-                File(dir, "demo-invoice-a4.html").writeText(InvoiceA4.render(detail, shop))
-                File(dir, "demo-invoice-a5.html").writeText(InvoiceA4.render(detail, shop, paper = "A5"))
+                File(dir, "demo-invoice-a4.html").writeText(InvoiceA4.render(detail, shop, showQr = true))
+                File(dir, "demo-invoice-a5.html").writeText(InvoiceA4.render(detail, shop, paper = "A5", showQr = true))
                 // the same bill drawn by the direct-print path, so the layout is proved without a printer
                 javax.imageio.ImageIO.write(PrintDirect.preview(detail, shop, a5 = false), "png",
                     File(dir, "demo-print-a4.png"))

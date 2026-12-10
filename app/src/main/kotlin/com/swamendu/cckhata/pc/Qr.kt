@@ -20,6 +20,12 @@ import javax.imageio.ImageIO
  */
 object Qr {
 
+    /** The switch lives in the data layer, so it can be tested without a screen. */
+    fun isOn(db: Db): Boolean = com.swamendu.cckhata.data.InvoiceQr.effective(db)
+
+    fun setOn(db: Db, on: Boolean) = com.swamendu.cckhata.data.InvoiceQr.setOn(db, on)
+
+
     /** upi://pay?pa=...&pn=...&am=...&cu=INR&tn=... */
     fun upiLink(vpa: String, name: String, amountRupees: Double, note: String): String {
         val pn = name.ifBlank { "cc khata" }
