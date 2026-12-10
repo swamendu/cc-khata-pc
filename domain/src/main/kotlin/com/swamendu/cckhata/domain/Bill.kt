@@ -6,7 +6,13 @@ data class BillItem(
     val qty: Double = 1.0,
     val rate: Double = 0.0,
     val discount: Double = 0.0,
-    val taxRate: Double = 18.0
+    val taxRate: Double = 18.0,
+    /**
+     * A phone taken in trade on this line. The buyback is part of what the customer pays but is
+     * not part of the taxable value, so tax falls on the margin alone - and only when the margin
+     * is positive. A loss on one phone never offsets the profit on another.
+     */
+    val marginCost: Double = 0.0
 )
 
 data class BillTotals(

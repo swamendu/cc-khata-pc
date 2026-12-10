@@ -17,7 +17,9 @@ data class NewBillLine(
     val serial: String = "",
     val category: String = "mobile",
     val brand: String = "",
-    val hsn: String = ""
+    val hsn: String = "",
+    /** A phone taken in trade on this line: tax falls on the margin alone. */
+    val marginCost: Double = 0.0
 )
 
 data class NewBill(
@@ -100,7 +102,7 @@ object Billing {
     }
 
     fun totalsFor(bill: NewBill, sellerState: String, divisor: Boolean = true): BillTotalsPaise = computeBillPaise(
-        items = bill.lines.map { BillItem(it.qty, it.rate, it.discount, it.gstRate) },
+        items = bill.lines.map { BillItem(it.qty, it.rate, it.discount, it.gstRate, it.marginCost) },
         billDiscountRupees = bill.billDiscount,
         exchangeRupees = bill.exchange,
         cashRupees = bill.cash,
@@ -191,7 +193,7 @@ object Billing {
             "{\"model\":\"" + esc(l.model) + "\",\"brand\":\"" + esc(l.brand) +
             "\",\"serial\":\"" + esc(l.serial) + "\",\"hsn\":\"" + esc(l.hsn) + "\",\"qty\":" + l.qty +
             ",\"rate\":" + l.rate + ",\"discount\":" + l.discount +
-            ",\"gstRate\":" + l.gstRate + ",\"cost\":" + l.cost + "}"
+            ",\"gstRate\":" + l.gstRate + ",\"cost\":" + l.cost + ",\"marginCost\":" + l.marginCost + "}"
         }
 
     private fun esc(s: String): String =

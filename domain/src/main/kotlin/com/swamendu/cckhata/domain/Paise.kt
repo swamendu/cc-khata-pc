@@ -82,7 +82,9 @@ data class BillTotalsPaise(
     val grand: Paise,
     val paid: Paise,
     val balance: Paise,
-    val interState: Boolean
+    val interState: Boolean,
+    /** The part of a trade-in sale that is the customer's old phone, not the shop's taxable value. */
+    val buyback: Paise = Paise.ZERO
 )
 
 /**
@@ -108,12 +110,25 @@ fun computeBillPaise(
     var itemDisc = Paise.ZERO
     var taxable = Paise.ZERO
     var tax = Paise.ZERO
+    var buyback = Paise.ZERO
 
     for (it in items) {
         val g = Paise.of(it.qty * it.rate)
         val net = netAfterDiscountPaise(g, it.discount, divisor)
         itemDisc += g - net
         val tr = it.taxRate.coerceIn(0.0, 100.0)
+        if (it.marginCost > 0.004) {
+            // a phone taken in trade: tax falls on the margin alone, and only when it is positive.
+            // The buyback is part of what the customer pays but not of the taxable value.
+            val bb = Paise.of(it.marginCost).value.coerceAtMost(net.value)
+            val marginInc = (net.value - bb).coerceAtLeast(0L)
+            val mBase = Paise(round(marginInc.toDouble() / (1 + tr / 100.0)).toLong())
+            buyback += Paise(bb)
+            gross += g
+            taxable += mBase
+            tax += Paise(marginInc) - mBase
+            continue
+        }
         val base = Paise(round(net.value / (1 + tr / 100.0)).toLong())
         gross += g
         taxable += base
@@ -152,7 +167,8 @@ fun computeBillPaise(
         grand = grand,
         paid = paid,
         balance = grand - paid - financed,
-        interState = inter
+        interState = inter,
+        buyback = buyback
     )
 }
 
