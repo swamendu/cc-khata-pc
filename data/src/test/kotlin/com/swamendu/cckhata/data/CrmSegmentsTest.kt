@@ -58,10 +58,11 @@ class CrmSegmentsTest {
             val now = System.currentTimeMillis()
             db.update("INSERT INTO customers(phone,name,lastMs) VALUES('9000000001','Ramesh',?)", now)
             db.update("INSERT INTO customers(phone,name,lastMs) VALUES('9000000002','Sita',?)", now)
-            for (p in listOf("9000000001", "9000000002")) {
+            // ms is the primary key, so two bills cannot share a millisecond
+            listOf("9000000001", "9000000002").forEachIndexed { i, p ->
                 db.update("""INSERT INTO bills(ms, quote, inv, date, buyer, bphone, total, taxable, cgst, sgst, igst, tax,
                     paid, balance, cancelled) VALUES(?,0,?,'01/12/2026','X',?,100000,84746,7627,7627,0,15254,100000,0,0)""",
-                    now, "B-" + p, p)
+                    now + i, "B-" + p, p)
             }
             val counts = CrmSegments.matrix(db, now)
             val money = CrmSegments.matrixMoney(db, now)
