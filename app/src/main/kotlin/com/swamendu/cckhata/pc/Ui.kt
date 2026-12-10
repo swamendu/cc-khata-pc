@@ -603,7 +603,15 @@ private fun CustomersScreen(db: Db, reload: Int) {
     var pickedPhone by remember { mutableStateOf("") }
     var pickedName by remember { mutableStateOf("") }
     val all = remember(reload) { com.swamendu.cckhata.data.Crm.customers(db) }
-    val matrix = remember(reload) { com.swamendu.cckhata.data.Crm.matrix(db) }
+    var showMoney by remember { mutableStateOf(false) }
+    var picked by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    val nowMs = remember(reload) { System.currentTimeMillis() }
+    val matrix = remember(reload) { com.swamendu.cckhata.data.CrmSegments.matrix(db, nowMs) }
+    val money = remember(reload) { com.swamendu.cckhata.data.CrmSegments.matrixMoney(db, nowMs) }
+    val segs = remember(reload) { com.swamendu.cckhata.data.CrmSegments.segments(db, nowMs) }
+    val people = remember(reload, picked) {
+        picked?.let { (b, c) -> com.swamendu.cckhata.data.CrmSegments.inCell(db, b, c, nowMs) } ?: emptyList()
+    }
     val rows = remember(reload, query, letter) {
         val base = if (query.isBlank()) all else all.filter { it.name.contains(query, true) || it.phone.contains(query) }
         if (letter.isBlank()) base else base.filter { it.letter == letter }
@@ -664,9 +672,17 @@ private fun CustomersScreen(db: Db, reload: Int) {
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
-                Text("Spend against recency", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text("Each cell counts customers. A cell with a big number and an old column is money walking away.",
-                    fontSize = 10.sp, color = Muted)
+                Row(Modifier.fillMaxWidth()) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Spend against recency", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(if (showMoney) "Each cell holds the money spent this financial year."
+                             else "Each cell counts customers. A cell with a big number and an old column is money walking away.",
+                            fontSize = 10.sp, color = Muted)
+                    }
+                    OutlinedButton(onClick = { showMoney = !showMoney }) {
+                        Text(if (showMoney) "COUNTS" else "MONEY", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth()) {
                     Text("", modifier = Modifier.width(110.dp))
@@ -679,10 +695,14 @@ private fun CustomersScreen(db: Db, reload: Int) {
                         Text(label, fontSize = 10.sp, color = Muted, modifier = Modifier.width(110.dp))
                         for (ri in 0..4) {
                             val n = matrix.at(si, ri)
-                            Box(Modifier.weight(1f).padding(2.dp).background(
-                                if (n == 0) Color(0xFFF3F4F6) else Color(0xFFDCEFE0)
-                            ).padding(6.dp)) {
-                                Text(if (n == 0) "" else n.toString(), fontSize = 12.sp,
+                            val m = money[si * 5 + ri]
+                            val shown = if (showMoney) (if (m == 0L) "" else com.swamendu.cckhata.domain.shortMoney(com.swamendu.cckhata.domain.Paise(m)))
+                                        else (if (n == 0) "" else n.toString())
+                            Box(Modifier.weight(1f).padding(2.dp)
+                                .clickable { picked = if (picked == (si to ri)) null else (si to ri) }
+                                .background(if (n == 0) Color(0xFFF3F4F6) else Color(0xFFDCEFE0))
+                                .padding(6.dp)) {
+                                Text(shown, fontSize = if (showMoney) 10.sp else 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (n == 0) Muted else ShopGreen)
                             }
