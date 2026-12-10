@@ -81,8 +81,14 @@ fun brandMargins(db: Db, fromMs: Long, toMs: Long): List<BrandMargin> {
         val billCogs = (b["c"] as? Number)?.toLong() ?: 0L
         val lines = BillView.splitObjects(b["l"] as? String ?: "")
         if (lines.isEmpty()) {
+            // no lines to read: the bill's own cost, and whatever the scheme and the lender
+            // contributed - they do not depend on reading the lines
+            val sch0 = schemeByBill[ms] ?: (0.0 to 0.0)
             val row = acc.getOrPut("OTHER") { DoubleArray(7) }
             row[1] += billCogs / 100.0
+            row[2] += sch0.first
+            row[3] += sch0.second
+            row[4] += subsidyByBill[ms] ?: 0.0
             continue
         }
         val parsed = lines.map { o ->

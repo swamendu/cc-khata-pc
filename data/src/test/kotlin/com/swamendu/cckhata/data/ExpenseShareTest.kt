@@ -93,8 +93,8 @@ class ExpenseShareTest {
         val db = open()
         try {
             val now = System.currentTimeMillis()
-            db.update("INSERT INTO expenses(ms, kind, amount, note) VALUES(?, 'RENT', 500000, 'December rent')", now)
-            db.update("INSERT INTO expenses(ms, kind, amount, note) VALUES(?, 'POWER', 100000, 'electricity')", now)
+            db.update("INSERT INTO expenses(ms, note, amount) VALUES(?, 'December rent', 500000)", now)
+            db.update("INSERT INTO expenses(ms, note, amount) VALUES(?, 'electricity', 100000)", now)
             assertEquals(6_000.0, expensesIn(db, now - 86_400_000L, now + 86_400_000L), 0.01)
             assertEquals(0.0, expensesIn(db, now + 86_400_000L, now + 172_800_000L), 0.01)
         } finally { db.close() }
