@@ -9,7 +9,7 @@ data class BillLineView(
     val ratePaise: Long,
     val discount: Double,
     val gstRate: Double,
-    val marginCost: Double,
+    val marginCost: Double = 0.0,
     val amountPaise: Long
 )
 
@@ -21,8 +21,8 @@ data class BillDetail(
     val phone: String,
     val gstin: String,
     val state: String,
-    val finance: String,
-    val buybackPaise: Long,
+    val finance: String = "",
+    val buybackPaise: Long = 0L,
     val addr1: String,
     val addr2: String,
     val landmark: String,
