@@ -70,6 +70,52 @@ object Schemes {
                 )
             }
 
+    /**
+     * The four states a claim moves through, in order. Ported from the Android app, which cycles
+     * them on tap: ELIGIBLE, then the letter goes to the brand, then the brand accepts it, then
+     * the money arrives.
+     */
+    val CLAIM_STATES = listOf("ELIGIBLE", "UPLOADED", "CLAIMED", "SETTLED")
+
+    /** The next state, or null when the claim has nowhere left to go. */
+    fun nextClaimStatus(current: String): String? {
+        val i = CLAIM_STATES.indexOf(current.uppercase())
+        if (i < 0) return CLAIM_STATES.first()
+        return CLAIM_STATES.getOrNull(i + 1)
+    }
+
+    /**
+     * Moves a claim to a named state.
+     *
+     * The Android app cycles SETTLED back round to ELIGIBLE, which would quietly un-settle money
+     * the shop has already received. Here SETTLED is final: a claim that was paid stays paid, and
+     * a correction is a fresh note, not a step backwards.
+     */
+    fun setClaimStatus(db: Db, claimId: Long, status: String): Boolean {
+        val wanted = status.trim().uppercase()
+        require(wanted in CLAIM_STATES) { "a claim is one of " + CLAIM_STATES.joinToString(", ") + " - not " + status }
+        val row = db.query("SELECT status FROM scheme_claims WHERE id = ?", claimId).firstOrNull()
+            ?: throw IllegalArgumentException("there is no claim " + claimId)
+        val now = (row["status"] as? String ?: "").uppercase()
+        require(now != "SETTLED") { "this claim is already settled - money received is not un-received" }
+        require(wanted != now) { "the claim is already " + now }
+        db.update("UPDATE scheme_claims SET status = ? WHERE id = ?", wanted, claimId)
+        return true
+    }
+
+    /** Advance one step. Returns the new state, or null when it cannot move. */
+    fun advanceClaim(db: Db, claimId: Long): String? {
+        val row = db.query("SELECT status FROM scheme_claims WHERE id = ?", claimId).firstOrNull()
+            ?: return null
+        val next = nextClaimStatus(row["status"] as? String ?: "") ?: return null
+        return if (setClaimStatus(db, claimId, next)) next else null
+    }
+
+    /** What is owed by the brands, split by how far each claim has got. */
+    fun claimTotals(db: Db): Map<String, Long> =
+        db.query("SELECT IFNULL(status,'ELIGIBLE') AS s, IFNULL(SUM(amount),0) AS v FROM scheme_claims GROUP BY s")
+            .associate { (it["s"] as? String ?: "ELIGIBLE") to ((it["v"] as? Number)?.toLong() ?: 0L) }
+
     fun claims(db: Db, limit: Int = 100): List<ClaimRow> =
         db.query("SELECT id, schemeId, billMs, inv, qty, amount, status FROM scheme_claims ORDER BY billMs DESC LIMIT ?", limit)
             .map {

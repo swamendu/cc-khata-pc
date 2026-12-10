@@ -1275,6 +1275,8 @@ private fun SchemesScreen(db: Db, reload: Int, onChanged: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Heading("Schemes", "What the brands owe the shop, and what has been earned")
         Spacer(Modifier.height(12.dp))
+
+        ClaimsCard(db) { onChanged() }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
                 Text("New per-unit scheme", fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -4091,6 +4093,67 @@ private fun QrSwitchCard(db: Db, onChanged: () -> Unit) {
                         onChanged()
                     },
                     modifier = Modifier.testTag("qrSwitch"))
+            }
+        }
+    }
+}
+
+/** What the brands owe, and how far each claim has got. */
+@Composable
+private fun ClaimsCard(db: Db, onChanged: () -> Unit) {
+    var reload by remember { mutableStateOf(0) }
+    var msg by remember { mutableStateOf("") }
+    val claims = remember(reload) { com.swamendu.cckhata.data.Schemes.claims(db, 60) }
+    val totals = remember(reload) { com.swamendu.cckhata.data.Schemes.claimTotals(db) }
+
+    fun inr(p: Long) = com.swamendu.cckhata.domain.Paise(p).format()
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text("Claims", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("What the brands owe. Tap a claim to move it along: eligible, then uploaded to the brand, then claimed, then settled.",
+                fontSize = 10.sp, color = Muted)
+            if (totals.isNotEmpty()) {
+                Spacer(Modifier.height(6.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    com.swamendu.cckhata.data.Schemes.CLAIM_STATES.forEach { st ->
+                        val v = totals[st] ?: 0L
+                        if (v > 0) Text(st.lowercase().replaceFirstChar { it.uppercase() } + " " + inr(v),
+                            fontSize = 10.sp, color = if (st == "SETTLED") ShopGreen else Muted)
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            if (claims.isEmpty()) {
+                Text("No claims yet - a scheme pays only on the bills that qualify.", fontSize = 10.sp, color = Muted)
+            }
+            claims.forEach { c ->
+                val next = com.swamendu.cckhata.data.Schemes.nextClaimStatus(c.status)
+                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text(c.inv, fontSize = 10.sp, modifier = Modifier.width(130.dp), maxLines = 1)
+                    Text(inr(c.amountPaise), fontSize = 11.sp, modifier = Modifier.width(110.dp))
+                    Text(c.status, fontSize = 10.sp,
+                        color = if (c.status == "SETTLED") ShopGreen else if (c.status == "CLAIMED") Blue else Muted,
+                        modifier = Modifier.weight(1f))
+                    if (next != null) {
+                        OutlinedButton(onClick = {
+                            try {
+                                com.swamendu.cckhata.data.Schemes.advanceClaim(db, c.id)
+                                msg = c.inv + " is now " + (com.swamendu.cckhata.data.Schemes.nextClaimStatus(c.status) ?: c.status)
+                                reload++; onChanged()
+                            } catch (e: Exception) {
+                                msg = "Could not move it: " + (e.message ?: e.toString())
+                            }
+                        }, modifier = Modifier.testTag("claim" + c.id)) { Text("Mark " + next.lowercase(), fontSize = 10.sp) }
+                    } else {
+                        Text("settled", fontSize = 10.sp, color = ShopGreen)
+                    }
+                }
+            }
+            if (msg.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(msg, fontSize = 10.sp, color = Muted)
             }
         }
     }
