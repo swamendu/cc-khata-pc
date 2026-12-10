@@ -83,6 +83,8 @@ class GoldenBillTest {
         }
 
         if (failures.isNotEmpty()) {
+            println("GOLDEN DISAGREEMENTS:")
+            failures.take(20).forEach { println("  " + it) }
             fail(failures.take(12).joinToString("\n") +
                 "\n... ${failures.size} disagreement(s) over ${cases.size} cases; worst was ${worst} at line $worstAt")
         }
