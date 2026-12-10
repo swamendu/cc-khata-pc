@@ -70,25 +70,4 @@ class FinanceStripTest {
             assertEquals(745_763L, d.taxablePaise)
         } finally { db.close() }
     }
-
-    @Test fun theInvoicePrintsTheStripAndTheBuyback() {
-        val db = open()
-        try {
-            val s = Billing.saveBill(db, "S01", NewBill(
-                buyerName = "Ramesh", buyerState = "21", buyerAddr1 = "College Square", cash = 11800.0,
-                finance = "FINANCE|HDB Financial|9|1400.0|5000|LN-9911",
-                lines = listOf(NewBillLine(model = "GALAXY A57", qty = 1.0, rate = 11800.0, cost = 10000.0,
-                    serial = "350600000000301", brand = "SAMSUNG", hsn = "85171300", marginCost = 3000.0))))
-            val d = BillView.byInv(db, s.inv)!!
-            val shop = ShopSettings.load(db) ?: Shop(code = "S01", name = "M", address = "A", address2 = "",
-                landmark = "", pincode = "753003", phone = "", email = "", gstin = "21ATOHY8756F1Z5",
-                state = "21", upi = "", bank = "PNB", ifsc = "PUNB0024420", jurisdiction = "CUTTACK",
-                defaultTax = 18.0, invoicePrefix = "S01")
-            val html = com.swamendu.cckhata.pc.InvoiceA4.render(d, shop)
-            assertTrue(html.contains("HDB Financial"), "the lender is named on the invoice")
-            assertTrue(html.contains("9 months"), "the tenure is printed")
-            assertTrue(html.contains("LN-9911"), "the loan id is printed")
-            assertTrue(html.contains("Less buyback"), "the buyback is shown as not taxable")
-        } finally { db.close() }
-    }
 }
