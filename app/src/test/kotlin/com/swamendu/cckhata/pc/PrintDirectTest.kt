@@ -23,7 +23,7 @@ class PrintDirectTest {
         buyer = "MANOJ BEHERA", phone = "9340571642", gstin = "", state = "21",
         addr1 = "248, BAJRAKABATI ROAD", addr2 = "CUTTACK", landmark = "", pin = "753002",
         lines = listOf(BillLineView("OPPO RENO 15 5G 8/256", "OPPO", "354445381157604", "85171300",
-            1.0, 4_599_900L, 0.0, 18.0, 4_599_900L)),
+            1.0, 4_599_900L, 0.0, 18.0, 0.0, 4_599_900L)),
         taxablePaise = 3_898_200L, cgstPaise = 350_850L, sgstPaise = 350_850L, igstPaise = 0L,
         totalPaise = 4_599_900L, paidPaise = 4_599_900L, balancePaise = 0L,
         cashPaise = 0L, upiPaise = 0L, cardPaise = 4_599_900L,
