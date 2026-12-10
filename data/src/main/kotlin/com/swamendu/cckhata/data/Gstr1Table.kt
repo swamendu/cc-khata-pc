@@ -75,9 +75,10 @@ object Gstr1Table {
             fun p(k: String) = String.format(Locale.ENGLISH, "%.2f", ((r[k] as? Number)?.toLong() ?: 0L) / 100.0)
             fun t(k: String) = (r[k] as? String ?: "").replace(",", " ")
             val cancelled = ((r["cx"] as? Number)?.toInt() ?: 0) != 0
+            // the invoice value is what was supplied: taxable plus tax, before any trade-in
+            val invoiceValue = listOf("tx", "c", "s", "i").sumOf { (r[it] as? Number)?.toLong() ?: 0L } / 100.0
             val section = if (cancelled) "cancelled" else com.swamendu.cckhata.domain.gstrSection(
-                t("g"), ((r["t"] as? Number)?.toLong() ?: 0L) / 100.0,
-                ((r["isx"] as? Number)?.toInt() ?: 0) != 0
+                t("g"), invoiceValue, ((r["isx"] as? Number)?.toInt() ?: 0) != 0, fromMs
             )
             sb.append(listOf(
                 t("g"), t("inv"), t("d"), t("b"), section,

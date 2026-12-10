@@ -111,9 +111,9 @@ object HealthCheck {
 
         // ---- GST classification
         check("GST", "B2B, B2C large and B2C small classify correctly", "This is a code fault. Do not bill on this build - report it.") {
-            val b2b = gstrSection("21ABCDE1234F1Z5", 1000.0, false) == "B2B"
-            val large = gstrSection("", 300000.0, true) == "B2C large"
-            val small = gstrSection("", 300000.0, false) == "B2C small"
+            val b2b = gstrSection("21ABCDE1234F1Z5", 1000.0, false, System.currentTimeMillis()) == "B2B"
+            val large = gstrSection("", 300000.0, true, System.currentTimeMillis()) == "B2C large"
+            val small = gstrSection("", 300000.0, false, System.currentTimeMillis()) == "B2C small"
             (b2b && large && small) to ("B2B, B2C large at Rs 3,00,000 inter-state, B2C small otherwise")
         }
 
@@ -171,7 +171,7 @@ object HealthCheck {
         c("Invoice numbering", "A number is 16 characters or fewer") {
             val n = InvoiceNumber.format("S01", "2627", 1); (n.length <= 16) to n
         }
-        c("GST", "B2B classifies correctly") { (gstrSection("21ABCDE1234F1Z5", 1.0, false) == "B2B") to "B2B" }
+        c("GST", "B2B classifies correctly") { (gstrSection("21ABCDE1234F1Z5", 1.0, false, System.currentTimeMillis()) == "B2B") to "B2B" }
         c("Data files", "The pincode directory loads") {
             val h = Pincodes.exact("753003"); (h?.state == "21") to ("753003 -> " + (h?.state ?: "?"))
         }
