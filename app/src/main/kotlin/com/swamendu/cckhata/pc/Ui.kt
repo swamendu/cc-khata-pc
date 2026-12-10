@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -3942,9 +3943,10 @@ private fun CreditNotesCard(db: Db, start: Long, end: Long, onChanged: () -> Uni
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(inv, { inv = it }, label = { Text("Bill number") },
-                    singleLine = true, modifier = Modifier.width(220.dp))
+                    singleLine = true,
+                    modifier = Modifier.width(220.dp).testTag("cnBill"))
                 OutlinedTextField(reason, { reason = it }, label = { Text("Reason") },
-                    singleLine = true, modifier = Modifier.weight(1f))
+                    singleLine = true, modifier = Modifier.weight(1f).testTag("cnReason"))
                 Button(onClick = {
                     val r = com.swamendu.cckhata.data.CreditNotes.issue(db, inv, reason, "", "S01")
                     if (r.contains("already") || r.contains("reason") || r.contains("read")) {
@@ -3955,7 +3957,7 @@ private fun CreditNotesCard(db: Db, start: Long, end: Long, onChanged: () -> Uni
                         onChanged()
                     }
                     reload++
-                }) { Text("Issue") }
+                }, modifier = Modifier.testTag("cnIssue")) { Text("Issue") }
             }
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
