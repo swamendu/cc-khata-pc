@@ -145,9 +145,9 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                     Spacer(Modifier.height(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(buyer, { buyer = it }, label = { Text("Name") },
-                            singleLine = true, modifier = Modifier.weight(2f))
+                            singleLine = true, modifier = Modifier.weight(2f).testTag("billBuyer"))
                         OutlinedTextField(phone, { phone = it }, label = { Text("Phone") },
-                            singleLine = true, modifier = Modifier.weight(1.2f))
+                            singleLine = true, modifier = Modifier.weight(1.2f).testTag("billPhone"))
                         OutlinedTextField(bgst, { bgst = it }, label = { Text("GSTIN") },
                             singleLine = true, modifier = Modifier.weight(1.6f))
                     }
@@ -243,8 +243,10 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                                     }
                                 }
                             }, singleLine = true, modifier = Modifier.weight(1.4f))
-                            OutlinedTextField(d.qty, { d.qty = it }, singleLine = true, modifier = Modifier.width(60.dp))
-                            OutlinedTextField(d.rate, { d.rate = it }, singleLine = true, modifier = Modifier.width(90.dp))
+                            OutlinedTextField(d.qty, { d.qty = it }, singleLine = true,
+                                modifier = Modifier.width(60.dp).testTag("qty" + i))
+                            OutlinedTextField(d.rate, { d.rate = it }, singleLine = true,
+                                modifier = Modifier.width(90.dp).testTag("rate" + i))
                             OutlinedTextField(d.disc, { d.disc = it }, singleLine = true, modifier = Modifier.width(60.dp))
                             OutlinedTextField(d.gst, { d.gst = it }, singleLine = true, modifier = Modifier.width(60.dp))
                             OutlinedTextField(d.cost, { d.cost = it }, singleLine = true, modifier = Modifier.width(90.dp))
@@ -366,7 +368,7 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                             message = "Could not save: " + (e.message ?: e.toString())
                         }
                     },
-                    modifier = Modifier.height(52.dp)
+                    modifier = Modifier.height(52.dp).testTag("saveBill")
                 ) { Text("Save and print") }
             }
         }
