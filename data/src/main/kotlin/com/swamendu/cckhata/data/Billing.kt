@@ -131,6 +131,14 @@ object Billing {
             val gstin = branch?.get("gstin") as? String ?: ""
             val series = inv.substringBeforeLast('/', inv)
 
+            // a bill is a list of things that were sold, and each of them has a name. A line
+            // with nothing in it used to save: the stock guard skipped it because it had neither
+            // a serial nor a model, and the invoice went out with a blank row.
+            val unnamed = bill.lines.indexOfFirst { it.model.isBlank() }
+            if (unnamed >= 0) {
+                throw IllegalStateException("line " + (unnamed + 1) + " has no product name")
+            }
+
             // the one rule that blocks: no serial in stock, no bill
             val entries = Stock.entries(db, outletCode)
             for (l in bill.lines) {

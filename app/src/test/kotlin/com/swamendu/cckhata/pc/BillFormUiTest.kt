@@ -134,6 +134,23 @@ class BillFormUiTest {
         } finally { db.close() }
     }
 
+    @Test fun clickingSaveWithNoProductNameWritesNothing() = runComposeUiTest {
+        val db = seeded()
+        try {
+            setContent { BillScreen(db, "owner") { } }
+            // a name and a rate, but no product - the hole the last stage found
+            onNodeWithTag("billBuyer").performTextInput("Ramesh Das")
+            onNodeWithTag("billPhone").performTextInput("9820000001")
+            onNodeWithTag("rate0").performTextClearance()
+            onNodeWithTag("rate0").performTextInput("11800")
+            onNodeWithTag("saveBill").performClick()
+            waitForIdle()
+
+            assertEquals(0, bills(db).size, "nothing is written for a nameless line")
+            assertEquals(2, StockReport.summary(db).units, "and nothing left the shelf")
+        } finally { db.close() }
+    }
+
     @Test fun twoBillsTypedOneAfterAnotherGetDifferentNumbers() = runComposeUiTest {
         val db = seeded()
         try {
