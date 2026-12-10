@@ -937,6 +937,9 @@ private fun BackupScreen(db: Db) {
         Text("Restore replaces matching rows and adds the rest. Take a backup of the current data first - " +
              "a restore into a shop that already has bills will merge, not clear.", fontSize = 11.sp, color = Muted)
     }
+    Spacer(Modifier.height(12.dp))
+    AutoBackupCard(db, reload, onChanged)
+
 }
 
 @Composable
@@ -3716,6 +3719,74 @@ private fun ImportCard(db: Db, onChanged: () -> Unit) {
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
                 Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AutoBackupCard(db: Db, reload: Int, onChanged: () -> Unit) {
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(true) }
+    var mergeText by remember { mutableStateOf("") }
+    var report by remember { mutableStateOf<com.swamendu.cckhata.data.MergeReport?>(null) }
+    val root = remember { java.io.File(System.getProperty("user.home"), ".cc-khata") }
+    val files = remember(reload, msg) { com.swamendu.cckhata.data.AutoBackup.files(root) }
+    val due = remember(reload, msg) { com.swamendu.cckhata.data.AutoBackup.isDue(db) }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text("Automatic backups", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("A copy is taken once every twenty hours - not twenty-four, so a shop that opens early " +
+                "still gets its copy that morning. The newest seven are kept.",
+                fontSize = 10.sp, color = Muted)
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = {
+                    val f = com.swamendu.cckhata.data.AutoBackup.run(db, root)
+                    if (f == null) { ok = false; msg = "Could not write the copy" }
+                    else { ok = true; msg = "Wrote " + f.name }
+                    onChanged()
+                }) { Text("Take a copy now") }
+                Text(if (due) "A copy is due" else "Up to date", fontSize = 11.sp,
+                    color = if (due) Warn else ShopGreen,
+                    modifier = Modifier.align(androidx.compose.ui.Alignment.CenterVertically))
+            }
+            if (files.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                files.take(7).forEach { f ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 1.dp)) {
+                        Text(f.name, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                        Text((f.length() / 1024).toString() + " KB", fontSize = 11.sp, color = Muted)
+                    }
+                }
+            }
+            if (msg.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
+            }
+            Spacer(Modifier.height(12.dp))
+            Text("Merge from another PC", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Brings in what this machine does not have and touches nothing it already does. " +
+                "Matched on phone number, IMEI and invoice number - never on a row id.",
+                fontSize = 10.sp, color = Muted)
+            Spacer(Modifier.height(6.dp))
+            OutlinedTextField(mergeText, { mergeText = it; report = null },
+                label = { Text("Paste the backup text from the other PC") },
+                modifier = Modifier.fillMaxWidth().height(90.dp))
+            Spacer(Modifier.height(6.dp))
+            Button(onClick = {
+                val r = com.swamendu.cckhata.data.Merge.fromJson(db, mergeText)
+                report = r
+                onChanged()
+            }) { Text("Merge") }
+            val r = report
+            if (r != null) {
+                Spacer(Modifier.height(6.dp))
+                if (!r.ok) Text(r.error, fontSize = 11.sp, color = Bad)
+                else Text("Brought in " + r.customers + " customers, " + r.units + " units, " +
+                    r.bills + " bills. Left alone: " + r.skipped + ".",
+                    fontSize = 11.sp, color = ShopGreen)
             }
         }
     }
