@@ -209,6 +209,7 @@ object Schema {
         "purchase_lines" to listOf("cost"),
         "sales_day" to listOf("value", "cogs"),
         "price_drops" to listOf("oldDp", "newDp", "claimAmt"),
+        "credit_notes" to listOf("taxable", "cgst", "sgst", "igst", "tax", "total"),
         "trade_ins" to listOf("buyback", "resalePrice", "vendorRate"),
         "audit_lines" to listOf("cost")
     )

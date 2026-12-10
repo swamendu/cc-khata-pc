@@ -42,6 +42,8 @@ data class BillDetail(
     val cancelReason: String
 ) {
     val interState: Boolean get() = igstPaise > 0
+    /** The tax on the bill, which is what a credit note has to reverse exactly. */
+    fun taxPaise(): Long = cgstPaise + sgstPaise + igstPaise
 }
 
 /** One bill, read back from the row it was saved as - never from whatever is on a form now. */

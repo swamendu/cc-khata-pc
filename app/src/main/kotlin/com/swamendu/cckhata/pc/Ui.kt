@@ -604,6 +604,9 @@ private fun GstScreen(db: Db, reload: Int, onChanged: () -> Unit = {}) {
             }
         }
     }
+    Spacer(Modifier.height(12.dp))
+    CreditNotesCard(db, start, end, onChanged)
+
 }
 
 @Composable
@@ -3868,6 +3871,65 @@ private fun PriceDropsCard(db: Db) {
                             fontWeight = FontWeight.Bold, color = ShopGreen)
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CreditNotesCard(db: Db, start: Long, end: Long, onChanged: () -> Unit) {
+    var inv by remember { mutableStateOf("") }
+    var reason by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(true) }
+    var reload by remember { mutableStateOf(0) }
+    val notes = remember(reload) { com.swamendu.cckhata.data.CreditNotes.list(db, start, end) }
+    val cnTaxable = notes.sumOf { it.taxablePaise }
+    val cnTax = notes.sumOf { it.taxPaise }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text("Credit notes", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("A wrong bill from a filed month needs a credit note, not a cancellation. " +
+                "It reverses the bill's exact tax, in the month it is issued.",
+                fontSize = 10.sp, color = Muted)
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(inv, { inv = it }, label = { Text("Bill number") },
+                    singleLine = true, modifier = Modifier.width(220.dp))
+                OutlinedTextField(reason, { reason = it }, label = { Text("Reason") },
+                    singleLine = true, modifier = Modifier.weight(1f))
+                Button(onClick = {
+                    val r = com.swamendu.cckhata.data.CreditNotes.issue(db, inv, reason, "", "S01")
+                    if (r.contains("already") || r.contains("reason") || r.contains("read")) {
+                        ok = false; msg = r
+                    } else {
+                        ok = true; msg = "Issued " + r
+                        inv = ""; reason = ""
+                        onChanged()
+                    }
+                    reload++
+                }) { Text("Issue") }
+            }
+            if (msg.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
+            }
+            if (notes.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                notes.forEach { n ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 1.dp)) {
+                        Text(n.cnNo, fontSize = 11.sp, modifier = Modifier.width(180.dp))
+                        Text(n.billInv, fontSize = 11.sp, color = Muted, modifier = Modifier.width(150.dp))
+                        Text(n.reason, fontSize = 11.sp, color = Muted, modifier = Modifier.weight(1f))
+                        Text("\u2212" + com.swamendu.cckhata.domain.Paise(n.totalPaise).format(),
+                            fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Warn)
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                Text("Less credit notes: \u2212" + com.swamendu.cckhata.domain.Paise(cnTaxable).format() +
+                    " taxable, \u2212" + com.swamendu.cckhata.domain.Paise(cnTax).format() + " tax",
+                    fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Warn)
             }
         }
     }
