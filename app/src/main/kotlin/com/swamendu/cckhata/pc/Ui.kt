@@ -269,6 +269,17 @@ private fun Bills(db: Db, reload: Int) {
                             Text(if (d.buyer.isBlank()) "Walk-in customer" else d.buyer,
                                 fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
+                        if (d.quote) {
+                            Text(if (d.convertedTo.isBlank()) "QUOTATION" else "QUOTATION - billed as " + d.convertedTo,
+                                fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Warn)
+                            if (d.convertedTo.isBlank() && !d.cancelled) {
+                                Button(onClick = {
+                                    val r = com.swamendu.cckhata.data.Quotations.convert(db, d.inv)
+                                    if (r.contains("/")) selected = r
+                                    reload++
+                                }, modifier = Modifier.testTag("convertQuote")) { Text("Make this a bill", fontSize = 10.sp) }
+                            }
+                        }
                         OutlinedButton(onClick = { selected = null }) { Text("close", fontSize = 10.sp) }
                     }
                     Spacer(Modifier.height(8.dp))

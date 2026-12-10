@@ -39,7 +39,11 @@ data class BillDetail(
     val upiPaise: Long,
     val cardPaise: Long,
     val cancelled: Boolean,
-    val cancelReason: String
+    val cancelReason: String,
+    /** A quotation: numbered and printed, but never a sale. */
+    val quote: Boolean = false,
+    /** When a quotation has been turned into a bill, the bill's number. */
+    val convertedTo: String = ""
 ) {
     val interState: Boolean get() = igstPaise > 0
     /** The tax on the bill, which is what a credit note has to reverse exactly. */
@@ -91,7 +95,8 @@ object BillView {
             """SELECT ms, inv, date, buyer, bphone, bgst, bstate, lines, taxable, cgst, sgst, igst,
                       total, paid, balance, cash, upi, card, cancelled, cancelReason,
                       IFNULL(baddr1,'') AS a1, IFNULL(baddr2,'') AS a2, IFNULL(blmk,'') AS lm,
-                      IFNULL(bpin,'') AS pin, IFNULL(finance,'') AS fin
+                      IFNULL(bpin,'') AS pin, IFNULL(finance,'') AS fin,
+                      IFNULL(quote,0) AS q, IFNULL(convertedTo,'') AS conv
                FROM bills WHERE inv = ?""", inv.trim()
         ).firstOrNull() ?: return null
 
@@ -120,6 +125,8 @@ object BillView {
             buyer = r["buyer"] as? String ?: "", phone = r["bphone"] as? String ?: "",
             gstin = r["bgst"] as? String ?: "", state = r["bstate"] as? String ?: "",
             finance = r["fin"] as? String ?: "",
+            quote = ((r["q"] as? Number)?.toInt() ?: 0) != 0,
+            convertedTo = r["conv"] as? String ?: "",
             buybackPaise = lines.sumOf { Math.round(it.marginCost * 100) },
             addr1 = r["a1"] as? String ?: "", addr2 = r["a2"] as? String ?: "",
             landmark = r["lm"] as? String ?: "", pin = r["pin"] as? String ?: "",
