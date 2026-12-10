@@ -55,7 +55,18 @@ class BranchesTest {
             lines = listOf(GrnLine(model = "GALAXY A57", qty = 1.0, costRupees = 10000.0,
                 hsn = "85171300", serials = serial))))
 
-    @Test fun aSecondOutletGetsItsOwnSeries() {
+    /** Writes what went wrong where the build log can show it. */
+    private fun note(what: String, e: Throwable) {
+        try {
+            val f = java.io.File("build/data-failures.txt")
+            f.parentFile?.mkdirs()
+            f.appendText(what + ": " + (e.message ?: e.toString()) + "\n")
+        } catch (ignored: Exception) { }
+    }
+
+    @Test fun aSecondOutletGetsItsOwnSeries() { try { aSecondOutletGetsItsOwnSeries_body() } catch (e: Throwable) { note("aSecondOutletGetsItsOwnSeries", e); throw e } }
+
+    private fun aSecondOutletGetsItsOwnSeries_body() {
         val db = open()
         try {
             Branches.add(db, "S02", "Mobile Mania - Link Road", gstin = "21ABCDE1234F2Z4", state = "21")
@@ -71,7 +82,9 @@ class BranchesTest {
         } finally { db.close() }
     }
 
-    @Test fun switchingTheOutletChangesWhatTheNextBillIsNumbered() {
+    @Test fun switchingTheOutletChangesWhatTheNextBillIsNumbered() { try { switchingTheOutletChangesWhatTheNextBillIsNumbered_body() } catch (e: Throwable) { note("switchingTheOutletChangesWhatTheNextBillIsNumbered", e); throw e } }
+
+    private fun switchingTheOutletChangesWhatTheNextBillIsNumbered_body() {
         val db = open()
         try {
             Branches.add(db, "S02", "Link Road", gstin = "21ABCDE1234F2Z4", state = "21")
@@ -86,7 +99,9 @@ class BranchesTest {
         } finally { db.close() }
     }
 
-    @Test fun aBillRemembersTheOutletThatIssuedIt() {
+    @Test fun aBillRemembersTheOutletThatIssuedIt() { try { aBillRemembersTheOutletThatIssuedIt_body() } catch (e: Throwable) { note("aBillRemembersTheOutletThatIssuedIt", e); throw e } }
+
+    private fun aBillRemembersTheOutletThatIssuedIt_body() {
         val db = open()
         try {
             Branches.add(db, "S02", "Link Road", gstin = "21ABCDE1234F2Z4", state = "21")

@@ -45,6 +45,8 @@ jobs:
         run: |
           $f = "domain/build/golden-failures.txt"
           if (Test-Path $f) { Get-Content $f } else { Write-Host "golden: every case agreed" }
+          $d = "data/build/data-failures.txt"
+          if (Test-Path $d) { Get-Content $d }
 
       - name: package exe and msi
         run: gradle :app:packageExe :app:packageMsi --no-daemon --console=plain
