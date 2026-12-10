@@ -118,7 +118,7 @@ object BillView {
             buyer = r["buyer"] as? String ?: "", phone = r["bphone"] as? String ?: "",
             gstin = r["bgst"] as? String ?: "", state = r["bstate"] as? String ?: "",
             finance = r["fin"] as? String ?: "",
-            buybackPaise = lineViews.sumOf { Math.round(it.marginCost * 100) },
+            buybackPaise = lines.sumOf { Math.round(it.marginCost * 100) },
             addr1 = r["a1"] as? String ?: "", addr2 = r["a2"] as? String ?: "",
             landmark = r["lm"] as? String ?: "", pin = r["pin"] as? String ?: "",
             lines = lines,
