@@ -94,6 +94,22 @@ class BarcodeScanTest {
         } finally { db.close() }
     }
 
+    @Test fun aSerialThatIsNotInStockCannotBeBilledEvenByHand() {
+        val db = open()
+        try {
+            var message = ""
+            try {
+                Billing.saveBill(db, "S01", NewBill(
+                    buyerName = "Ramesh", buyerState = "21", buyerAddr1 = "College Square", cash = 11800.0,
+                    lines = listOf(NewBillLine(model = "GALAXY A57", qty = 1.0, rate = 11800.0, cost = 10000.0,
+                        serial = "350600000000399", brand = "SAMSUNG", hsn = "85171300"))))
+            } catch (e: Exception) { message = e.message ?: "" }
+            assertTrue(message.isNotBlank(), "the bill is refused, not saved with a phone the shop does not have")
+            assertEquals(0, (db.query("SELECT COUNT(*) AS n FROM bills").first()["n"] as Number).toInt())
+            assertEquals(2, com.swamendu.cckhata.data.StockReport.summary(db).units, "and the shelf is untouched")
+        } finally { db.close() }
+    }
+
     @Test fun typingTheNumberByHandStillWorks() {
         val db = open()
         try {
