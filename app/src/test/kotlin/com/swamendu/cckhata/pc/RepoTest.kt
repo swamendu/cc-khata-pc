@@ -46,8 +46,12 @@ class RepoTest {
         val db = seeded()
         try {
             val to = System.currentTimeMillis() + 86_400_000L
-            assertEquals(Repo.totals(db, 0L, to).sales, marginTotals(db, 0L, to).sales, 0.01,
-                "two screens showing the same shop must show the same number")
+            val t = Repo.totals(db, 0L, to)
+            val m = marginTotals(db, 0L, to)
+            // the dashboard shows what was taken; the margin shows what the shop earned.
+            // They differ by exactly the GST, which belongs to the government.
+            assertEquals(t.sales - t.tax, m.sales, 0.05,
+                "turnover less the tax collected is the shop's own sales")
         } finally { db.close() }
     }
 

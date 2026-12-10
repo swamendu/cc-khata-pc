@@ -7,7 +7,9 @@ data class BillRow(
     val total: Double, val cogs: Double, val branch: String, val salesman: String
 )
 
-data class Totals(val bills: Int, val sales: Double, val cogs: Double, val noCost: Int) {
+data class Totals(val bills: Int, val sales: Double, val cogs: Double, val noCost: Int,
+                  /** The GST inside [sales] - collected for the government, not earned. */
+                  val tax: Double = 0.0) {
     val gross: Double get() = sales - cogs
 }
 
@@ -35,7 +37,8 @@ object Repo {
         val rows = db.query(
             // the columns hold PAISE; dividing here is what stops the dashboard reading 100x
             """SELECT COUNT(*) AS n, IFNULL(SUM(total),0)/100.0 AS s, IFNULL(SUM(cogs),0)/100.0 AS c,
-                      SUM(CASE WHEN IFNULL(cogs,0) <= 400 THEN 1 ELSE 0 END) AS nc
+                      SUM(CASE WHEN IFNULL(cogs,0) <= 400 THEN 1 ELSE 0 END) AS nc,
+                      IFNULL(SUM(tax),0)/100.0 AS tx
                FROM bills WHERE ms >= ? AND ms < ? AND IFNULL(quote,0)=0 AND IFNULL(cancelled,0)=0""",
             fromMs, toMs
         )
@@ -44,7 +47,8 @@ object Repo {
             bills = (r["n"] as? Number)?.toInt() ?: 0,
             sales = (r["s"] as? Number)?.toDouble() ?: 0.0,
             cogs = (r["c"] as? Number)?.toDouble() ?: 0.0,
-            noCost = (r["nc"] as? Number)?.toInt() ?: 0
+            noCost = (r["nc"] as? Number)?.toInt() ?: 0,
+            tax = (r["tx"] as? Number)?.toDouble() ?: 0.0
         )
     }
 
