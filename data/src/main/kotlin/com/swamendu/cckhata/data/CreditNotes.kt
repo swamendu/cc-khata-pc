@@ -42,11 +42,14 @@ object CreditNotes {
         val ddmm = String.format(Locale.ENGLISH, "%02d%02d",
             c.get(Calendar.DAY_OF_MONTH), c.get(Calendar.MONTH) + 1)
         val fy = fyStartYear(now)
-        val fy4 = "" + fy + ((fy + 1) % 100).toString().padStart(2, '0')
+        // two digits of each year, as a bill number uses: 2627
+        val fy4 = (fy % 100).toString().padStart(2, '0') + ((fy + 1) % 100).toString().padStart(2, '0')
         val prefix = series + "/" + fy4 + "/" + ddmm + "-"
         val used = (db.query("SELECT COUNT(*) AS n FROM credit_notes WHERE cnNo LIKE ?", prefix + "%")
             .firstOrNull()?.get("n") as? Number)?.toInt() ?: 0
-        return prefix + "C" + String.format(Locale.ENGLISH, "%02d", (used + 1).coerceAtMost(99))
+        // the hyphen before the serial marks a credit note, and the whole thing is sixteen
+        // characters - the same width as a bill number, so the two can never collide
+        return prefix + String.format(Locale.ENGLISH, "%02d", (used + 1).coerceAtMost(99))
     }
 
     /**

@@ -56,8 +56,8 @@ class CreditNoteTest {
             val now = System.currentTimeMillis()
             val bill = sell(db, now)
             val cnNo = CreditNotes.issue(db, bill.inv, "returned", "", "S01", now)
-            assertTrue(cnNo.contains("-C"), "the hyphen before the serial marks a credit note: " + cnNo)
-            assertTrue(cnNo.length <= 16, "and it still fits the sixteen characters: " + cnNo.length)
+            assertTrue(cnNo.contains("-"), "the hyphen before the serial marks a credit note: " + cnNo)
+            assertEquals(16, cnNo.length, "and it is exactly sixteen characters: " + cnNo)
             assertTrue(cnNo != bill.inv)
         } finally { db.close() }
     }
