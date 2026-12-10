@@ -34,7 +34,7 @@ class DebitNoteTest {
             assertEquals(2, StockReport.summary(db).units)
             val no = DebitNotes.issue(db, "Sri Mobiles", "GALAXY A57", "350600000000301",
                 qty = 1, taxableRupees = 10000.0, gstRupees = 1800.0, reason = "dead on arrival")
-            assertTrue(no.startsWith("DRN/"), no)
+            assertTrue(no.startsWith("D01/2627/"), no)
             assertEquals(1, StockReport.summary(db).units, "the unit has gone back")
             val st = db.query("SELECT status FROM units WHERE serial1 = '350600000000301'").firstOrNull()
             assertEquals("RETURNED", st?.get("status"), "and it is never erased")
@@ -62,8 +62,8 @@ class DebitNoteTest {
         try {
             val no = DebitNotes.issue(db, "Sri Mobiles", "GALAXY A57", "350600000000301",
                 qty = 1, taxableRupees = 100.0, gstRupees = 18.0, reason = "faulty")
-            assertEquals(16, no.length, no)
-            assertTrue(no.startsWith("DRN/"), "a debit note says so in its own series: " + no)
+            assertEquals(14, no.length, no)
+            assertTrue(no.startsWith("D01/2627/"), "a debit note says so in its own series: " + no)
         } finally { db.close() }
     }
 
@@ -75,7 +75,7 @@ class DebitNoteTest {
             val b = DebitNotes.issue(db, "Sri Mobiles", "GALAXY A57", "350600000000302",
                 qty = 1, taxableRupees = 100.0, gstRupees = 18.0, reason = "faulty")
             assertTrue(a != b)
-            assertTrue(a.endsWith("01") && b.endsWith("02"))
+            assertTrue(a.endsWith("00001") && b.endsWith("00002"), a + " / " + b)
         } finally { db.close() }
     }
 

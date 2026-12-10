@@ -22,19 +22,25 @@ data class DebitNote(
  */
 object DebitNotes {
 
-    private const val SERIES = "DRN"
-
-    fun nextNumber(db: Db, now: Long = System.currentTimeMillis()): String {
+    /**
+     * A debit note has its own annual series, exactly as an invoice does:
+     *
+     *     S01/2627/00001   a tax invoice
+     *     D01/2627/00001   a debit note
+     *
+     * Fourteen characters, one series for the whole financial year, no date in the number.
+     */
+    fun nextNumber(db: Db, branch: String = "S01", now: Long = System.currentTimeMillis()): String {
         val c = Calendar.getInstance().apply { timeInMillis = now }
-        val ddmm = String.format(Locale.ENGLISH, "%02d%02d",
-            c.get(Calendar.DAY_OF_MONTH), c.get(Calendar.MONTH) + 1)
         val y = c.get(Calendar.YEAR)
         val fy = if (c.get(Calendar.MONTH) + 1 >= 4) y else y - 1
         val fy4 = (fy % 100).toString().padStart(2, '0') + ((fy + 1) % 100).toString().padStart(2, '0')
-        val prefix = SERIES + "/" + fy4 + "/" + ddmm + "-"
+        val prefix = "D" + branch.drop(1) + "/" + fy4 + "/"
         val used = (db.query("SELECT COUNT(*) AS n FROM debit_notes WHERE no LIKE ?", prefix + "%")
             .firstOrNull()?.get("n") as? Number)?.toInt() ?: 0
-        return prefix + String.format(Locale.ENGLISH, "%02d", (used + 1).coerceAtMost(99))
+        val n = prefix + String.format(Locale.ENGLISH, "%05d", used + 1)
+        check(n.length <= 16) { "a debit note number may not exceed sixteen characters: " + n }
+        return n
     }
 
     /**
@@ -66,7 +72,7 @@ object DebitNotes {
             if (status != "IN_STOCK") return "Serial " + serial + " is not in stock (" + status + ")"
         }
 
-        val no = nextNumber(db, now)
+        val no = nextNumber(db, branch, now)
         val taxable = Math.round(taxableRupees * 100)
         val gst = Math.round(gstRupees * 100)
         return db.tx {

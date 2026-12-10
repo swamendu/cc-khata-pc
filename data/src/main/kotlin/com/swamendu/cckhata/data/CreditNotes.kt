@@ -37,19 +37,27 @@ object CreditNotes {
         }.timeInMillis
     }
 
+    /**
+     * A credit note has its own annual series, exactly as an invoice does:
+     *
+     *     S01/2627/00001   a tax invoice
+     *     C01/2627/00001   a credit note
+     *
+     * Fourteen characters, one series for the whole financial year. The old form carried the day
+     * (S01/2627/0912-01), which started a fresh series every morning and ran out at ninety-nine
+     * notes - six hundred series a month in the return instead of one.
+     */
     fun nextNumber(db: Db, series: String, now: Long = System.currentTimeMillis()): String {
-        val c = Calendar.getInstance().apply { timeInMillis = now }
-        val ddmm = String.format(Locale.ENGLISH, "%02d%02d",
-            c.get(Calendar.DAY_OF_MONTH), c.get(Calendar.MONTH) + 1)
         val fy = fyStartYear(now)
         // two digits of each year, as a bill number uses: 2627
         val fy4 = (fy % 100).toString().padStart(2, '0') + ((fy + 1) % 100).toString().padStart(2, '0')
-        val prefix = series + "/" + fy4 + "/" + ddmm + "-"
+        // C in place of the outlet's S, so the branch still shows and the two can never be confused
+        val prefix = "C" + series.drop(1) + "/" + fy4 + "/"
         val used = (db.query("SELECT COUNT(*) AS n FROM credit_notes WHERE cnNo LIKE ?", prefix + "%")
             .firstOrNull()?.get("n") as? Number)?.toInt() ?: 0
-        // the hyphen before the serial marks a credit note, and the whole thing is sixteen
-        // characters - the same width as a bill number, so the two can never collide
-        return prefix + String.format(Locale.ENGLISH, "%02d", (used + 1).coerceAtMost(99))
+        val n = prefix + String.format(Locale.ENGLISH, "%05d", used + 1)
+        check(n.length <= 16) { "a credit note number may not exceed sixteen characters: " + n }
+        return n
     }
 
     /**

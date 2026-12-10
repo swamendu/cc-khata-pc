@@ -39,7 +39,7 @@ class CreditNoteTest {
             val now = System.currentTimeMillis()
             val bill = sell(db, now)
             val cnNo = CreditNotes.issue(db, bill.inv, "customer returned the phone", "Ramesh (owner)", "S01", now)
-            assertTrue(cnNo.startsWith("S01/2627/"), cnNo)
+            assertTrue(cnNo.startsWith("C01/2627/"), cnNo)
             val cn = CreditNotes.list(db, now - 86_400_000L, now + 86_400_000L).first()
             val b = BillView.byInv(db, bill.inv)!!
             assertEquals(b.taxablePaise, cn.taxablePaise, "the taxable value is copied, not recomputed")
@@ -56,8 +56,9 @@ class CreditNoteTest {
             val now = System.currentTimeMillis()
             val bill = sell(db, now)
             val cnNo = CreditNotes.issue(db, bill.inv, "returned", "", "S01", now)
-            assertTrue(cnNo.contains("-"), "the hyphen before the serial marks a credit note: " + cnNo)
-            assertEquals(16, cnNo.length, "and it is exactly sixteen characters: " + cnNo)
+            assertTrue(cnNo.startsWith("C01/2627/"), "a credit note has its own series: " + cnNo)
+            assertEquals(14, cnNo.length, "fourteen characters, like a bill: " + cnNo)
+            assertTrue(cnNo.length <= 16, "inside the sixteen Rule 53 allows")
             assertTrue(cnNo != bill.inv)
         } finally { db.close() }
     }
