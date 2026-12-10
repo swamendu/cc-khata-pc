@@ -66,6 +66,8 @@ class BillFormUiTest {
 
             onNodeWithTag("billBuyer").performTextInput("Ramesh Das")
             onNodeWithTag("billPhone").performTextInput("9820000001")
+            onNodeWithTag("model0").performTextInput("GALAXY A57")
+            onNodeWithTag("serial0").performTextInput("350600000000301")
             onNodeWithTag("qty0").performTextClearance()
             onNodeWithTag("qty0").performTextInput("1")
             onNodeWithTag("rate0").performTextClearance()
@@ -91,6 +93,8 @@ class BillFormUiTest {
 
             onNodeWithTag("billBuyer").performTextInput("Ramesh Das")
             onNodeWithTag("billPhone").performTextInput("9820000001")
+            onNodeWithTag("model0").performTextInput("GALAXY A57")
+            onNodeWithTag("serial0").performTextInput("350600000000301")
             onNodeWithTag("qty0").performTextClearance()
             onNodeWithTag("qty0").performTextInput("1")
             onNodeWithTag("rate0").performTextClearance()
@@ -109,6 +113,8 @@ class BillFormUiTest {
 
             onNodeWithTag("billBuyer").performTextInput("Ramesh Das")
             onNodeWithTag("billPhone").performTextInput("9820000001")
+            onNodeWithTag("model0").performTextInput("GALAXY A57")
+            onNodeWithTag("serial0").performTextInput("350600000000301")
             onNodeWithTag("qty0").performTextClearance()
             onNodeWithTag("qty0").performTextInput("1")
             onNodeWithTag("rate0").performTextClearance()
@@ -134,6 +140,10 @@ class BillFormUiTest {
                 onNodeWithTag("billBuyer").performTextInput("Ramesh")
                 onNodeWithTag("billPhone").performTextClearance()
                 onNodeWithTag("billPhone").performTextInput("9820000001")
+                onNodeWithTag("model0").performTextClearance()
+                onNodeWithTag("model0").performTextInput("GALAXY A57")
+                onNodeWithTag("serial0").performTextClearance()
+                onNodeWithTag("serial0").performTextInput(serial)
                 onNodeWithTag("qty0").performTextClearance()
                 onNodeWithTag("qty0").performTextInput("1")
                 onNodeWithTag("rate0").performTextClearance()

@@ -228,9 +228,9 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                                     com.swamendu.cckhata.data.PriceList.sellingPrice(db, it)
                                         ?.let { p -> d.rate = (p.value / 100.0).toString() }
                                 }
-                            }, singleLine = true, modifier = Modifier.weight(1.4f))
+                            }, singleLine = true, modifier = Modifier.weight(1.4f).testTag("model" + i))
                             OutlinedTextField(d.brand, { d.brand = it }, singleLine = true,
-                                modifier = Modifier.width(90.dp))
+                                modifier = Modifier.width(90.dp).testTag("brand" + i))
                             OutlinedTextField(d.serial, {
                                 d.serial = it
                                 // fill model and cost from the unit that was actually received
@@ -243,7 +243,7 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                                             ?.let { p -> d.rate = (p.value / 100.0).toString() }
                                     }
                                 }
-                            }, singleLine = true, modifier = Modifier.weight(1.4f))
+                            }, singleLine = true, modifier = Modifier.weight(1.4f).testTag("serial" + i))
                             OutlinedTextField(d.qty, { d.qty = it }, singleLine = true,
                                 modifier = Modifier.width(60.dp).testTag("qty" + i))
                             OutlinedTextField(d.rate, { d.rate = it }, singleLine = true,
