@@ -82,6 +82,7 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
     var card by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var printedPath by remember { mutableStateOf("") }
+    var quotation by remember { mutableStateOf(false) }
 
     // the pincode proposes the State; the GSTIN outranks it, and two States under one prefix
     // propose nothing rather than a guess
@@ -90,6 +91,7 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
     }
 
     fun buildBill(): NewBill = NewBill(
+        quote = quotation,
         salesman = userName,
         buyerName = buyer, buyerPhone = phone, buyerGst = bgst,
         buyerState = pos.state,
@@ -112,7 +114,15 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
 
         // ---- the part that scrolls
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp)) {
-            Text("New bill", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
+            Text(if (quotation) "New quotation" else "New bill",
+                fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                androidx.compose.material3.Switch(checked = quotation, onCheckedChange = { quotation = it })
+                Spacer(Modifier.width(8.dp))
+                Text(if (quotation) "Quotation - not a sale. It is numbered and printed, but never counted, and the goods stay on the shelf."
+                     else "Quotation",
+                    fontSize = 10.sp, color = if (quotation) Warn else Muted)
+            }
             Text("$outletName  ·  $outletGstin", fontSize = 11.sp, color = Muted)
             Spacer(Modifier.height(12.dp))
 
