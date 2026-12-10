@@ -155,6 +155,8 @@ object InvoiceA4 {
 </style></head><body onload="window.print()">
 <div class="sheet">
   <div class="title">${if (quotation) "QUOTATION" else "TAX INVOICE"}</div>
+  ${if (d.cancelled) "<div style='color:#C62828;font-weight:bold;font-size:14px;letter-spacing:2px'>CANCELLED" +
+      (if (d.cancelReason.isNotBlank()) " - " + esc(d.cancelReason) else "") + "</div>" else ""}
 
   <table class="head">
     <tr>
