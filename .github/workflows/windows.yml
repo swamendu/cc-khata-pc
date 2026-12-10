@@ -39,6 +39,13 @@ jobs:
         timeout-minutes: 12
         run: gradle :domain:test :data:test :app:test --no-daemon --console=plain
 
+      - name: say why the golden test disagreed
+        if: always()
+        shell: pwsh
+        run: |
+          $f = "domain/build/golden-failures.txt"
+          if (Test-Path $f) { Get-Content $f } else { Write-Host "golden: every case agreed" }
+
       - name: package exe and msi
         run: gradle :app:packageExe :app:packageMsi --no-daemon --console=plain
 

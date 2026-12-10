@@ -82,9 +82,15 @@ class GoldenBillTest {
             }
         }
 
+        // Gradle hides a test's stdout on failure, so the disagreements are also written to a
+        // file the workflow prints. A test that fails without saying why is not a test.
+        try {
+            val f = java.io.File("build/golden-failures.txt")
+            f.parentFile?.mkdirs()
+            f.writeText(failures.joinToString("\n") + "\nworst " + worst + " at line " + worstAt + "\n")
+        } catch (e: Exception) { }
+
         if (failures.isNotEmpty()) {
-            println("GOLDEN DISAGREEMENTS:")
-            failures.take(20).forEach { println("  " + it) }
             fail(failures.take(12).joinToString("\n") +
                 "\n... ${failures.size} disagreement(s) over ${cases.size} cases; worst was ${worst} at line $worstAt")
         }
