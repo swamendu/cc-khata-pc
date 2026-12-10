@@ -56,7 +56,8 @@ object Repo {
         (db.query("SELECT COUNT(*) AS n FROM units WHERE status <> 'SOLD'").firstOrNull()?.get("n") as? Number)?.toInt() ?: 0
 
     fun outlets(db: Db): List<Pair<String, String>> =
-        db.query("SELECT code, name FROM branches ORDER BY code")
+        db.query("SELECT code, name FROM branches WHERE code = ?",
+            com.swamendu.cckhata.data.Branches.active(db)?.code ?: "S01")
             .map { (it["code"] as? String ?: "") to (it["name"] as? String ?: "") }
 
     fun seedSample(db: Db) {

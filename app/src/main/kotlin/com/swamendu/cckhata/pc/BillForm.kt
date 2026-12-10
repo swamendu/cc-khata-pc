@@ -63,7 +63,9 @@ private val Good = Color(0xFF2E7D32)
 
 @Composable
 fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
-    val outlet = remember { db.query("SELECT code, name, gstin, state FROM branches ORDER BY code").firstOrNull() }
+    val outlet = remember { Branches.active(db)?.let { b ->
+        mapOf("code" to b.code, "name" to b.name, "gstin" to b.gstin, "state" to b.state)
+    } }
     val outletCode = outlet?.get("code") as? String ?: "S01"
     val outletName = outlet?.get("name") as? String ?: "cc khata"
     val outletGstin = outlet?.get("gstin") as? String ?: ""

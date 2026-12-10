@@ -105,7 +105,8 @@ object HealthCheck {
         check("Invoice numbering", "The next number is beyond every number used", "The series has been disturbed. Check the bills list before issuing another invoice.") {
             val row = db.query("SELECT IFNULL(MAX(CAST(SUBSTR(inv, LENGTH(inv) - 4) AS INTEGER)),0) AS m FROM bills").firstOrNull()
             val maxUsed = (row?.get("m") as? Number)?.toLong() ?: 0L
-            val next = (db.query("SELECT nextSerial FROM branches ORDER BY code LIMIT 1").firstOrNull()?.get("nextSerial") as? Number)?.toLong() ?: 1L
+            val next = (db.query("SELECT nextSerial FROM branches WHERE code = ?",
+                com.swamendu.cckhata.data.Branches.active(db)?.code ?: "S01").firstOrNull()?.get("nextSerial") as? Number)?.toLong() ?: 1L
             (next > maxUsed) to ("last used " + maxUsed + ", next " + next)
         }
 

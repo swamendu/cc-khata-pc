@@ -21,7 +21,8 @@ object Onboarding {
         (db.query("SELECT COUNT(*) AS n FROM branches").firstOrNull()?.get("n") as? Number)?.toInt() ?: 0 > 0
 
     fun shop(db: Db): ShopSetup? =
-        db.query("SELECT name, address, gstin, state, series, phone FROM branches ORDER BY code LIMIT 1")
+        db.query("SELECT name, address, gstin, state, series, phone FROM branches WHERE code = ?",
+            com.swamendu.cckhata.data.Branches.active(db)?.code ?: "S01")
             .firstOrNull()?.let {
                 ShopSetup(
                     name = it["name"] as? String ?: "",

@@ -13,7 +13,7 @@ import com.swamendu.cckhata.data.Db
 import com.swamendu.cckhata.data.Schema
 import java.io.File
 
-const val APP_VERSION = "1.0.0-PP9.14"
+const val APP_VERSION = "1.0.0-PP10.1"
 
 fun dbFile(): File {
     val base = System.getenv("APPDATA")?.let { File(it) }

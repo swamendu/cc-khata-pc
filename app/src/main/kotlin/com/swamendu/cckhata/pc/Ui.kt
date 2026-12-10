@@ -1008,7 +1008,7 @@ private fun StockScreen(db: Db, reload: Int, onChanged: () -> Unit, who: String 
     var mrp by remember { mutableStateOf("") }
     var msg by remember { mutableStateOf("") }
     var ok by remember { mutableStateOf(true) }
-    val branch = remember { db.query("SELECT code FROM branches ORDER BY code").firstOrNull()?.get("code") as? String ?: "S01" }
+    val branch = remember { com.swamendu.cckhata.data.Branches.active(db)?.code ?: "S01" }
 
     val shown = remember(reload, brandFilter, query) {
         models.filter { m ->
@@ -1156,7 +1156,7 @@ private class GrnDraftLine {
 
 @Composable
 private fun GrnScreen(db: Db, reload: Int, onChanged: () -> Unit) {
-    val branch = remember { db.query("SELECT code FROM branches ORDER BY code").firstOrNull()?.get("code") as? String ?: "S01" }
+    val branch = remember { com.swamendu.cckhata.data.Branches.active(db)?.code ?: "S01" }
     var distributor by remember { mutableStateOf("") }
     var invoiceNo by remember { mutableStateOf("") }
     var brand by remember { mutableStateOf("") }
@@ -1355,7 +1355,7 @@ private fun SchemesScreen(db: Db, reload: Int, onChanged: () -> Unit) {
 
 @Composable
 private fun TradeInScreen(db: Db, reload: Int, onChanged: () -> Unit) {
-    val branch = remember { db.query("SELECT code FROM branches ORDER BY code").firstOrNull()?.get("code") as? String ?: "S01" }
+    val branch = remember { com.swamendu.cckhata.data.Branches.active(db)?.code ?: "S01" }
     var model by remember { mutableStateOf("") }
     var imei by remember { mutableStateOf("") }
     var buyback by remember { mutableStateOf("") }
@@ -1419,7 +1419,7 @@ private fun TradeInScreen(db: Db, reload: Int, onChanged: () -> Unit) {
 
 @Composable
 private fun AuditScreen(db: Db, reload: Int, onChanged: () -> Unit) {
-    val branch = remember { db.query("SELECT code FROM branches ORDER BY code").firstOrNull()?.get("code") as? String ?: "S01" }
+    val branch = remember { com.swamendu.cckhata.data.Branches.active(db)?.code ?: "S01" }
     var auditId by remember { mutableStateOf(0L) }
     var countedBy by remember { mutableStateOf("") }
     var model by remember { mutableStateOf("") }
@@ -3174,6 +3174,8 @@ fun ShopSettingsScreen(db: Db, reload: Int, who: String, onChanged: () -> Unit) 
         Heading("Settings", "The shop itself, what is in this database, and who changed what")
         Spacer(Modifier.height(12.dp))
 
+        BranchesCard(db) { onChanged() }
+
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp)) {
                 Text("Business", fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -3980,6 +3982,79 @@ fun CreditNotesCard(db: Db, start: Long, end: Long, onChanged: () -> Unit) {
                 Text("Less credit notes: \u2212" + com.swamendu.cckhata.domain.Paise(cnTaxable).format() +
                     " taxable, \u2212" + com.swamendu.cckhata.domain.Paise(cnTax).format() + " tax",
                     fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Warn)
+            }
+        }
+    }
+}
+
+/** More than one counter: which outlet bills, and the outlet's own number series. */
+@Composable
+private fun BranchesCard(db: Db, onChanged: () -> Unit) {
+    var reload by remember { mutableStateOf(0) }
+    var multi by remember { mutableStateOf(com.swamendu.cckhata.data.Branches.isMultiOutlet(db)) }
+    var code by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
+    var gstin by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(true) }
+    val branches = remember(reload) { com.swamendu.cckhata.data.Branches.list(db) }
+    val active = remember(reload) { com.swamendu.cckhata.data.Branches.active(db) }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Outlets", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(if (multi) "This shop bills from more than one counter. Each has its own GSTIN and its own invoice series."
+                        else "One outlet. Invoices are numbered " + (active?.code ?: "S01") + "/2627/00001, with no second series.",
+                        fontSize = 10.sp, color = Muted)
+                }
+                androidx.compose.material3.Switch(checked = multi, onCheckedChange = {
+                    multi = it
+                    com.swamendu.cckhata.data.Branches.setMultiOutlet(db, it)
+                    onChanged()
+                }, modifier = Modifier.testTag("multiOutlet"))
+            }
+            if (multi) {
+                Spacer(Modifier.height(8.dp))
+                branches.forEach { b ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(if (b.code == active?.code) "\u2714 " else "   ", fontSize = 12.sp)
+                        Text(b.code + " \u00b7 " + b.name, fontSize = 11.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                        Text("next " + b.nextSerial, fontSize = 10.sp, color = Muted)
+                        if (b.code != active?.code) {
+                            OutlinedButton(onClick = {
+                                com.swamendu.cckhata.data.Branches.setActive(db, b.code)
+                                reload++; onChanged()
+                            }, modifier = Modifier.testTag("use" + b.code)) { Text("Bill from this", fontSize = 10.sp) }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(code, { code = it.uppercase().take(4) }, label = { Text("Code") },
+                        singleLine = true, modifier = Modifier.width(110.dp).testTag("brCode"))
+                    OutlinedTextField(name, { name = it }, label = { Text("Outlet name") },
+                        singleLine = true, modifier = Modifier.weight(1f).testTag("brName"))
+                    OutlinedTextField(gstin, { gstin = it.uppercase().take(15) }, label = { Text("GSTIN") },
+                        singleLine = true, modifier = Modifier.width(190.dp).testTag("brGstin"))
+                    Button(onClick = {
+                        try {
+                            com.swamendu.cckhata.data.Branches.add(db, code, name, gstin,
+                                state = gstin.take(2), address = "")
+                            ok = true; msg = "Outlet added"
+                            code = ""; name = ""; gstin = ""
+                            reload++; onChanged()
+                        } catch (e: Exception) {
+                            ok = false; msg = "Could not add: " + (e.message ?: e.toString())
+                        }
+                    }, modifier = Modifier.testTag("brAdd")) { Text("Add outlet") }
+                }
+            }
+            if (msg.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
             }
         }
     }

@@ -39,7 +39,8 @@ object ShopSettings {
                       pincode, phone, IFNULL(email,'') AS em, gstin, state, IFNULL(upi,'') AS up,
                       IFNULL(bank,'') AS bk, IFNULL(ifsc,'') AS ifc, IFNULL(jurisdiction,'') AS ju,
                       IFNULL(defaultTax,18) AS dt, series, IFNULL(divisor,1) AS dv
-               FROM branches ORDER BY code LIMIT 1"""
+               FROM branches WHERE code = ?""",
+            Branches.active(db)?.code ?: "S01"
         ).firstOrNull()?.let {
             Shop(
                 code = it["code"] as? String ?: "S01",
