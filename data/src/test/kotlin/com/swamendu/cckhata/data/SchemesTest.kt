@@ -67,7 +67,10 @@ class SchemesTest {
             val m = marginTotals(db, now - 86_400_000L, now + 86_400_000L)
             assertEquals(700.0, m.scheme, 0.01, "the scheme shows as income")
             assertEquals(200.0, m.dealerShare, 0.01, "and the dealer share as a cost")
-            assertEquals(15000.0 - 12000.0 + 700.0 - 200.0, m.net, 0.01, "true margin includes both")
+            // 15,000 inclusive is 12,711.86 of goods. The 2,288.14 of GST is not margin, so the true
+            // margin is the goods margin plus the scheme less the dealer's share - not 3,500.
+            assertEquals(15000.0 / 1.18 - 12000.0 + 700.0 - 200.0, m.net, 0.02,
+                "true margin is on the goods, and the GST is not the shop's")
         } finally { db.close() }
     }
 

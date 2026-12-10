@@ -65,7 +65,7 @@ object SalesDay {
                 db.update(
                     "INSERT OR REPLACE INTO sales_day(day, brand, units, value, cogs, bills, ms) VALUES(?,?,?,?,?,?,?)",
                     parts[0], parts[1], v[0], Math.round(v[1]), Math.round(v[2]), v[3].toInt(),
-                    msOfDay.getOrDefault(k, 0L)
+                    msOfDay.getOrDefault(parts[0], 0L)
                 )
             }
         }
