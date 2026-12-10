@@ -3194,6 +3194,9 @@ private fun ShopSettingsScreen(db: Db, reload: Int, who: String, onChanged: () -
             }
         }
     }
+    Spacer(Modifier.height(12.dp))
+    ImportCard(db, onChanged)
+
 }
 
 @Composable
@@ -3625,6 +3628,74 @@ private fun WarrantyCard(db: Db, reload: Int, onChanged: () -> Unit) {
                         Text(c.claimNo, fontSize = 11.sp, color = Muted, modifier = Modifier.width(120.dp))
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ImportCard(db: Db, onChanged: () -> Unit) {
+    var text by remember { mutableStateOf("") }
+    var plan by remember { mutableStateOf<com.swamendu.cckhata.data.ImportPlan?>(null) }
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(true) }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text("Import a sales register", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Paste a register from another billing system (CSV or tab separated). " +
+                "Nothing is written until you press Import.",
+                fontSize = 10.sp, color = Muted)
+            Spacer(Modifier.height(6.dp))
+            OutlinedTextField(text, { text = it; plan = null },
+                label = { Text("Bill Number, Date, Product Name, Product Value, ...") },
+                modifier = Modifier.fillMaxWidth().height(110.dp))
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    plan = com.swamendu.cckhata.data.RegisterImport.plan(text)
+                }) { Text("Check what was found") }
+                Button(onClick = {
+                    val p = plan
+                    if (p == null || !p.ok) { ok = false; msg = "Check the file first" }
+                    else {
+                        try {
+                            val n = com.swamendu.cckhata.data.RegisterImport.apply(db, p)
+                            ok = true; msg = "Imported " + n + " bill(s)"
+                            plan = null; text = ""
+                            onChanged()
+                        } catch (e: Exception) {
+                            ok = false; msg = "Could not import: " + (e.message ?: e.toString())
+                        }
+                    }
+                }, enabled = plan?.ok == true) { Text("Import") }
+            }
+            val p = plan
+            if (p != null) {
+                Spacer(Modifier.height(8.dp))
+                if (!p.ok) {
+                    Text(p.error, fontSize = 11.sp, color = Bad)
+                    Text("A sales register needs a header row with Bill Number, Product Name and Product Value.",
+                        fontSize = 10.sp, color = Muted)
+                } else {
+                    Text("Found: " + p.bills.size + " bills, " + p.products + " products, " + p.phones + " customers",
+                        fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ShopGreen)
+                    if (p.zeroValue > 0) Text(p.zeroValue.toString() + " row(s) with no value", fontSize = 10.sp, color = Warn)
+                    if (p.noBrand > 0) Text(p.noBrand.toString() + " row(s) with no brand - filed as OTHER", fontSize = 10.sp, color = Warn)
+                    if (p.duplicateSerials > 0) Text(p.duplicateSerials.toString() + " serial(s) used twice", fontSize = 10.sp, color = Warn)
+                    p.bills.take(6).forEach { b ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 1.dp)) {
+                            Text(b.inv, fontSize = 11.sp, modifier = Modifier.width(140.dp))
+                            Text(b.date, fontSize = 11.sp, modifier = Modifier.width(100.dp))
+                            Text(b.name, fontSize = 11.sp, color = Muted, modifier = Modifier.weight(1f))
+                            Text(b.lines.size.toString() + " line(s)", fontSize = 11.sp, color = Muted)
+                        }
+                    }
+                }
+            }
+            if (msg.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(msg, fontSize = 11.sp, color = if (ok) ShopGreen else Bad)
             }
         }
     }
