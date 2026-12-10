@@ -86,7 +86,7 @@ class CreditNoteUiTest {
             // the note's number appears on the card once it is written
             val cnNo = CreditNotes.list(db, 0L, now + 86_400_000L).first().cnNo
             onNodeWithTag("cnIssue").assertExists()
-            assertTrue(cnNo.startsWith("S01/"), cnNo)
+            assertTrue(cnNo.startsWith("C01/"), "a credit note has its own series: " + cnNo)
         } finally { db.close() }
     }
 
