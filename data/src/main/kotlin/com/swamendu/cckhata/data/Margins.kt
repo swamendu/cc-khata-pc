@@ -131,12 +131,24 @@ fun marginTotals(db: Db, fromMs: Long, toMs: Long): MarginTotals {
         "SELECT SUM(CASE WHEN IFNULL(cogs,0) <= 400 THEN 1 ELSE 0 END) AS nc " + BILLS_IN, fromMs, toMs
     ).firstOrNull()?.get("nc") as? Number)?.toInt() ?: 0
 
+    // The scheme and the lender's shortfall are counted over the period, from the claims and the
+    // loans themselves. Reading them off the bills would lose any claim whose billMs does not sit
+    // inside the period - and a claim is money owed whether or not its bill can be found.
+    fun v(sql: String) = (db.query(sql, fromMs, toMs).firstOrNull()?.get("v") as? Number)?.toDouble() ?: 0.0
+    val scheme = v("SELECT IFNULL(SUM(amount),0)/100.0 AS v FROM scheme_claims WHERE billMs >= ? AND billMs < ?")
+    val dealerShare = v(
+        "SELECT IFNULL(SUM(c.qty * IFNULL(s.dealerShare,0)),0)/100.0 AS v " +
+        "FROM scheme_claims c JOIN schemes s ON s.id = c.schemeId WHERE c.billMs >= ? AND c.billMs < ?")
+    val subsidy = v(
+        "SELECT IFNULL(SUM(CASE WHEN status='SETTLED' AND (financed - receivedAmt) > 50 " +
+        "THEN financed - receivedAmt ELSE 0 END),0)/100.0 AS v FROM finance WHERE ms >= ? AND ms < ?")
+
     return MarginTotals(
         sales = lines.sumOf { it.sales },
         cogs = lines.sumOf { it.cogs },
-        scheme = lines.sumOf { it.scheme },
-        dealerShare = lines.sumOf { it.dealerShare },
-        subsidy = lines.sumOf { it.subsidy },
+        scheme = scheme,
+        dealerShare = dealerShare,
+        subsidy = subsidy,
         noCost = noCost,
         outTax = lines.sumOf { it.outTax },
         inTax = lines.sumOf { it.inTax }
