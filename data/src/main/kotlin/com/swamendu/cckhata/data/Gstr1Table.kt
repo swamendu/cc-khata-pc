@@ -65,6 +65,8 @@ object Gstr1Table {
     /** The GSTR-1 figures as CSV, one row per bill, ready to key into the portal. */
     fun exportCsv(db: Db, fromMs: Long, toMs: Long): String {
         val sb = StringBuilder("GSTIN,Invoice,Date,Buyer,Section,Taxable,CGST,SGST,IGST,Total,Cancelled\n")
+        // the month's own totals, so the net line at the foot can be worked out here
+        var sumTaxable = 0L; var sumCgst = 0L; var sumSgst = 0L; var sumIgst = 0L
         db.query(
             """SELECT IFNULL(bgst,'') AS g, IFNULL(inv,'') AS inv, IFNULL(date,'') AS d, IFNULL(buyer,'') AS b,
                       IFNULL(taxable,0) AS tx, IFNULL(cgst,0) AS c, IFNULL(sgst,0) AS s, IFNULL(igst,0) AS i,
@@ -80,10 +82,35 @@ object Gstr1Table {
             val section = if (cancelled) "cancelled" else com.swamendu.cckhata.domain.gstrSection(
                 t("g"), invoiceValue, ((r["isx"] as? Number)?.toInt() ?: 0) != 0, fromMs
             )
+            if (!cancelled) {
+                sumTaxable += (r["tx"] as? Number)?.toLong() ?: 0L
+                sumCgst += (r["c"] as? Number)?.toLong() ?: 0L
+                sumSgst += (r["s"] as? Number)?.toLong() ?: 0L
+                sumIgst += (r["i"] as? Number)?.toLong() ?: 0L
+            }
             sb.append(listOf(
                 t("g"), t("inv"), t("d"), t("b"), section,
                 p("tx"), p("c"), p("s"), p("i"), p("t"), if (cancelled) "yes" else "no"
             ).joinToString(",")).append("\n")
+        }
+        // Table 9B: credit notes issued in this month, whatever month their bills were in
+        val notes = CreditNotes.list(db, fromMs, toMs)
+        for (n in notes) {
+            fun r(p: Long) = String.format(Locale.ENGLISH, "%.2f", p / 100.0)
+            sb.append(listOf("", n.cnNo, n.date, n.billInv, "Credit note",
+                r(-n.taxablePaise), r(-n.cgstPaise), r(-n.sgstPaise), r(-n.igstPaise),
+                r(-n.totalPaise), "no").joinToString(",")).append("\n")
+        }
+        if (notes.isNotEmpty()) {
+            fun r(p: Long) = String.format(Locale.ENGLISH, "%.2f", p / 100.0)
+            val netTaxable = sumTaxable - notes.sumOf { it.taxablePaise }
+            val netCgst = sumCgst - notes.sumOf { it.cgstPaise }
+            val netSgst = sumSgst - notes.sumOf { it.sgstPaise }
+            val netIgst = sumIgst - notes.sumOf { it.igstPaise }
+            sb.append(listOf("", "NET", "", "", "After credit notes",
+                r(netTaxable), r(netCgst), r(netSgst), r(netIgst),
+                r(netTaxable + netCgst + netSgst + netIgst), "no")
+                .joinToString(",")).append("\n")
         }
         return sb.toString()
     }

@@ -3017,6 +3017,15 @@ private fun ReportsScreen(db: Db, reload: Int, onChanged: () -> Unit) {
             Tile(Modifier.weight(1f), "Net (profit - expenses)", inr(r.netPaise),
                 if (r.netPaise >= 0) ShopGreen else Bad)
         }
+        if (r.creditNoteCount > 0) {
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Tile(Modifier.weight(1f), "Credit notes issued", r.creditNoteCount.toString(), Warn)
+                Tile(Modifier.weight(1f), "Less credit notes", "\u2212" + inr(r.creditNoteTaxablePaise), Warn)
+                Tile(Modifier.weight(1f), "Net taxable value", inr(r.netTaxablePaise))
+                Tile(Modifier.weight(1f), "Net tax payable", inr(r.netTaxPaise), Warn)
+            }
+        }
 
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {

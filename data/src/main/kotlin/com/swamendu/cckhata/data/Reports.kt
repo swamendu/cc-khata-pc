@@ -21,9 +21,17 @@ data class MonthReport(
     val b2bPaise: Long,
     val b2cCount: Int,
     val b2cPaise: Long,
-    val rates: List<RateBucket>
+    val rates: List<RateBucket>,
+    /** Credit notes issued in this month, whatever month their bills were in. */
+    val creditNoteCount: Int = 0,
+    val creditNoteTaxablePaise: Long = 0L,
+    val creditNoteTaxPaise: Long = 0L
 ) {
     val netPaise: Long get() = profitPaise - expensePaise
+    /** What the return actually says: the month's taxable value less the notes that reverse it. */
+    val netTaxablePaise: Long get() = taxablePaise - creditNoteTaxablePaise
+    /** And the tax payable after the notes. */
+    val netTaxPaise: Long get() = taxPaise - creditNoteTaxPaise
     val interState: Boolean get() = igstPaise > 0
 }
 
@@ -93,6 +101,9 @@ object Reports {
             }
         }
 
+        // notes issued in this month, whatever month their bills were in - a credit note is
+        // reported where it is issued, so a December note reverses a November bill in December
+        val notes = CreditNotes.list(db, startMs, endMs)
         val expense = expensesTotal(db, startMs, endMs)
         return MonthReport(
             bills = rows.size,
@@ -101,7 +112,10 @@ object Reports {
             profitPaise = profit, expensePaise = expense,
             b2bCount = b2bN, b2bPaise = b2bAmt, b2cCount = b2cN, b2cPaise = b2cAmt,
             rates = buckets.entries.sortedBy { it.key }
-                .map { RateBucket(it.key, it.value.first, it.value.second) }
+                .map { RateBucket(it.key, it.value.first, it.value.second) },
+            creditNoteCount = notes.size,
+            creditNoteTaxablePaise = notes.sumOf { it.taxablePaise },
+            creditNoteTaxPaise = notes.sumOf { it.taxPaise }
         )
     }
 
