@@ -139,15 +139,16 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                         OutlinedTextField(phone, { phone = it }, label = { Text("Phone") },
                             singleLine = true, modifier = Modifier.weight(1.2f))
                         OutlinedTextField(bgst, { bgst = it }, label = { Text("GSTIN") },
-
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                OutlinedTextField(bpan, { bpan = it.uppercase() }, label = { Text("Buyer PAN (over \u20B92,00,000)") },
-                    singleLine = true, modifier = Modifier.width(260.dp))
-                Spacer(Modifier.width(12.dp))
-                androidx.compose.material3.Checkbox(checked = form97, onCheckedChange = { form97 = it })
-                Text("Form 97 - buyer has no PAN", fontSize = 10.sp, color = Muted)
-            }
                             singleLine = true, modifier = Modifier.weight(1.6f))
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        OutlinedTextField(bpan, { bpan = it.uppercase() },
+                            label = { Text("Buyer PAN (over \u20B92,00,000)") },
+                            singleLine = true, modifier = Modifier.width(280.dp))
+                        Spacer(Modifier.width(12.dp))
+                        androidx.compose.material3.Checkbox(checked = form97, onCheckedChange = { form97 = it })
+                        Text("Form 97 - buyer has no PAN", fontSize = 10.sp, color = Muted)
                     }
                 }
             }

@@ -42,11 +42,12 @@ object Backup {
 
     private val BILL_COLUMNS = listOf("ms", "quote", "inv", "date", "payMode", "buyer", "bgst", "bphone", "bstate",
         "total", "taxable", "cgst", "sgst", "igst", "tax", "interState", "cogs", "profit", "paid", "balance",
-        "cash", "upi", "card", "seller", "lines", "cancelled", "cancelReason", "branch", "series", "salesman", "gstin")
+        "cash", "upi", "card", "seller", "lines", "cancelled", "cancelReason", "branch", "series", "salesman", "gstin",
+        "baddr1", "baddr2", "blmk", "bpin", "bd", "bpan", "form97")
 
     /** Columns that hold money and therefore need converting. */
     private val MONEY = setOf("total", "taxable", "cgst", "sgst", "igst", "tax", "cogs", "profit",
-        "paid", "balance", "cash", "upi", "card", "cost", "mrp", "perUnit", "dealerShare", "amount",
+        "paid", "balance", "cash", "upi", "card", "cost", "mrp", "perUnit", "dealerShare", "amount", "bd",
         "financed", "disbursed", "receivedAmt")
 
     // ------------------------------------------------------------------ writing
