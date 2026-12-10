@@ -3924,7 +3924,8 @@ private fun PriceDropsCard(db: Db) {
 }
 
 @Composable
-private fun CreditNotesCard(db: Db, start: Long, end: Long, onChanged: () -> Unit) {
+/** Not private: a test drives this card's fields to prove the screen is wired up. */
+fun CreditNotesCard(db: Db, start: Long, end: Long, onChanged: () -> Unit) {
     var inv by remember { mutableStateOf("") }
     var reason by remember { mutableStateOf("") }
     var msg by remember { mutableStateOf("") }
