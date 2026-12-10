@@ -94,7 +94,7 @@ class BranchesTest {
 
             Branches.setActive(db, "S02")
             assertEquals("S02", Branches.active(db)?.code)
-            val b = sell(db, Branches.active(db)!!.code, "350600000000302")
+            val b = sell(db, Branches.active(db)!!.code, "350600000000401")
             assertTrue(b.inv.startsWith("S02/"), "the active outlet numbers the bill: " + b.inv)
         } finally { db.close() }
     }
