@@ -42,6 +42,26 @@ object RegisterImport {
     private fun norm(h: String): String =
         h.lowercase(Locale.ENGLISH).replace(" ", "").replace(".", "").replace("_", "").trim()
 
+    /**
+     * A spreadsheet straight from the shop's old system, read without asking them to save it as
+     * CSV first. The rows are turned into the same text the rest of this file already understands,
+     * so there is one set of rules and not two.
+     */
+    fun planXlsx(bytes: ByteArray): ImportPlan {
+        if (!XlsxReader.looksLikeXlsx(bytes)) return ImportPlan(error = "That file is not a spreadsheet")
+        val rows = XlsxReader.rows(bytes)
+        if (rows.isEmpty()) return ImportPlan(error = "The spreadsheet has no rows in its first sheet")
+        val sb = StringBuilder()
+        for (row in rows) {
+            sb.append(row.joinToString(",") { cell ->
+                if (cell.contains(',') || cell.contains('"') || cell.contains('\n')) {
+                    "\"" + cell.replace("\"", "\"\"") + "\""
+                } else cell
+            }).append("\n")
+        }
+        return plan(sb.toString())
+    }
+
     fun plan(text: String): ImportPlan {
         val rows = parseDelimited(text)
         if (rows.isEmpty()) return ImportPlan(error = "The file is empty")
