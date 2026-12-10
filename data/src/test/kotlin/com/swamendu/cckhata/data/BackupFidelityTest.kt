@@ -67,8 +67,8 @@ class BackupFidelityTest {
         PriceDrops.record(db, "GALAXY A57", "GALAXY A57", 20000.0, 19000.0, now)
         Reports.addExpense(db, "shop rent", 5000.0, now)
         Ledger.add(db, "landlord", 5000.0, debit = true, note = "rent paid", now = now)
-        db.update("INSERT INTO change_log(atMs, who, what, before, after) VALUES(?,?,?,?,?)",
-            now, "owner", "price", "19000", "20000")
+        db.update("INSERT INTO change_log(ms, who, action, detail) VALUES(?,?,?,?)",
+            now, "owner", "price", "19000 -> 20000")
         db.update("INSERT INTO dist_brands(distributor, brand, categories) VALUES('Sri Mobiles','SAMSUNG','mobile')")
         Warranty.claim(db, outSerial = "350600000000302", outModel = "GALAXY A57", claimNo = "WN-1")
         SalesDay.rebuild(db)

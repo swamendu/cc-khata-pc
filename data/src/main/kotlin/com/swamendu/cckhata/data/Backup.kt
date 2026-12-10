@@ -71,7 +71,12 @@ object Backup {
         "debit_notes" to listOf("id", "no", "distributor", "date", "ms", "model", "imei", "qty", "taxable", "gst", "total", "reason"),
         "warranty_claims" to listOf("id", "outSerial", "outModel", "inSerial", "inModel", "brand",
             "customerName", "customerPhone", "claimNo", "ms", "replenished", "note"),
-        "sales_day" to listOf("day", "brand", "units", "value", "cogs", "bills", "ms")
+        "sales_day" to listOf("day", "brand", "units", "value", "cogs", "bills", "ms"),
+        // a scheme is useless without its slabs and its model codes
+        "scheme_slabs" to listOf("id", "schemeId", "fromQty", "toQty", "perUnit"),
+        "scheme_models" to listOf("id", "schemeId", "modelCode", "modelName", "perUnit"),
+        // and the record of what was changed in the settings, and by whom
+        "change_log" to listOf("id", "ms", "who", "action", "detail")
     )
 
     /** What the backup carries - exposed so a test can prove it covers the schema. */
