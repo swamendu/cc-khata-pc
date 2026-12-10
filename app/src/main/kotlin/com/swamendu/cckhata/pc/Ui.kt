@@ -2089,6 +2089,8 @@ private fun PurchasesScreen(db: Db, reload: Int, onChanged: () -> Unit) {
         Heading("Purchases", "What was received, and what is still owed to each distributor")
         Spacer(Modifier.height(12.dp))
 
+        CoverageCard(db) { onChanged() }
+
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
                 Text("Owed to distributors", fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -4175,6 +4177,73 @@ private fun ClaimsCard(db: Db, onChanged: () -> Unit) {
                         Text("settled", fontSize = 10.sp, color = ShopGreen)
                     }
                 }
+            }
+            if (msg.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(msg, fontSize = 10.sp, color = Muted)
+            }
+        }
+    }
+}
+
+/** Which distributor supplies which brand, and which brands nobody supplies. */
+@Composable
+private fun CoverageCard(db: Db, onChanged: () -> Unit) {
+    var reload by remember { mutableStateOf(0) }
+    var dist by remember { mutableStateOf("") }
+    var brand by remember { mutableStateOf("") }
+    var cats by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf("") }
+    val all = remember(reload) { com.swamendu.cckhata.data.DistBrands.all(db) }
+    val uncovered = remember(reload) { com.swamendu.cckhata.data.DistBrands.uncovered(db) }
+    val grouped = all.groupBy { it.first }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text("Distributor coverage", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Which distributor supplies which brand. A brand nobody supplies cannot be received.",
+                fontSize = 10.sp, color = Muted)
+            Spacer(Modifier.height(8.dp))
+
+            if (grouped.isEmpty()) Text("Nothing recorded yet.", fontSize = 10.sp, color = Muted)
+            grouped.forEach { (d, rows) ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text(d, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(150.dp))
+                    Text(rows.joinToString("  ·  ") { r ->
+                        r.second.first() + " " + (if (r.third.isBlank()) "" else "(" + r.third + ")")
+                    }, fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f))
+                    rows.forEach { r ->
+                        TextButton(onClick = {
+                            com.swamendu.cckhata.data.DistBrands.remove(db, r.first, r.second)
+                            reload++; onChanged()
+                        }, modifier = Modifier.testTag("covDel" + r.first + r.second)) { Text("x " + r.second, fontSize = 9.sp) }
+                    }
+                }
+            }
+
+            if (uncovered.isNotEmpty()) {
+                Spacer(Modifier.height(6.dp))
+                Text("Nobody supplies: " + uncovered.joinToString(", "), fontSize = 10.sp, color = Warn)
+            }
+
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(dist, { dist = it }, label = { Text("Distributor") },
+                    singleLine = true, modifier = Modifier.weight(1f).testTag("covDist"))
+                OutlinedTextField(brand, { brand = it.uppercase() }, label = { Text("Brand") },
+                    singleLine = true, modifier = Modifier.width(130.dp).testTag("covBrand"))
+                OutlinedTextField(cats, { cats = it }, label = { Text("Categories, comma separated") },
+                    singleLine = true, modifier = Modifier.weight(1f).testTag("covCats"))
+                Button(onClick = {
+                    try {
+                        com.swamendu.cckhata.data.DistBrands.setCategories(db, dist, brand,
+                            cats.split(",").map { c -> c.trim() }.filter { c -> c.isNotBlank() })
+                        msg = "Added " + brand + " for " + dist
+                        dist = ""; brand = ""; cats = ""
+                        reload++; onChanged()
+                    } catch (e: Exception) { msg = "Could not add: " + (e.message ?: e.toString()) }
+                }, modifier = Modifier.testTag("covAdd")) { Text("Add") }
             }
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
