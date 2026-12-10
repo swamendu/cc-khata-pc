@@ -22,80 +22,117 @@ data class MarginTotals(
 
 private const val BILLS_IN = "FROM bills WHERE ms >= ? AND ms < ? AND IFNULL(quote,0)=0 AND IFNULL(cancelled,0)=0"
 
-/** The margin for a period, read from the same rows the Android app reads. */
-fun marginTotals(db: Db, fromMs: Long, toMs: Long): MarginTotals {
-    val head = db.query(
-        "SELECT IFNULL(SUM(cogs),0)/100.0 AS c, " +
-        "SUM(CASE WHEN IFNULL(cogs,0) <= 400 THEN 1 ELSE 0 END) AS nc " + BILLS_IN,
-        fromMs, toMs
-    ).firstOrNull()
+/** One brand's contribution for a period. */
+data class BrandMargin(
+    val brand: String,
+    val sales: Double,
+    val cogs: Double,
+    val scheme: Double,
+    val dealerShare: Double,
+    val subsidy: Double,
+    val outTax: Double,
+    val inTax: Double
+) {
+    val gross: Double get() = sales - cogs
+    val net: Double get() = trueMargin(sales, cogs, scheme, dealerShare, subsidy)
+}
 
-    // Sales are read line by line and taken before GST, exactly as `loadMargin` does in the
-    // Android app: "the margin report was counting GST as profit". A line's value is its price
-    // divided by (1 + rate), so 18,000 of goods counts as 15,254.24 of sales and the 2,745.76
-    // of tax is left to the government. The bill's own total cannot be used - it carries the
-    // tax, and it is net of any trade-in.
-    var salesPaise = 0L
-    var outTaxPaise = 0L
-    var inTaxPaise = 0L
-    var cogsExPaise = 0L
+/**
+ * Expenses are not caused by a brand - rent is rent. They are shared in proportion to what each
+ * brand sold, and the screen calls the result a fair share, not a cost. Ported from `expenseShare`.
+ */
+fun expenseShare(totalExpense: Double, brandSales: Double, allSales: Double): Double =
+    if (allSales <= 0.0 || totalExpense <= 0.0) 0.0 else totalExpense * (brandSales / allSales)
 
-    val bills = db.query("SELECT IFNULL(lines,'') AS l, IFNULL(cogs,0) AS c " + BILLS_IN, fromMs, toMs)
-    for (b in bills) {
+/** What the shop spent in the period, rent and power and wages together. */
+fun expensesIn(db: Db, fromMs: Long, toMs: Long): Double =
+    (db.query("SELECT IFNULL(SUM(amount),0)/100.0 AS v FROM expenses WHERE ms >= ? AND ms < ?", fromMs, toMs)
+        .firstOrNull()?.get("v") as? Number)?.toDouble() ?: 0.0
+
+/**
+ * The margin, brand by brand. This is the single place the figures are worked out; `marginTotals`
+ * is nothing more than the sum of these lines, so the two screens can never disagree.
+ */
+fun brandMargins(db: Db, fromMs: Long, toMs: Long): List<BrandMargin> {
+    fun d(m: Map<String, Any?>?, k: String) = (m?.get(k) as? Number)?.toDouble() ?: 0.0
+
+    val schemeByBill = HashMap<Long, Pair<Double, Double>>()
+    db.query(
+        "SELECT c.billMs AS ms, IFNULL(SUM(c.amount),0) AS a, " +
+        "IFNULL(SUM(c.qty * IFNULL(s.dealerShare,0)),0) AS sh " +
+        "FROM scheme_claims c JOIN schemes s ON s.id = c.schemeId GROUP BY c.billMs"
+    ).forEach { schemeByBill[(it["ms"] as? Number)?.toLong() ?: 0L] = d(it, "a") to d(it, "sh") }
+
+    val subsidyByBill = HashMap<Long, Double>()
+    db.query(
+        "SELECT ms, IFNULL(financed,0) AS f, IFNULL(receivedAmt,0) AS r, IFNULL(status,'PENDING') AS st FROM finance"
+    ).forEach {
+        if ((it["st"] as? String ?: "PENDING") == "SETTLED") {
+            val gap = d(it, "f") - d(it, "r")
+            if (gap > 0.5) subsidyByBill[(it["ms"] as? Number)?.toLong() ?: 0L] = gap
+        }
+    }
+
+    // sales, cogs, scheme, dealerShare, subsidy, outTax, inTax
+    val acc = LinkedHashMap<String, DoubleArray>()
+
+    for (b in db.query("SELECT ms, IFNULL(lines,'') AS l, IFNULL(cogs,0) AS c " + BILLS_IN, fromMs, toMs)) {
+        val ms = (b["ms"] as? Number)?.toLong() ?: 0L
+        val billCogs = (b["c"] as? Number)?.toLong() ?: 0L
         val lines = BillView.splitObjects(b["l"] as? String ?: "")
         if (lines.isEmpty()) {
-            // no lines to read: fall back to the bill's own figures, never its total
-            cogsExPaise += (b["c"] as? Number)?.toLong() ?: 0L
+            val row = acc.getOrPut("OTHER") { DoubleArray(7) }
+            row[1] += billCogs / 100.0
             continue
         }
-        val billCogs = (b["c"] as? Number)?.toLong() ?: 0L
-        val amts = lines.map { o ->
+        val parsed = lines.map { o ->
             val qty = BillView.numberField(o, "qty").let { if (it <= 0.0) 1.0 else it }
             val rate = BillView.numberField(o, "rate")
             val tr = BillView.numberField(o, "gstRate").let { if (it <= 0.0) 18.0 else it.coerceIn(0.0, 100.0) }
             val gross = Math.round(qty * rate * 100.0)
             val ex = Math.round(gross / (1.0 + tr / 100.0))
-            Triple(ex, gross - ex, tr)
+            val brand = BillView.field(o, "brand").ifBlank { "OTHER" }.uppercase()
+            Triple(brand, ex, gross - ex) to tr
         }
-        val sum = amts.sumOf { it.first }
-        for ((ex, taxOnLine, tr) in amts) {
-            salesPaise += ex
-            outTaxPaise += taxOnLine
-            // the distributor's GST is a credit, so the cost is what it cost without it
+        val sum = parsed.sumOf { it.first.second }
+        val sch = schemeByBill[ms] ?: (0.0 to 0.0)
+        val sub = subsidyByBill[ms] ?: 0.0
+        for ((triple, tr) in parsed) {
+            val (brand, ex, taxOnLine) = triple
             val share = if (sum > 0) ex.toDouble() / sum.toDouble() else 0.0
             val cogsShare = billCogs * share
             val costEx = Math.round(cogsShare / (1.0 + tr / 100.0))
-            cogsExPaise += costEx
-            inTaxPaise += Math.round(cogsShare) - costEx
+            val row = acc.getOrPut(brand) { DoubleArray(7) }
+            row[0] += ex / 100.0
+            row[1] += costEx / 100.0
+            row[2] += sch.first * share
+            row[3] += sch.second * share
+            row[4] += sub * share
+            row[5] += taxOnLine / 100.0
+            row[6] += (Math.round(cogsShare) - costEx) / 100.0
         }
     }
 
-    fun d(m: Map<String, Any?>?, k: String) = (m?.get(k) as? Number)?.toDouble() ?: 0.0
+    return acc.map { (brand, v) ->
+        BrandMargin(brand, v[0], v[1], v[2], v[3], v[4], v[5], v[6])
+    }.sortedByDescending { it.sales }
+}
 
-    val scheme = db.query(
-        "SELECT IFNULL(SUM(amount),0)/100.0 AS v FROM scheme_claims WHERE billMs >= ? AND billMs < ?",
-        fromMs, toMs
-    ).firstOrNull().let { (it?.get("v") as? Number)?.toDouble() ?: 0.0 }
-
-    val share = db.query(
-        "SELECT IFNULL(SUM(c.qty * IFNULL(s.dealerShare,0)),0)/100.0 AS v " +
-        "FROM scheme_claims c JOIN schemes s ON s.id = c.schemeId WHERE c.billMs >= ? AND c.billMs < ?",
-        fromMs, toMs
-    ).firstOrNull().let { (it?.get("v") as? Number)?.toDouble() ?: 0.0 }
-
-    val subsidy = db.query(
-        "SELECT IFNULL(SUM(CASE WHEN status='SETTLED' AND (financed - receivedAmt) > 50 " +
-        "THEN financed - receivedAmt ELSE 0 END),0)/100.0 AS v FROM finance WHERE ms >= ? AND ms < ?",
-        fromMs, toMs
-    ).firstOrNull().let { (it?.get("v") as? Number)?.toDouble() ?: 0.0 }
+/** The margin for a period - the sum of the brand lines, so nothing can drift. */
+fun marginTotals(db: Db, fromMs: Long, toMs: Long): MarginTotals {
+    val lines = brandMargins(db, fromMs, toMs)
+    val noCost = (db.query(
+        "SELECT SUM(CASE WHEN IFNULL(cogs,0) <= 400 THEN 1 ELSE 0 END) AS nc " + BILLS_IN, fromMs, toMs
+    ).firstOrNull()?.get("nc") as? Number)?.toInt() ?: 0
 
     return MarginTotals(
-        sales = salesPaise / 100.0,
-        // the cost is the distributor's price with their GST taken out: that GST is a credit
-        cogs = cogsExPaise / 100.0,
-        scheme = scheme, dealerShare = share, subsidy = subsidy,
-        noCost = (head?.get("nc") as? Number)?.toInt() ?: 0,
-        outTax = outTaxPaise / 100.0,
-        inTax = inTaxPaise / 100.0
+        sales = lines.sumOf { it.sales },
+        cogs = lines.sumOf { it.cogs },
+        scheme = lines.sumOf { it.scheme },
+        dealerShare = lines.sumOf { it.dealerShare },
+        subsidy = lines.sumOf { it.subsidy },
+        noCost = noCost,
+        outTax = lines.sumOf { it.outTax },
+        inTax = lines.sumOf { it.inTax }
     )
 }

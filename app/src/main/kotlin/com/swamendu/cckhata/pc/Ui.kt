@@ -445,6 +445,43 @@ private fun MarginScreen(db: Db, reload: Int) {
             }
         }
         Spacer(Modifier.height(12.dp))
+        val brandLines = remember(reload) { com.swamendu.cckhata.data.brandMargins(db, dayStart(-30), dayStart(1)) }
+        val monthExpenses = remember(reload) { com.swamendu.cckhata.data.expensesIn(db, dayStart(-30), dayStart(1)) }
+        if (brandLines.isNotEmpty()) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp)) {
+                    Text("By brand", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    if (monthExpenses > 0.5) {
+                        Text("Expenses for the month " + com.swamendu.cckhata.domain.Paise((monthExpenses * 100).toLong()).format() +
+                            " are shared across the brands below by what each sold. Rent is not caused by a brand, " +
+                            "so read this as a fair share, not a cost.",
+                            fontSize = 9.sp, color = Muted)
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    brandLines.forEach { l ->
+                        val share = com.swamendu.cckhata.data.expenseShare(monthExpenses, l.sales, m.sales)
+                        val contributes = l.net - share
+                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                            Text(l.brand, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(130.dp))
+                            Text("sales " + com.swamendu.cckhata.domain.Paise((l.sales * 100).toLong()).format(),
+                                fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f))
+                            Text("net " + com.swamendu.cckhata.domain.Paise((l.net * 100).toLong()).format(),
+                                fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                                color = if (l.net < 0) Bad else ShopGreen, modifier = Modifier.width(120.dp))
+                            if (monthExpenses > 0.5) {
+                                Text("expenses \u2212" + com.swamendu.cckhata.domain.Paise((share * 100).toLong()).format(),
+                                    fontSize = 10.sp, color = Muted, modifier = Modifier.width(140.dp))
+                                Text("contributes " + com.swamendu.cckhata.domain.Paise((contributes * 100).toLong()).format(),
+                                    fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                                    color = if (contributes < 0) Bad else Blue)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
         if (m.noCost > 0) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp)) {
