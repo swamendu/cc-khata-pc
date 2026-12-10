@@ -276,7 +276,7 @@ private fun Bills(db: Db, reload: Int) {
                                 Button(onClick = {
                                     val r = com.swamendu.cckhata.data.Quotations.convert(db, d.inv)
                                     if (r.contains("/")) selected = r
-                                    reload++
+                                    local++
                                 }, modifier = Modifier.testTag("convertQuote")) { Text("Make this a bill", fontSize = 10.sp) }
                             }
                         }
