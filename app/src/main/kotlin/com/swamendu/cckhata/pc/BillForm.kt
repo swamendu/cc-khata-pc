@@ -48,6 +48,8 @@ class DraftLine {
     var disc by mutableStateOf("0")
     var gst by mutableStateOf("18")
     var cost by mutableStateOf("")
+    /** A phone taken in trade on this line: tax falls on the margin alone. */
+    var tradeIn by mutableStateOf("")
 }
 
 private fun num(s: String): Double = s.trim().toDoubleOrNull() ?: 0.0
@@ -85,6 +87,12 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
     var message by remember { mutableStateOf("") }
     var printedPath by remember { mutableStateOf("") }
     var quotation by remember { mutableStateOf(false) }
+    var finOn by remember { mutableStateOf(false) }
+    var finLender by remember { mutableStateOf("") }
+    var finMonths by remember { mutableStateOf("") }
+    var finEmi by remember { mutableStateOf("") }
+    var finDisb by remember { mutableStateOf("") }
+    var finLoanId by remember { mutableStateOf("") }
 
     // the pincode proposes the State; the GSTIN outranks it, and two States under one prefix
     // propose nothing rather than a guess
@@ -103,9 +111,11 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
             NewBillLine(
                 model = it.model, qty = num(it.qty), rate = num(it.rate),
                 discount = num(it.disc), gstRate = num(it.gst), cost = num(it.cost),
-                serial = it.serial, brand = it.brand
+                serial = it.serial, brand = it.brand, marginCost = num(it.tradeIn)
             )
         },
+        finance = if (finOn) listOf("FINANCE", finLender.trim(), finMonths.trim(),
+            (finEmi.toDoubleOrNull() ?: 0.0).toString(), finDisb.trim(), finLoanId.trim()).joinToString("|") else "",
         billDiscount = num(billDisc), exchange = num(exchange),
         cash = num(cash), upi = num(upi), card = num(card)
     )
@@ -238,6 +248,10 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                             OutlinedTextField(d.disc, { d.disc = it }, singleLine = true, modifier = Modifier.width(60.dp))
                             OutlinedTextField(d.gst, { d.gst = it }, singleLine = true, modifier = Modifier.width(60.dp))
                             OutlinedTextField(d.cost, { d.cost = it }, singleLine = true, modifier = Modifier.width(90.dp))
+                            // a phone taken in trade: the tax falls on the margin alone
+                            OutlinedTextField(d.tradeIn, { d.tradeIn = it },
+                                placeholder = { Text("Trade-in", fontSize = 9.sp) },
+                                singleLine = true, modifier = Modifier.width(95.dp))
                             OutlinedButton(onClick = { if (drafts.size > 1) drafts.removeAt(i) },
                                 modifier = Modifier.width(48.dp).height(56.dp)) { Text("x") }
                         }
@@ -275,6 +289,33 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                     if (printedPath.isNotBlank()) {
                         Text("Printed file: " + printedPath, fontSize = 10.sp, color = Muted)
                     }
+                }
+            }
+        }
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    androidx.compose.material3.Switch(checked = finOn, onCheckedChange = { finOn = it })
+                    Spacer(Modifier.width(8.dp))
+                    Text("Finance - a lender pays part of this bill", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+                if (finOn) {
+                    Spacer(Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(finLender, { finLender = it }, label = { Text("Lender") },
+                            singleLine = true, modifier = Modifier.weight(1.4f))
+                        OutlinedTextField(finMonths, { finMonths = it }, label = { Text("Months") },
+                            singleLine = true, modifier = Modifier.width(110.dp))
+                        OutlinedTextField(finEmi, { finEmi = it }, label = { Text("EMI") },
+                            singleLine = true, modifier = Modifier.width(120.dp))
+                        OutlinedTextField(finDisb, { finDisb = it }, label = { Text("Disbursed") },
+                            singleLine = true, modifier = Modifier.width(130.dp))
+                        OutlinedTextField(finLoanId, { finLoanId = it }, label = { Text("Loan / App ID") },
+                            singleLine = true, modifier = Modifier.weight(1f))
+                    }
+                    Text("The lender, the tenure, the EMI and the disbursement are printed on the invoice.",
+                        fontSize = 10.sp, color = Muted)
                 }
             }
         }

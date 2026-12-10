@@ -24,6 +24,21 @@ object InvoiceA4 {
     private fun esc(s: String): String =
         s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
+    /** The finance strip: who lent, how much, how long, and what is paid each month. */
+    private fun financeBlock(d: BillDetail): String {
+        val f = d.finance.split("|")
+        if (f.size >= 6 && f[0] == "FINANCE") {
+            val months = f[2]
+            val emi = f[3].toDoubleOrNull() ?: 0.0
+            val total = emi * (months.toIntOrNull() ?: 0)
+            return "<div style='margin-top:3px'><b>Finance: " + esc(f[1]) + "</b></div>" +
+                "<div>Disbursement \u20B9 " + esc(f[4]) + " &middot; " + esc(months) + " months &middot; EMI \u20B9 " +
+                money(emi) + " x " + esc(months) + " = \u20B9 " + money(total) + "</div>" +
+                (if (f[5].isNotBlank()) "<div>Loan / App ID: " + esc(f[5]) + "</div>" else "")
+        }
+        return if (d.finance.isNotBlank()) "<div>Finance: " + esc(d.finance) + "</div>" else ""
+    }
+
     private fun money(p: Long): String = String.format(Locale.ENGLISH, "%.2f", p / 100.0)
 
     private fun money(v: Double): String = String.format(Locale.ENGLISH, "%.2f", v)
@@ -180,7 +195,9 @@ object InvoiceA4 {
     <div class="left">
       <div>Amount: ${esc(amountInWords(d.totalPaise / 100.0))}</div>
       <div style="margin-top:3px">Paid: &#8377; ${money(d.paidPaise)}${if (paidParts.isEmpty()) "" else " (" + paidParts.joinToString(", ") + ")"}</div>
+      ${if (d.buybackPaise > 0) "<div style=\"margin-top:3px\">Less buyback (not taxable): &#8377; " + money(d.buybackPaise) + "</div>" else ""}
       <div style="margin-top:3px">Correction deadline: $deadline</div>
+      ${financeBlock(d)}
       ${if (shop.bank.isNotBlank()) "<div style='margin-top:8px'><b>Bank Details:</b><br>" + esc(shop.bank) + " | " + esc(shop.ifsc) + "</div>" else ""}
     </div>
     <div class="right">

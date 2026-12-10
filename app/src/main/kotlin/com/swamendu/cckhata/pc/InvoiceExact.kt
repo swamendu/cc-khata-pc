@@ -250,8 +250,31 @@ object InvoiceExact {
         }
         g.font = f(9f)
         if (Math.abs(d.balancePaise) > 0) { ly += 13f; g.drawString("Balance Due: \u20B9 " + money(d.balancePaise), m + 5, ly) }
+        if (d.buybackPaise > 0) {
+            ly += 13f
+            g.drawString("Less buyback (not taxable): \u20B9 " + money(d.buybackPaise), m + 5, ly)
+        }
         ly += 13f
         g.drawString("Correction deadline: " + longDate(creditNoteDeadline(d.ms)), m + 5, ly)
+
+        // the finance strip: who lent, how much, how long, and what is paid each month
+        val fin = d.finance.split("|")
+        if (fin.size >= 6 && fin[0] == "FINANCE") {
+            val lender = fin[1]; val months = fin[2]
+            val emi = fin[3].toDoubleOrNull() ?: 0.0
+            val disb = fin[4]; val loanId = fin[5]
+            ly += 14f
+            g.font = f(10f, bold = true)
+            g.drawString("Finance: " + lender, m + 5, ly)
+            g.font = f(9f)
+            ly += 12f
+            g.drawString("Disbursement \u20B9 " + disb + "  \u00B7  " + months + " months  \u00B7  EMI \u20B9 " +
+                money(emi) + " x " + months + " = \u20B9 " + money(emi * (months.toIntOrNull() ?: 0)), m + 5, ly)
+            if (loanId.isNotBlank()) { ly += 12f; g.drawString("Loan / App ID: " + loanId, m + 5, ly) }
+        } else if (d.finance.isNotBlank()) {
+            ly += 13f
+            g.drawString("Finance: " + d.finance, m + 5, ly)
+        }
 
         if (shop.bank.isNotBlank()) {
             val bankY = Math.min(ly + 30f, dy - 16f)

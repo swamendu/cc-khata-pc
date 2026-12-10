@@ -9,6 +9,7 @@ data class BillLineView(
     val ratePaise: Long,
     val discount: Double,
     val gstRate: Double,
+    val marginCost: Double,
     val amountPaise: Long
 )
 
@@ -20,6 +21,8 @@ data class BillDetail(
     val phone: String,
     val gstin: String,
     val state: String,
+    val finance: String,
+    val buybackPaise: Long,
     val addr1: String,
     val addr2: String,
     val landmark: String,
@@ -86,7 +89,7 @@ object BillView {
             """SELECT ms, inv, date, buyer, bphone, bgst, bstate, lines, taxable, cgst, sgst, igst,
                       total, paid, balance, cash, upi, card, cancelled, cancelReason,
                       IFNULL(baddr1,'') AS a1, IFNULL(baddr2,'') AS a2, IFNULL(blmk,'') AS lm,
-                      IFNULL(bpin,'') AS pin
+                      IFNULL(bpin,'') AS pin, IFNULL(finance,'') AS fin
                FROM bills WHERE inv = ?""", inv.trim()
         ).firstOrNull() ?: return null
 
@@ -104,6 +107,7 @@ object BillView {
                 ratePaise = Math.round(rate * 100),
                 discount = number(o, "discount"),
                 gstRate = number(o, "gstRate").takeIf { it > 0 } ?: 18.0,
+                marginCost = number(o, "marginCost"),
                 amountPaise = Math.round(qty * rate * 100)
             )
         }.toList()
@@ -113,6 +117,8 @@ object BillView {
             ms = l("ms"), inv = r["inv"] as? String ?: "", date = r["date"] as? String ?: "",
             buyer = r["buyer"] as? String ?: "", phone = r["bphone"] as? String ?: "",
             gstin = r["bgst"] as? String ?: "", state = r["bstate"] as? String ?: "",
+            finance = r["fin"] as? String ?: "",
+            buybackPaise = lineViews.sumOf { Math.round(it.marginCost * 100) },
             addr1 = r["a1"] as? String ?: "", addr2 = r["a2"] as? String ?: "",
             landmark = r["lm"] as? String ?: "", pin = r["pin"] as? String ?: "",
             lines = lines,
