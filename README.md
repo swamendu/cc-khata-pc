@@ -121,15 +121,95 @@ Honest gaps, kept so they are not mistaken for finished work:
   warranty claims.
 - **WhatsApp opens a browser tab**, not a desktop app.
 
-### Still open, and more important than any stage above
+### The GST convention - settled
 
-**The GST convention is unresolved.** The real invoice `MOBMAN/26-27/02435` implies rates are
-**GST-exclusive** (48,498 - 7,398 = 41,100 taxable, +18% = 48,498 grand). The Android app's own
-`computeBill` says in its comment that rates are **tax-inclusive**, and this repo follows that,
-which produces taxable 34,830.51 and grand 41,100 for the same bill.
+**Prices are GST-inclusive.** The shop types the price the customer pays; the app works backwards
+to the taxable value and shows the break-up as CGST and SGST, or IGST when the buyer is in another
+State. A retail counter sells at a price, not at a base price plus tax.
 
-One of the two is wrong, and it changes every total, every GST return and every margin figure.
-Decide this before billing a real shop.
+My earlier reading of `MOBMAN/26-27/02435` as proof of exclusive pricing was wrong. The invoice is
+consistent with both, because the numbers happen to be exact:
+
+    48498 / 1.18 = 41100.00      and      41100 * 1.18 = 48498
+
+Both readings give the same answer on that bill. The convention is inclusive, as the shopkeeper
+says it is, and `computeBillPaise` has always worked that way.
+
+One fork is still open and belongs to the shop: **B2B sales are usually quoted exclusive.** The app
+has one mode. If the shop ever quotes a registered buyer in base prices, a per-bill exclusive mode
+would be needed - it has not been built.
+
+## Parked - the P1 to P4 list (do not delete)
+
+Everything below is **known, wanted, and deliberately postponed**. None of it is dropped. Each item
+was found by reading the Android source, not by guessing, and each is listed with what it costs a
+real shop while it is missing.
+
+### P1 - a shop cannot run without these
+
+| What | Why it blocks |
+|---|---|
+| **More than one outlet** | Nine places read `FROM branches ORDER BY code` and take the first, and the Settings screen edits only that branch. A shop with a second counter cannot use this build |
+| **Payment QR on the invoice** | The UPI id prints as text; a customer cannot scan it |
+| **Settling a scheme claim** | Claims can be recorded but never closed - there is no `UPDATE scheme_claims`, so the list only grows |
+
+### P2 - costs time every week
+
+| What | Note |
+|---|---|
+| **Reading `.xlsx`** | Import takes CSV or TSV only; the Android app reads the spreadsheet itself |
+| **Quotation to bill** | Quotations are stored and cannot become a sale |
+| **Sharing the bill PDF** | Only a WhatsApp text link is sent, not the invoice |
+| **Barcode scanning** | Nothing built; a USB scanner typing into a field would work |
+| **Distributor coverage screen** | `dist_brands` exists with no UI |
+
+### P3 - safety and repair
+
+| What | Why |
+|---|---|
+| **The automatic copy never runs by itself** | `AutoBackup.runIfDue` is built and tested; nothing calls it at startup |
+| **Repair tools** | The 19 checks diagnose; nothing rebuilds customers, aggregates or claims |
+| **Crash log** | A crash on a counter leaves no trace |
+| **Restore progress** | A large restore looks frozen |
+| **Off-device backup reminder** | A copy on the same disk is not a backup |
+| **Stored PDF archive** | Reprints are regenerated, so they can differ from the original |
+
+### P4 - reporting depth
+
+| What |
+|---|
+| A returns screen on Purchases, and the debit note against the payable |
+| Full multi-sheet workbook export |
+| "Month filed" state and a financial-year switcher |
+| Credit notes in the margin report |
+| The nine customer segment chips drawn on the Customers screen |
+
+## PP-9 - complete
+
+The correctness pass. Every formula the Android app changed after the version this port first read
+is now here. The local Android clone had been pinned at `90abbfa`, which is why the drift existed;
+it was refreshed to `1d661e4` (PP-15) and all four formulas re-read before anything was changed.
+
+| Stage | What changed |
+|---|---|
+| **PP-9.1** | Inter-state compares the buyer's State with the seller's, not with the constant 21; the B2C large limit is 2.5 lakh before the August-2024 return and 1 lakh after |
+| **PP-9.2** | The margin report reads each line before GST; sales days are compared as numbers, not as `dd/MM/yyyy` text |
+| **PP-9.3** | The distributor's GST is a credit, so cost and margin are measured before it, and the month says what is owed to the government |
+| **PP-9.4** | Credit notes that reverse the bill's exact tax, in the month they are issued, in sixteen characters |
+| **PP-9.5** | Expenses shared across brands by what each sold - a fair share, not a cost |
+| **PP-9.6** | Returns to the distributor; the unit leaves the shelf |
+| **PP-9.7** | Credit notes netted in the month summary and carried through the GSTR-1 CSV |
+
+### Defects the correctness pass found
+
+- **A shop outside Odisha billed every sale as IGST**, even to a buyer in its own State.
+- **The B2C large threshold was two years out of date**, so every GSTR-1 from August 2024
+  misclassified invoices between 1 and 2.5 lakh.
+- **The margin report counted the government's GST as the shop's profit.**
+- **A date range in the sales-per-day table pulled in the wrong months**, because `31/12/2026`
+  sorts after `01/01/2027` as text.
+- **Cost included the distributor's GST**, understating profit on every phone bought through one.
+- **A returned unit would have stayed on the shelf**, the same defect the warranty unit had.
 
 ### Also unproven
 
