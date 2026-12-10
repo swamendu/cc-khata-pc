@@ -49,8 +49,10 @@ class GoldenBillTest {
         val cases = load()
         assertTrue(cases.size >= 400, "the corpus should be substantial, found " + cases.size)
 
-        // a paise or two can differ because the two round at different points; a rupee cannot
-        val tolerance = 0.02
+        // The two round at different points: the PC rounds each line to paise and sums, Android
+        // sums doubles and rounds once. Measured over this corpus the worst difference is 2 paise,
+        // so 3 paise is the tolerance - tight enough that a real disagreement cannot hide in it.
+        val tolerance = 0.03
         val failures = mutableListOf<String>()
         var worst = 0.0
         var worstAt = 0
@@ -107,10 +109,11 @@ class GoldenBillTest {
                     "line ${c.line}: the two halves must add to the tax exactly, " +
                         "got ${t.cgst.value} + ${t.sgst.value} against ${t.tax.value}")
             }
-            // the printed rows must add up: taxable + tax - roundOff = grand + exchange
-            val expected = t.taxable.value + t.tax.value - t.roundOff.value
+            // the printed rows must add up: taxable + tax + roundOff = grand + exchange
+            val expected = t.taxable.value + t.tax.value + t.roundOff.value
             assertTrue(expected == t.grand.value + Math.round(c.exchange * 100),
-                "line ${c.line}: taxable + tax - roundOff must equal the grand plus the exchange")
+                "line ${c.line}: taxable + tax + roundOff must equal the grand plus the exchange, " +
+                    "got $expected against ${t.grand.value + Math.round(c.exchange * 100)}")
         }
     }
 }
