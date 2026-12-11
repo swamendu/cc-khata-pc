@@ -1011,6 +1011,7 @@ private fun SettingsScreen(db: Db) {
 @Composable
 private fun BackupScreen(db: Db) {
     val scope = rememberCoroutineScope()
+    val backupRoot = remember { com.swamendu.cckhata.data.AutoBackup.dir(java.io.File(".")).parentFile ?: java.io.File(".") }
     val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.ENGLISH).format(java.util.Date())
     var path by remember {
         mutableStateOf(java.io.File(System.getProperty("user.home"), "cc-khata-backup-" + stamp + ".pkh").absolutePath)
@@ -1046,9 +1047,23 @@ private fun BackupScreen(db: Db) {
                     }) { Text("Write backup") }
 
                     OutlinedButton(onClick = {
+                        try {
+                            val p = com.swamendu.cckhata.data.Backup.peek(java.io.File(path), password.ifBlank { null })
+                            ok = p.ok
+                            msg = if (p.ok) com.swamendu.cckhata.data.Backup.describe(p) +
+                                "  -  restoring will replace everything here" else p.note
+                        } catch (e: Exception) { ok = false; msg = "Could not read it: " + (e.message ?: e.toString()) }
+                    }, modifier = Modifier.testTag("peekBackup")) { Text("Look at the file first", fontSize = 10.sp) }
+
+                    OutlinedButton(onClick = {
                         // a restore of five thousand bills must not look like a freeze
                         scope.launch {
                             try {
+                                // a copy of what is here, before anything is replaced
+                                val snap = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                    com.swamendu.cckhata.data.AutoBackup.run(db,
+                                        backupRoot)
+                                }
                                 val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                     com.swamendu.cckhata.data.Backup.readFile(db, java.io.File(path),
                                         password.ifBlank { null }, restoreProgress)
@@ -1059,8 +1074,12 @@ private fun BackupScreen(db: Db) {
                                 com.swamendu.cckhata.data.Repair.salesDay(db)
                                 restoreProgress.end()
                                 ok = true
+                                val report = com.swamendu.cckhata.data.HealthCheck.run(db, "db", "1.0.0", "PP12.4b")
                                 msg = "Restored " + r.bills + " bills  ·  total \u20B9" +
-                                    com.swamendu.cckhata.domain.Paise(r.totalPaise).format()
+                                    com.swamendu.cckhata.domain.Paise(r.totalPaise).format() +
+                                    (if (snap != null) "  ·  previous data kept as " + snap.name else "") +
+                                    "  ·  " + (if (report.failed == 0) "the books add up" else
+                                        report.failed.toString() + " check(s) failed - see Diagnostics")
                             } catch (e: Exception) {
                                 restoreProgress.end()
                                 ok = false

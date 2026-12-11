@@ -140,6 +140,61 @@ object Backup {
 
     // ------------------------------------------------------------------ reading
 
+    /**
+     * What a backup holds, read without writing anything.
+     *
+     * A shop is about to replace its whole book. It should see what the file holds, and when it was
+     * made, *before* that happens - not a progress bar afterwards.
+     */
+    data class Peek(
+        val ok: Boolean,
+        val made: String,
+        val source: String,
+        val bills: Int,
+        val customers: Int,
+        val units: Int,
+        val rows: Int,
+        val note: String
+    )
+
+    fun peek(source: File, password: String? = null): Peek {
+        val empty = Peek(false, "", "", 0, 0, 0, 0, "")
+        return try {
+            val raw = source.readBytes()
+            val body = when {
+                isEncrypted(raw) -> {
+                    if (password.isNullOrEmpty()) return empty.copy(note = "This backup is encrypted - a password is needed")
+                    decrypt(raw, password) ?: return empty.copy(note = "Wrong password, or the file is damaged")
+                }
+                else -> raw
+            }
+            val json = unzipOrPlain(body)
+            val root = JSONObject(json)
+            if (root.optString("type") != "penkhata-backup") {
+                return empty.copy(note = "That is not a cc khata backup")
+            }
+            var rows = root.optJSONArray("invoices")?.length() ?: 0
+            for ((table, _) in TABLES) rows += root.optJSONArray(table)?.length() ?: 0
+            Peek(
+                ok = true,
+                made = root.optString("savedAt"),
+                source = root.optString("source"),
+                bills = root.optJSONArray("invoices")?.length() ?: 0,
+                customers = root.optJSONArray("customers")?.length() ?: 0,
+                units = root.optJSONArray("units")?.length() ?: 0,
+                rows = rows,
+                note = ""
+            )
+        } catch (e: Exception) {
+            empty.copy(note = "Could not read the file: " + (e.message ?: e.toString()))
+        }
+    }
+
+    /** A sentence for the screen. */
+    fun describe(p: Backup.Peek): String = if (!p.ok) p.note
+    else "Made " + p.made.ifBlank { "unknown" } + " by " + p.source.ifBlank { "cc khata" } +
+        " - " + p.bills + " bills, " + p.customers + " customers, " + p.units + " units (" + p.rows + " rows)"
+
     fun fromJson(db: Db, json: String, progress: RestoreProgress? = null): ImportResult {
         val root = JSONObject(json)
         require(root.optString("type") == "penkhata-backup") { "not a PenKhata backup" }
