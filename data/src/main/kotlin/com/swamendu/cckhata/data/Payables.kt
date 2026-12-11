@@ -17,10 +17,12 @@ data class DistributorOwed(
     val billedPaise: Long,
     val paidPaise: Long,
     val oldestMs: Long,
-    val days: Int
+    val days: Int,
+    /** Stock sent back: money that is no longer owed, and needs a debit note to say so. */
+    val returnedPaise: Long = 0L
 ) {
     /** Negative means the shop has paid more than it was billed - a credit, not a debt. */
-    val balancePaise: Long get() = billedPaise - paidPaise
+    val balancePaise: Long get() = billedPaise - paidPaise - returnedPaise
     val bucket: String get() = ageBucket(days)
 }
 
@@ -68,10 +70,16 @@ object Payables {
         for (r in db.query("SELECT distributor, IFNULL(SUM(amount),0) AS s FROM grn_payments GROUP BY distributor")) {
             paid[r["distributor"] as? String ?: ""] = (r["s"] as? Number)?.toLong() ?: 0L
         }
+        // a phone that went back to the distributor is money no longer owed. Without this the
+        // shop pays for stock it returned.
+        val returned = HashMap<String, Long>()
+        for (r in db.query("SELECT distributor, IFNULL(SUM(total),0) AS s FROM debit_notes GROUP BY distributor")) {
+            returned[r["distributor"] as? String ?: ""] = (r["s"] as? Number)?.toLong() ?: 0L
+        }
         return billed.map { (d, b) ->
             val o = oldest[d] ?: 0L
             val days = if (o <= 0) 0 else ((now - o) / 86_400_000L).toInt().coerceAtLeast(0)
-            DistributorOwed(d, b, paid[d] ?: 0L, o, days)
+            DistributorOwed(d, b, paid[d] ?: 0L, o, days, returned[d] ?: 0L)
         }.sortedByDescending { it.balancePaise }
     }
 

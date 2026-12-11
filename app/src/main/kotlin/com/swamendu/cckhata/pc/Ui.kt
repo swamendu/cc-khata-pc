@@ -2193,6 +2193,9 @@ private fun PurchasesScreen(db: Db, reload: Int, onChanged: () -> Unit) {
 
         CoverageCard(db) { onChanged() }
 
+        Spacer(Modifier.height(12.dp))
+        ReturnsCard(db, reload, onChanged)
+
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
                 Text("Owed to distributors", fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -4435,6 +4438,45 @@ private fun CrashCard(root: java.io.File) {
                     Text(text.take(4000), fontSize = 9.sp, color = Ink,
                         modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp)
                             .verticalScroll(rememberScrollState()))
+                }
+            }
+        }
+    }
+}
+
+
+/** Stock that went back to the distributor: money no longer owed, and a document to say so. */
+@Composable
+private fun ReturnsCard(db: Db, reload: Int, onChanged: () -> Unit) {
+    val notes = remember(reload) { com.swamendu.cckhata.data.DebitNotes.list(db, 8) }
+    val total = remember(reload) {
+        com.swamendu.cckhata.data.DebitNotes.totalPaise(db, 0L, Long.MAX_VALUE)
+    }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Returns to distributors", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (notes.isEmpty()) "Nothing has gone back. A faulty handset returned to the distributor is recorded here, so the amount comes off what you owe."
+                        else com.swamendu.cckhata.domain.Paise(total).format() + " in " + notes.size +
+                            " return(s), already taken off the dues above.",
+                        fontSize = 10.sp, color = Muted)
+                }
+            }
+            if (notes.isNotEmpty()) {
+                Spacer(Modifier.height(6.dp))
+                notes.forEach { n ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(n.date + "  ·  " + n.model +
+                            (if (n.imei.isNotBlank()) "  ·  " + n.imei.takeLast(4) else ""),
+                            fontSize = 10.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                        Text(n.distributor, fontSize = 9.sp, color = Muted, modifier = Modifier.width(120.dp), maxLines = 1)
+                        Text(com.swamendu.cckhata.domain.Paise(n.totalPaise).format(),
+                            fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Warn)
+                    }
                 }
             }
         }
