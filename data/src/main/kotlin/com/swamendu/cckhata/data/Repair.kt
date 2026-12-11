@@ -24,21 +24,54 @@ object Repair {
     fun customers(db: Db): Done {
         val before = count(db, "customers")
         db.tx {
+            // One sequential scan of the bills, not three correlated sub-queries per customer.
+            //
+            // The old shape asked the database 4,000 times "what is this customer's first bill,
+            // last bill, and count", and each question walked half a million rows: six and a half
+            // minutes for 4,000 customers at five lakh bills.
+            //
+            // NOT INDEXED is deliberate. Reading the bills in phone order forces a random rowid
+            // lookup into the table for every single bill to fetch ms and buyer; a straight
+            // sequential scan with a temporary sort is measurably faster for a full rebuild.
+            //
+            // The name is taken from the LATEST bill, and chosen deterministically: SQLite binds a
+            // bare column arbitrarily when a query carries more than one aggregate, so the name is
+            // packed behind a zero-padded timestamp and the maximum of that string is the newest.
             db.update(
-                """INSERT OR IGNORE INTO customers(phone, name, addr1, addr2, pin, gst, state,
+                """INSERT INTO customers(phone, name, addr1, addr2, pin, gst, state,
                    firstMs, lastMs, bills)
-                   SELECT TRIM(bphone), TRIM(buyer), IFNULL(baddr1,''), IFNULL(baddr2,''),
-                          IFNULL(bpin,''), IFNULL(bgst,''), IFNULL(bstate,''), ms, ms, 1
-                   FROM bills WHERE LENGTH(TRIM(IFNULL(bphone,''))) >= 6 ORDER BY ms"""
+                   SELECT TRIM(bphone) AS phone,
+                          SUBSTR(MAX(CASE WHEN TRIM(IFNULL(buyer,'')) <> ''
+                                     THEN printf('%016d|%s', ms, TRIM(buyer)) END), 18) AS name,
+                          IFNULL(MAX(CASE WHEN IFNULL(baddr1,'') <> '' THEN baddr1 END), '') AS a1,
+                          IFNULL(MAX(CASE WHEN IFNULL(baddr2,'') <> '' THEN baddr2 END), '') AS a2,
+                          IFNULL(MAX(CASE WHEN IFNULL(bpin,'') <> '' THEN bpin END), '') AS pn,
+                          SUBSTR(MAX(CASE WHEN TRIM(IFNULL(bgst,'')) <> ''
+                                     THEN printf('%016d|%s', ms, TRIM(bgst)) END), 18) AS gst,
+                          IFNULL(MAX(CASE WHEN IFNULL(bstate,'') <> '' THEN bstate END), '') AS st,
+                          MIN(ms) AS firstMs,
+                          MAX(ms) AS lastMs,
+                          COUNT(*) AS bills
+                   FROM bills NOT INDEXED
+                   WHERE bphone IS NOT NULL AND LENGTH(TRIM(bphone)) >= 6
+                   GROUP BY TRIM(bphone)
+                   ON CONFLICT(phone) DO UPDATE SET
+                       name    = CASE WHEN IFNULL(excluded.name,'') <> ''
+                                      THEN excluded.name ELSE customers.name END,
+                       gst     = CASE WHEN IFNULL(excluded.gst,'') <> ''
+                                      THEN excluded.gst ELSE customers.gst END,
+                       state   = CASE WHEN IFNULL(excluded.state,'') <> ''
+                                      THEN excluded.state ELSE customers.state END,
+                       firstMs = excluded.firstMs,
+                       lastMs  = excluded.lastMs,
+                       bills   = excluded.bills"""
             )
-            // the counters come from the bills, so a rebuilt row is right even when the bill was
-            // restored long after the customer row was first written
+            // A customer whose bills were all deleted keeps their row - their address, their GSTIN
+            // and their note are the shopkeeper's, not the bills'. Only the counters go to zero.
             db.update(
-                """UPDATE customers SET
-                   firstMs = (SELECT MIN(ms) FROM bills WHERE bills.bphone = customers.phone),
-                   lastMs  = (SELECT MAX(ms) FROM bills WHERE bills.bphone = customers.phone),
-                   bills   = (SELECT COUNT(*) FROM bills WHERE bills.bphone = customers.phone)
-                   WHERE EXISTS (SELECT 1 FROM bills WHERE bills.bphone = customers.phone)"""
+                """UPDATE customers SET firstMs = 0, lastMs = 0, bills = 0
+                   WHERE IFNULL(bills,0) <> 0 AND phone NOT IN (
+                       SELECT TRIM(bphone) FROM bills WHERE bphone IS NOT NULL)"""
             )
         }
         val after = count(db, "customers")

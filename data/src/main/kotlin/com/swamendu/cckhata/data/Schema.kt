@@ -149,6 +149,9 @@ object Schema {
         """CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT)""",
         "CREATE INDEX IF NOT EXISTS idx_bills_ms ON bills(ms)",
         "CREATE INDEX IF NOT EXISTS idx_bills_inv ON bills(inv)",
+        // a walk-in has no phone, so the index only holds real customers: smaller, and it keeps
+        // the customer-history screen instant without slowing the rebuild, which reads NOT INDEXED
+        "CREATE INDEX IF NOT EXISTS idx_bills_bphone ON bills(bphone) WHERE bphone IS NOT NULL AND bphone <> ''",
         "CREATE UNIQUE INDEX IF NOT EXISTS ux_bills_inv ON bills(inv) WHERE inv IS NOT NULL AND inv <> ''",
         "CREATE UNIQUE INDEX IF NOT EXISTS ux_units_serial ON units(serial1) WHERE serial1 IS NOT NULL AND serial1 <> ''"
     )
