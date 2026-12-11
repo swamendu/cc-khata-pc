@@ -260,17 +260,148 @@ object Backup {
 
     // ------------------------------------------------------------------ the file
 
+    /**
+     * Writes the whole book to one file, streaming the entire way.
+     *
+     * The old version built the JSON as a String, copied it into a ByteArrayOutputStream, copied
+     * that again, and encrypted a third copy - four full books in memory. At five lakh bills that
+     * ran out of heap; at fifty lakh the raw text alone passes Java's 2.1 GB array limit.
+     *
+     * Now: JSON straight into the zip entry, the zip straight into the cipher, the cipher straight
+     * into the file. Memory is one row and a 64 KB buffer, whatever the size of the book.
+     *
+     * The file is written under a temporary name and moved into place only when it is complete and
+     * flushed to the disk, so a power cut leaves the previous good backup untouched.
+     */
     fun writeFile(db: Db, target: File, password: String?): File {
-        val json = toJson(db).toByteArray(Charsets.UTF_8)
-        val zip = ByteArrayOutputStream()
-        ZipOutputStream(zip).use { z ->
-            z.putNextEntry(ZipEntry("backup.json"))
-            z.write(json)
-            z.closeEntry()
+        val parent = target.absoluteFile.parentFile
+        if (parent != null && !parent.exists()) parent.mkdirs()
+        val tmp = File(parent, "." + target.name + ".building")
+        tmp.delete()
+
+        var moved = false
+        try {
+            java.nio.file.Files.newByteChannel(tmp.toPath(),
+                java.nio.file.StandardOpenOption.WRITE,
+                java.nio.file.StandardOpenOption.TRUNCATE_EXISTING,
+                java.nio.file.StandardOpenOption.CREATE).use { ch ->
+                val fileOut = java.io.BufferedOutputStream(
+                    java.nio.channels.Channels.newOutputStream(ch), 64 * 1024)
+                val plain = object : java.io.FilterOutputStream(fileOut) {
+                    override fun close() { flush() }   // the channel is closed by use{}
+                }
+                // the format puts its own header in front of the ciphertext: the magic, the salt
+                // and the IV. It must be written in the clear, before the cipher starts.
+                val payload: java.io.OutputStream = if (password.isNullOrEmpty()) {
+                    plain
+                } else {
+                    val (cipher, header) = cipherFor(password)
+                    plain.write(header)
+                    CipherOutputStream(plain, cipher)
+                }
+
+                ZipOutputStream(payload).use { zos ->
+                    // level 1: several times faster than the default, about 15% larger - and this
+                    // file is written while the shop is open
+                    zos.setLevel(java.util.zip.Deflater.BEST_SPEED)
+                    zos.putNextEntry(ZipEntry("backup.json"))
+                    val writer = java.io.BufferedWriter(
+                        java.io.OutputStreamWriter(zos, Charsets.UTF_8), 32 * 1024)
+                    writeJson(db, writer)
+                    writer.flush()          // never closes: the zip entry owns this stream
+                    zos.closeEntry()
+                    zos.finish()
+                }
+                fileOut.flush()
+                ch.force(true)              // on the disk before it is given the real name
+            }
+            moveIntoPlace(tmp, target)
+            moved = true
+            return target
+        } finally {
+            if (!moved) tmp.delete()
         }
-        val bytes = if (password.isNullOrEmpty()) zip.toByteArray() else encrypt(zip.toByteArray(), password)
-        target.writeBytes(bytes)
-        return target
+    }
+
+    /** JSON, table by table, straight out of the cursor. Nothing is held. */
+    private fun writeJson(db: Db, out: java.io.Writer) {
+        val j = JsonStream(out)
+        j.beginObject()
+        j.name("type"); j.value("penkhata-backup")
+        j.name("format"); j.number(1)
+        j.name("money"); j.value("rupees")
+        j.name("source"); j.value("cc-khata-pc")
+        j.name("savedAt"); j.value(java.util.Date().toString())
+
+        j.name("invoices")
+        j.beginArray()
+        db.each("SELECT " + BILL_COLUMNS.joinToString(",") + " FROM bills ORDER BY ms") { row ->
+            j.beginObject()
+            for (c in BILL_COLUMNS) {
+                j.name(c)
+                when {
+                    row.raw(c) == null -> j.value(null)
+                    c in MONEY -> j.value(row.long(c) / 100.0)
+                    else -> j.value(row.raw(c))
+                }
+            }
+            j.endObject()
+        }
+        j.endArray()
+
+        for ((table, cols) in TABLES) {
+            j.name(table)
+            j.beginArray()
+            db.each("SELECT " + cols.joinToString(",") + " FROM " + table) { row ->
+                j.beginObject()
+                for (c in cols) { j.name(c); j.value(row.raw(c)) }
+                j.endObject()
+            }
+            j.endArray()
+        }
+
+        j.endObject()
+        j.flush()
+    }
+
+    /** Windows holds a file briefly after it is written: Defender and Explorer both look at it. */
+    private fun moveIntoPlace(tmp: File, target: File) {
+        var last: Exception? = null
+        for (attempt in 0 until 6) {
+            try {
+                java.nio.file.Files.move(tmp.toPath(), target.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                    java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+                return
+            } catch (e: java.nio.file.AccessDeniedException) {
+                last = e
+                Thread.sleep(50L shl attempt)
+            } catch (e: java.nio.file.AtomicMoveNotSupportedException) {
+                java.nio.file.Files.move(tmp.toPath(), target.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                return
+            }
+        }
+        throw last ?: java.io.IOException("the backup could not be moved into place")
+    }
+
+    /**
+     * The cipher this format already uses, set up for writing, with the header that must precede it.
+     *
+     * Encryption streams: the cipher emits blocks as they arrive, so memory stays flat. (Decryption
+     * does not - see the note on `readFile`.)
+     */
+    private fun cipherFor(password: String): Pair<Cipher, ByteArray> {
+        val salt = ByteArray(16); SecureRandom().nextBytes(salt)
+        val iv = ByteArray(12); SecureRandom().nextBytes(iv)
+        val spec = PBEKeySpec(password.toCharArray(), salt, 120000, 256)
+        val key = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key.encoded, "AES"), GCMParameterSpec(128, iv))
+        val header = ByteArrayOutputStream().apply {
+            write(MAGIC.toByteArray()); write(salt); write(iv)
+        }.toByteArray()
+        return cipher to header
     }
 
     fun readFile(db: Db, source: File, password: String?, progress: RestoreProgress? = null): ImportResult {
