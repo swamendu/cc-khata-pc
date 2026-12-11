@@ -20,16 +20,16 @@ class JsonStream(private val out: Writer) {
         if (first) first = false else out.write(',')
     }
 
-    fun beginObject() { comma(); out.write('{'.code); first = true }
-    fun endObject() { out.write('}'.code); first = false }
-    fun beginArray() { comma(); out.write('['.code); first = true }
-    fun endArray() { out.write(']'.code); first = false }
+    fun beginObject() { comma(); out.append('{'); first = true }
+    fun endObject() { out.append('}'); first = false }
+    fun beginArray() { comma(); out.append('['); first = true }
+    fun endArray() { out.append(']'); first = false }
 
     /** A key inside an object. The value that follows must be written next. */
     fun name(key: String) {
         comma()
         writeString(key)
-        out.write(':'.code)
+        out.append(':')
         first = true
     }
 
@@ -56,7 +56,7 @@ class JsonStream(private val out: Writer) {
      * else - rupee signs, Tamil, emoji from a customer's name - passes through as UTF-8.
      */
     private fun writeString(s: String) {
-        out.write('"'.code)
+        out.append('"')
         for (ch in s) {
             when (ch) {
                 '"' -> out.write("\\\"")
@@ -71,6 +71,6 @@ class JsonStream(private val out: Writer) {
                     else out.write(ch.code)
             }
         }
-        out.write('"'.code)
+        out.append('"')
     }
 }

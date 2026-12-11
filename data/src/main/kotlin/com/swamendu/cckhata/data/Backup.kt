@@ -9,6 +9,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import javax.crypto.Cipher
+import javax.crypto.CipherOutputStream
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
@@ -281,7 +282,7 @@ object Backup {
 
         var moved = false
         try {
-            java.nio.file.Files.newByteChannel(tmp.toPath(),
+            java.nio.channels.FileChannel.open(tmp.toPath(),
                 java.nio.file.StandardOpenOption.WRITE,
                 java.nio.file.StandardOpenOption.TRUNCATE_EXISTING,
                 java.nio.file.StandardOpenOption.CREATE).use { ch ->
