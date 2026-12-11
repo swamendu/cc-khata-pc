@@ -78,7 +78,7 @@ object Repair {
                 val t = Billing.totalsFor(NewBill(lines = d.map {
                     NewBillLine(model = it.model, qty = it.qty, rate = it.ratePaise / 100.0,
                         discount = it.discount, gstRate = it.gstRate, marginCost = it.marginCost)
-                }), sellerState = "21", buyerState = "21")
+                }), sellerState = "21")
                 val sum = t.tax.value
                 if (sum <= 0L) { unrepairable++; continue }
                 db.update("UPDATE bills SET tax = ? WHERE ms = ?", sum / 100.0, r["ms"])
