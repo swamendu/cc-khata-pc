@@ -67,26 +67,27 @@ object Gstr1Table {
         val sb = StringBuilder("GSTIN,Invoice,Date,Buyer,Section,Taxable,CGST,SGST,IGST,Total,Cancelled\n")
         // the month's own totals, so the net line at the foot can be worked out here
         var sumTaxable = 0L; var sumCgst = 0L; var sumSgst = 0L; var sumIgst = 0L
-        db.query(
+        // streamed, not listed: a year of bills is a list of maps that need not exist at once
+        db.each(
             """SELECT IFNULL(bgst,'') AS g, IFNULL(inv,'') AS inv, IFNULL(date,'') AS d, IFNULL(buyer,'') AS b,
                       IFNULL(taxable,0) AS tx, IFNULL(cgst,0) AS c, IFNULL(sgst,0) AS s, IFNULL(igst,0) AS i,
                       IFNULL(total,0) AS t, IFNULL(interState,0) AS isx, IFNULL(cancelled,0) AS cx
                FROM bills WHERE ms >= ? AND ms < ? AND IFNULL(quote,0)=0 ORDER BY ms""",
             fromMs, toMs
-        ).forEach { r ->
-            fun p(k: String) = String.format(Locale.ENGLISH, "%.2f", ((r[k] as? Number)?.toLong() ?: 0L) / 100.0)
-            fun t(k: String) = (r[k] as? String ?: "").replace(",", " ")
-            val cancelled = ((r["cx"] as? Number)?.toInt() ?: 0) != 0
+        ) { r ->
+            fun p(k: String) = String.format(Locale.ENGLISH, "%.2f", r.long(k) / 100.0)
+            fun t(k: String) = r.string(k).replace(",", " ")
+            val cancelled = r.int("cx") != 0
             // the invoice value is what was supplied: taxable plus tax, before any trade-in
-            val invoiceValue = listOf("tx", "c", "s", "i").sumOf { (r[it] as? Number)?.toLong() ?: 0L } / 100.0
+            val invoiceValue = listOf("tx", "c", "s", "i").sumOf { r.long(it) } / 100.0
             val section = if (cancelled) "cancelled" else com.swamendu.cckhata.domain.gstrSection(
-                t("g"), invoiceValue, ((r["isx"] as? Number)?.toInt() ?: 0) != 0, fromMs
+                t("g"), invoiceValue, r.int("isx") != 0, fromMs
             )
             if (!cancelled) {
-                sumTaxable += (r["tx"] as? Number)?.toLong() ?: 0L
-                sumCgst += (r["c"] as? Number)?.toLong() ?: 0L
-                sumSgst += (r["s"] as? Number)?.toLong() ?: 0L
-                sumIgst += (r["i"] as? Number)?.toLong() ?: 0L
+                sumTaxable += r.long("tx")
+                sumCgst += r.long("c")
+                sumSgst += r.long("s")
+                sumIgst += r.long("i")
             }
             sb.append(listOf(
                 t("g"), t("inv"), t("d"), t("b"), section,
