@@ -170,7 +170,14 @@ class BackupStreamTest {
                         val x = a.getJSONObject(0); val y = b.getJSONObject(0)
                         for (col in x.keySet()) {
                             val p1 = x.opt(col); val p2 = y.opt(col)
-                            if (p1.toString() != p2.toString()) {
+                            // a number is a number: 11800 and 11800.0 are the same rupee, and the
+                            // reader parses both to a double. Only a different VALUE is a problem.
+                            val same = if (p1 is Number && p2 is Number) {
+                                Math.abs(p1.toDouble() - p2.toDouble()) < 0.005
+                            } else {
+                                p1.toString() == p2.toString()
+                            }
+                            if (!same) {
                                 problems.append(k).append(".").append(col).append(": ")
                                     .append(p1).append(" vs ").append(p2).append("; ")
                             }
