@@ -17,7 +17,7 @@ class JsonStream(private val out: Writer) {
     private var first = true
 
     private fun comma() {
-        if (first) first = false else out.write(',')
+        if (first) first = false else out.append(',')
     }
 
     fun beginObject() { comma(); out.append('{'); first = true }
@@ -36,18 +36,18 @@ class JsonStream(private val out: Writer) {
     fun value(v: Any?) {
         comma()
         when (v) {
-            null -> out.write("null")
-            is Int, is Long, is Short -> out.write(v.toString())
-            is Double -> out.write(if (v.isFinite()) v.toString() else "null")
-            is Float -> out.write(if (v.isFinite()) v.toString() else "null")
-            is Boolean -> out.write(v.toString())
+            null -> out.append("null")
+            is Int, is Long, is Short -> out.append(v.toString())
+            is Double -> out.append(if (v.isFinite()) v.toString() else "null")
+            is Float -> out.append(if (v.isFinite()) v.toString() else "null")
+            is Boolean -> out.append(v.toString())
             is ByteArray -> writeString(java.util.Base64.getEncoder().encodeToString(v))
             else -> writeString(v.toString())
         }
         first = false
     }
 
-    fun number(v: Long) { comma(); out.write(v.toString()); first = false }
+    fun number(v: Long) { comma(); out.append(v.toString()); first = false }
 
     fun flush() = out.flush()
 
@@ -59,16 +59,16 @@ class JsonStream(private val out: Writer) {
         out.append('"')
         for (ch in s) {
             when (ch) {
-                '"' -> out.write("\\\"")
-                '\\' -> out.write("\\\\")
-                '\n' -> out.write("\\n")
-                '\r' -> out.write("\\r")
-                '\t' -> out.write("\\t")
-                '\b' -> out.write("\\b")
-                '\u000C' -> out.write("\\f")
+                '"' -> out.append("\\\"")
+                '\\' -> out.append("\\\\")
+                '\n' -> out.append("\\n")
+                '\r' -> out.append("\\r")
+                '\t' -> out.append("\\t")
+                '\b' -> out.append("\\b")
+                '\u000C' -> out.append("\\f")
                 else ->
-                    if (ch.code < 0x20) out.write(String.format("\\u%04x", ch.code))
-                    else out.write(ch.code)
+                    if (ch.code < 0x20) out.append(String.format("\\u%04x", ch.code))
+                    else out.append(ch)
             }
         }
         out.append('"')
