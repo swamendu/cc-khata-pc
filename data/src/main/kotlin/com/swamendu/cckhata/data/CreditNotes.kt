@@ -24,6 +24,13 @@ data class CreditNote(
  */
 object CreditNotes {
 
+    /**
+     * The natures a note can have, from Tally's "reason for issuing note": 01 sales return,
+     * 02 post-sale discount, 04 correction in invoice, 07 others. The distinction is not cosmetic -
+     * a return puts the goods back on the shelf and a discount does not.
+     */
+    val NATURES = listOf("RETURN", "DISCOUNT", "CORRECTION", "OTHERS")
+
     /** The window to correct a bill: to 30 November following that financial year. */
     fun deadline(billMs: Long): Long {
         val c = Calendar.getInstance().apply { timeInMillis = billMs }
@@ -67,11 +74,16 @@ object CreditNotes {
         db: Db,
         billInv: String,
         reason: String,
+        /** Tally's "reason for issuing note": a return puts the goods back, a discount does not. */
+        nature: String = "RETURN",
         who: String = "",
         series: String = "S01",
         now: Long = System.currentTimeMillis()
     ): String {
         if (reason.isBlank()) return "A credit note needs a reason"
+        require(nature.trim().uppercase() in NATURES) {
+            "the nature of a note is one of " + NATURES.joinToString(", ")
+        }
         val b = BillView.byInv(db, billInv) ?: return "That bill could not be read"
         val already = db.query("SELECT cnNo FROM credit_notes WHERE billInv = ?", billInv)
         if (already.isNotEmpty()) return "A credit note was already issued for " + billInv
@@ -79,10 +91,10 @@ object CreditNotes {
         val cnNo = nextNumber(db, series, now)
         db.update(
             """INSERT INTO credit_notes(cnNo, billInv, billMs, date, ms, taxable, cgst, sgst, igst,
-               tax, total, reason, who) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+               tax, total, reason, who, nature) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             cnNo, b.inv, b.ms, SimpleDateFormat("dd-MMM-yyyy", Locale.ENGLISH).format(Date(now)),
             now, b.taxablePaise, b.cgstPaise, b.sgstPaise, b.igstPaise,
-            b.taxPaise(), b.totalPaise, reason.trim(), who.trim()
+            b.taxPaise(), b.totalPaise, reason.trim(), who.trim(), nature.trim().uppercase()
         )
         return cnNo
     }

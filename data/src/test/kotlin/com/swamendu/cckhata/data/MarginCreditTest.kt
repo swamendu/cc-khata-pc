@@ -61,6 +61,9 @@ class MarginCreditTest {
             assertTrue(t.credited > 0, "the taxable value was credited back")
             assertEquals(t.sales - t.credited, t.salesAfterCredit, 0.001)
             assertTrue(t.netAfterCredit < t.net, "the month is worse, not better, once it is credited")
+            // a return brings the goods back, so the margin falls by the margin, not the whole sale
+            assertEquals(t.net - (t.credited - t.returnedCost), t.netAfterCredit, 0.01)
+            assertTrue(t.returnedCost > 0, "the cost came back with the goods")
         } finally { db.close() }
     }
 
@@ -84,6 +87,48 @@ class MarginCreditTest {
             val later = now + 60L * 24 * 3600 * 1000
             val t = Margins.totals(db, later - 86_400_000L, later + 86_400_000L)
             assertEquals(0, t.creditNotes, "it was issued in another period")
+        } finally { db.close() }
+    }
+
+    @Test fun aDiscountMovesNoGoodsSoTheWholeValueComesOffTheMargin() {
+        val db = open()
+        try {
+            val now = 1_800_000_000_000L
+            val b = sell(db, "350600000000301", now)
+            CreditNotes.issue(db, b.inv, "post-sale discount", "owner", now, nature = "DISCOUNT")
+            val t = Margins.totals(db, now - 86_400_000L, now + 86_400_000L)
+            assertEquals(0.0, t.returnedCost, 0.001, "nothing came back")
+            assertEquals(t.net - t.credited, t.netAfterCredit, 0.01, "the cost stays spent")
+        } finally { db.close() }
+    }
+
+    @Test fun aReturnAndADiscountOfTheSameValueAreNotTheSame() {
+        val db = open()
+        try {
+            val now = 1_800_000_000_000L
+            val b1 = sell(db, "350600000000301", now)
+            CreditNotes.issue(db, b1.inv, "returned", "owner", now, nature = "RETURN")
+            val withReturn = Margins.totals(db, now - 86_400_000L, now + 86_400_000L)
+
+            db.update("DELETE FROM credit_notes")
+            CreditNotes.issue(db, b1.inv, "discount", "owner", now, nature = "DISCOUNT")
+            val withDiscount = Margins.totals(db, now - 86_400_000L, now + 86_400_000L)
+
+            assertEquals(withReturn.credited, withDiscount.credited, 0.01, "the same value was credited")
+            assertTrue(withReturn.netAfterCredit > withDiscount.netAfterCredit,
+                "a return costs the shop less than a discount of the same size, because the goods came back")
+        } finally { db.close() }
+    }
+
+    @Test fun aNatureThatIsNotOneOfTheFourIsRefused() {
+        val db = open()
+        try {
+            val now = 1_800_000_000_000L
+            val b = sell(db, "350600000000301", now)
+            var threw = false
+            try { CreditNotes.issue(db, b.inv, "x", "owner", now, nature = "REFUND") }
+            catch (e: Exception) { threw = true }
+            assertTrue(threw, "the four natures are the only natures")
         } finally { db.close() }
     }
 

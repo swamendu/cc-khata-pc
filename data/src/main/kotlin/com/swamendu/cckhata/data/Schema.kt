@@ -179,6 +179,7 @@ object Schema {
         "ALTER TABLE bills ADD COLUMN finance TEXT DEFAULT ''",
         "ALTER TABLE bills ADD COLUMN convertedTo TEXT DEFAULT ''",
         "ALTER TABLE bills ADD COLUMN reported INTEGER DEFAULT 0",
+        "ALTER TABLE credit_notes ADD COLUMN nature TEXT DEFAULT 'RETURN'",
         "ALTER TABLE users ADD COLUMN phone TEXT DEFAULT ''",
         "ALTER TABLE sales_day ADD COLUMN ms INTEGER DEFAULT 0",
         "ALTER TABLE units ADD COLUMN qty INTEGER DEFAULT 1",

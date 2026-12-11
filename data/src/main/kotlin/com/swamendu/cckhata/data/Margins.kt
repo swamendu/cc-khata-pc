@@ -18,7 +18,9 @@ data class MarginTotals(
     /** The tax on those credited sales, reversed with them. */
     val creditedTax: Double = 0.0,
     /** How many credit notes were issued in the period. */
-    val creditNotes: Int = 0
+    val creditNotes: Int = 0,
+    /** The cost of the goods that came back with those notes - it is not spent after all. */
+    val returnedCost: Double = 0.0
 ) {
     val gross: Double get() = sales - cogs
     val net: Double get() = trueMargin(sales, cogs, scheme, dealerShare, subsidy)
@@ -27,13 +29,17 @@ data class MarginTotals(
     /** Sales after the credit notes: what the shop actually kept. */
     val salesAfterCredit: Double get() = sales - credited
     /**
-     * The margin once the credited sales are taken out.
+     * The margin once the credited sales are taken out - and this is where Tally's distinction
+     * matters.
      *
-     * The goods behind a credit note stay the shop's - the cost is still spent - so the margin falls
-     * by the whole credited value, not by a margin on it. That is the conservative reading, and the
-     * one that cannot flatter a bad month.
+     * A **sales return** puts the goods back on the shelf, so the cost comes back with them: the
+     * margin falls by the credited value less that cost, which is exactly the margin that sale made.
+     * A **post-sale discount** or a **price correction** moves no goods: the cost stays spent, so the
+     * margin falls by the whole credited value.
+     *
+     * Treating both the same would either overstate the loss on a return or flatter a discount.
      */
-    val netAfterCredit: Double get() = net - credited
+    val netAfterCredit: Double get() = net - (credited - returnedCost)
 }
 
 private const val BILLS_IN = "FROM bills WHERE ms >= ? AND ms < ? AND IFNULL(quote,0)=0 AND IFNULL(cancelled,0)=0"
@@ -160,7 +166,8 @@ fun marginTotals(db: Db, fromMs: Long, toMs: Long): MarginTotals {
         "THEN financed - receivedAmt ELSE 0 END),0)/100.0 AS v FROM finance WHERE ms >= ? AND ms < ?")
 
     // a credit note issued in this period undoes part of what was sold in it
-    val (noteCount, creditedPaise, creditedTaxPaise) = creditedIn(db, fromMs, toMs)
+    val (noteCount, creditedPaise, creditedTaxPaise) = Margins.creditedIn(db, fromMs, toMs)
+    val returnedCost = Margins.costReturned(db, fromMs, toMs)
 
     return MarginTotals(
         sales = lines.sumOf { it.sales },
@@ -173,6 +180,7 @@ fun marginTotals(db: Db, fromMs: Long, toMs: Long): MarginTotals {
         inTax = lines.sumOf { it.inTax },
         credited = creditedPaise / 100.0,
         creditedTax = creditedTaxPaise / 100.0,
-        creditNotes = noteCount
+        creditNotes = noteCount,
+        returnedCost = returnedCost / 100.0
     )
 }
