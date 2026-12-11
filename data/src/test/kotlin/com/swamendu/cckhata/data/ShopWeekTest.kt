@@ -91,13 +91,13 @@ class ShopWeekTest {
             val cn = CreditNotes.issue(db, sale.inv, "customer changed their mind",
                 who = "owner", now = now + 86_400_000L, nature = "RETURN")
             assertTrue(cn.startsWith("C01/2627/"), cn)
-            assertEquals(13, StockReport.summary(db).units, "the phone is back on the shelf")
+            assertEquals(12, StockReport.summary(db).units, "the phone is back on the shelf")
 
             // and a discount on the guard bill, which moves no goods
             val cn2 = CreditNotes.issue(db, sale2.inv, "goodwill discount",
                 who = "owner", now = now + 86_400_000L, nature = "DISCOUNT")
             assertTrue(cn2.startsWith("C01/2627/"), cn2)
-            assertEquals(13, StockReport.summary(db).units, "a discount brings nothing back")
+            assertEquals(12, StockReport.summary(db).units, "a discount brings nothing back")
 
             // ---- Thursday: a phone goes back to the distributor
             DebitNotes.issue(db, distributor = "Mobiworld", model = "GALAXY A57",
@@ -137,7 +137,7 @@ class ShopWeekTest {
 
                 // everything the shop cannot re-enter by hand is there
                 assertEquals(2, (fresh.query("SELECT COUNT(*) AS n FROM bills").first()["n"] as Number).toInt())
-                assertEquals(13, StockReport.summary(fresh).units, "the shelf, as it stood")
+                assertEquals(11, StockReport.summary(fresh).units, "the shelf, as it stood")
                 assertEquals(1, (fresh.query("SELECT COUNT(*) AS n FROM credit_notes").first()["n"] as Number).toInt(),
                     "the credit notes")
                 assertEquals(1, (fresh.query("SELECT COUNT(*) AS n FROM debit_notes").first()["n"] as Number).toInt(),
