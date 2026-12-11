@@ -1,0 +1,104 @@
+package com.swamendu.cckhata.data
+
+import java.io.File
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * A credit note undoes part of a sale, so it has to reach the margin - otherwise a month that was
+ * partly credited back reads as a better month than it was.
+ */
+class MarginCreditTest {
+
+    private val file: File = File.createTempFile("cckhata-mc", ".db")
+
+    @AfterTest fun cleanUp() {
+        file.delete()
+        File(file.absolutePath + "-wal").delete()
+        File(file.absolutePath + "-shm").delete()
+    }
+
+    private fun open(): Db {
+        val db = Db.open(file.absolutePath)
+        Schema.create(db)
+        Schema.migrateToPaise(db)
+        db.update("INSERT INTO branches(code,name,state,series,nextSerial,gstin) VALUES('S01','M','21','S01',1,'21X')")
+        Master.addModel(db, "SAMSUNG", "mobile", "GALAXY A57", hsn = "85171300")
+        Purchase.receive(db, GrnDraft(distributor = "D", invoiceNo = "1", branch = "S01",
+            lines = listOf(GrnLine(model = "GALAXY A57", qty = 2.0, costRupees = 10000.0,
+                hsn = "85171300", serials = "350600000000301\n350600000000302"))))
+        return db
+    }
+
+    private fun sell(db: Db, serial: String, now: Long) = Billing.saveBill(db, "S01", NewBill(
+        buyerName = "Ramesh", buyerState = "21", buyerAddr1 = "College Square", cash = 11800.0,
+        lines = listOf(NewBillLine(model = "GALAXY A57", qty = 1.0, rate = 11800.0, cost = 10000.0,
+            serial = serial, brand = "SAMSUNG", hsn = "85171300"))), now)
+
+    @Test fun aMonthWithNoCreditNotesSaysSo() {
+        val db = open()
+        try {
+            val now = 1_800_000_000_000L
+            sell(db, "350600000000301", now)
+            val t = Margins.totals(db, now - 86_400_000L, now + 86_400_000L)
+            assertEquals(0, t.creditNotes)
+            assertEquals(0.0, t.credited, 0.001)
+            assertEquals(t.sales, t.salesAfterCredit, 0.001, "nothing was credited back")
+            assertEquals(t.net, t.netAfterCredit, 0.001)
+        } finally { db.close() }
+    }
+
+    @Test fun aCreditNoteComesOffTheSalesAndTheMargin() {
+        val db = open()
+        try {
+            val now = 1_800_000_000_000L
+            val b = sell(db, "350600000000301", now)
+            CreditNotes.issue(db, b.inv, "price came down", "owner", now)
+            val t = Margins.totals(db, now - 86_400_000L, now + 86_400_000L)
+            assertEquals(1, t.creditNotes)
+            assertTrue(t.credited > 0, "the taxable value was credited back")
+            assertEquals(t.sales - t.credited, t.salesAfterCredit, 0.001)
+            assertTrue(t.netAfterCredit < t.net, "the month is worse, not better, once it is credited")
+        } finally { db.close() }
+    }
+
+    @Test fun theTaxOnTheCreditIsCarriedToo() {
+        val db = open()
+        try {
+            val now = 1_800_000_000_000L
+            val b = sell(db, "350600000000301", now)
+            CreditNotes.issue(db, b.inv, "price came down", "owner", now)
+            val t = Margins.totals(db, now - 86_400_000L, now + 86_400_000L)
+            assertTrue(t.creditedTax > 0, "the GST came back with it")
+        } finally { db.close() }
+    }
+
+    @Test fun aCreditNoteOutsideThePeriodIsNotCounted() {
+        val db = open()
+        try {
+            val now = 1_800_000_000_000L
+            val b = sell(db, "350600000000301", now)
+            CreditNotes.issue(db, b.inv, "price came down", "owner", now)
+            val later = now + 60L * 24 * 3600 * 1000
+            val t = Margins.totals(db, later - 86_400_000L, later + 86_400_000L)
+            assertEquals(0, t.creditNotes, "it was issued in another period")
+        } finally { db.close() }
+    }
+
+    @Test fun theCreditedFiguresMatchTheNotes() {
+        val db = open()
+        try {
+            val now = 1_800_000_000_000L
+            val b = sell(db, "350600000000301", now)
+            CreditNotes.issue(db, b.inv, "price came down", "owner", now)
+            val (n, taxable, tax) = Margins.creditedIn(db, now - 86_400_000L, now + 86_400_000L)
+            assertEquals(1, n)
+            assertTrue(taxable > 0 && tax > 0)
+            val note = CreditNotes.list(db, now - 86_400_000L, now + 86_400_000L).first()
+            assertEquals(note.taxablePaise, taxable)
+            assertEquals(note.taxPaise, tax)
+        } finally { db.close() }
+    }
+}

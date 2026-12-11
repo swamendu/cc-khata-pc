@@ -12,12 +12,28 @@ data class MarginTotals(
     /** GST collected from customers on these sales. */
     val outTax: Double = 0.0,
     /** GST paid to distributors inside the cost - a credit, not a cost. */
-    val inTax: Double = 0.0
+    val inTax: Double = 0.0,
+    /** Sales credited back in this period: a credit note undoes the sale it corrects. */
+    val credited: Double = 0.0,
+    /** The tax on those credited sales, reversed with them. */
+    val creditedTax: Double = 0.0,
+    /** How many credit notes were issued in the period. */
+    val creditNotes: Int = 0
 ) {
     val gross: Double get() = sales - cogs
     val net: Double get() = trueMargin(sales, cogs, scheme, dealerShare, subsidy)
     /** What is left to pay the government for the month. */
     val netGst: Double get() = outTax - inTax
+    /** Sales after the credit notes: what the shop actually kept. */
+    val salesAfterCredit: Double get() = sales - credited
+    /**
+     * The margin once the credited sales are taken out.
+     *
+     * The goods behind a credit note stay the shop's - the cost is still spent - so the margin falls
+     * by the whole credited value, not by a margin on it. That is the conservative reading, and the
+     * one that cannot flatter a bad month.
+     */
+    val netAfterCredit: Double get() = net - credited
 }
 
 private const val BILLS_IN = "FROM bills WHERE ms >= ? AND ms < ? AND IFNULL(quote,0)=0 AND IFNULL(cancelled,0)=0"
@@ -143,6 +159,9 @@ fun marginTotals(db: Db, fromMs: Long, toMs: Long): MarginTotals {
         "SELECT IFNULL(SUM(CASE WHEN status='SETTLED' AND (financed - receivedAmt) > 50 " +
         "THEN financed - receivedAmt ELSE 0 END),0)/100.0 AS v FROM finance WHERE ms >= ? AND ms < ?")
 
+    // a credit note issued in this period undoes part of what was sold in it
+    val (noteCount, creditedPaise, creditedTaxPaise) = creditedIn(db, fromMs, toMs)
+
     return MarginTotals(
         sales = lines.sumOf { it.sales },
         cogs = lines.sumOf { it.cogs },
@@ -151,6 +170,9 @@ fun marginTotals(db: Db, fromMs: Long, toMs: Long): MarginTotals {
         subsidy = subsidy,
         noCost = noCost,
         outTax = lines.sumOf { it.outTax },
-        inTax = lines.sumOf { it.inTax }
+        inTax = lines.sumOf { it.inTax },
+        credited = creditedPaise / 100.0,
+        creditedTax = creditedTaxPaise / 100.0,
+        creditNotes = noteCount
     )
 }
