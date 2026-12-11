@@ -99,9 +99,11 @@ class WorkbookTest {
     @Test fun theGstSheetLeavesOutQuotationsAndCancelledBills() {
         val db = open()
         try {
+            // a quotation for an accessory: nothing serialised, so nothing to take off the shelf
             Billing.saveBill(db, "S01", NewBill(
                 quote = true, buyerName = "Sita", buyerState = "21", buyerAddr1 = "X", cash = 0.0,
-                lines = listOf(NewBillLine(model = "GALAXY A57", qty = 1.0, rate = 11800.0))))
+                lines = listOf(NewBillLine(model = "SCREEN GUARD", qty = 1.0, rate = 200.0,
+                    category = "accessories", brand = "LOCAL", hsn = "3926"))))
             val gst = Workbook.build(db).first { it.first == "GST" }.second
             assertEquals(2, gst.size, "a header and the one real bill - a quotation is not a supply")
         } finally { db.close() }
