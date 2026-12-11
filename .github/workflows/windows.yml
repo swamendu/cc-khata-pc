@@ -35,7 +35,9 @@ jobs:
             Write-Host "skipped: Android source is not in this repository; :domain:test is the gate here"
           }
 
-      - name: domain and data tests
+      - name: domain and data tests (the scale run is reported, not gated)
+        env:
+          SCALE_BILLS: "500000"
         timeout-minutes: 12
         run: gradle :domain:test :data:test :app:test --no-daemon --console=plain
 
