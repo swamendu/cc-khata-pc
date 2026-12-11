@@ -84,6 +84,12 @@ jobs:
         with:
           name: cc-khata-screens
           path: app/build/screenshots/*.png
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cc-khata-scale-report
+          path: data/build/scale-report.md
           if-no-files-found: warn
 
       - name: build a runnable app image
