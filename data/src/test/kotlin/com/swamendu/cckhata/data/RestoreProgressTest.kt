@@ -96,7 +96,7 @@ class RestoreProgressTest {
             val p = RestoreProgress()
             val r = Backup.fromJson(db, json, p)
             assertTrue(p.state.total > 0, "the file said how many rows it holds")
-            assertTrue(r.counts.isNotEmpty())
+            assertTrue(r.tables.isNotEmpty())
             p.end()
             assertTrue(!p.running)
         } finally { db.close() }

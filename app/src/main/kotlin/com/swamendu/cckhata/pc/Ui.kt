@@ -83,7 +83,6 @@ private fun dayStart(offset: Int = 0): Long {
     return c.timeInMillis
 }
 
-@Composable
 /** The restore in flight, if any: one shop, one restore, one bar. */
 val restoreProgress = com.swamendu.cckhata.data.RestoreProgress()
 
@@ -117,6 +116,7 @@ fun RestoreOverlay() {
     }
 }
 
+@Composable
 fun App(db: Db, dbPath: String, user: UserRow, onLogout: () -> Unit, initialScreen: Screen = Screen.Dashboard) {
     var screen by remember { mutableStateOf(initialScreen) }
     var reload by remember { mutableStateOf(0) }
