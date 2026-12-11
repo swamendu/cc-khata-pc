@@ -83,10 +83,10 @@ class ScaleTest {
                         val month = if (m <= 12) m else m - 12
                         if (year > lastYear + 1) continue
                         if (year == lastYear + 1 && month > 3) continue
+                        val when_ = monthMs(year, month)
                         // a shop cannot have sold in a month that has not arrived: the app's own
                         // health check flags a bill dated in the future, and rightly
                         if (when_ > System.currentTimeMillis()) continue
-                        val when_ = monthMs(year, month)
 
                         // stock arrives
                         val serials = (1..billsPerMonth).joinToString("\n") {
