@@ -3353,6 +3353,9 @@ private fun DeveloperScreen(db: Db, reload: Int, who: String, dbPath: String, on
         RepairCard(db) { onChanged() }
 
         Spacer(Modifier.height(12.dp))
+        CrashCard(java.io.File(dbPath).absoluteFile.parentFile ?: java.io.File("."))
+
+        Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp)) {
                 Text("This install", fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -4310,6 +4313,43 @@ private fun RepairCard(db: Db, onChanged: () -> Unit) {
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(4.dp))
                 Text(msg, fontSize = 10.sp, color = Bad)
+            }
+        }
+    }
+}
+
+
+/** The last time the app fell over, if it ever has. */
+@Composable
+private fun CrashCard(root: java.io.File) {
+    var reload by remember { mutableStateOf(0) }
+    val files = remember(reload) { com.swamendu.cckhata.data.CrashLog.files(root) }
+    val text = remember(reload) { com.swamendu.cckhata.data.CrashLog.latest(root) }
+    var show by remember(reload) { mutableStateOf(false) }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text("Crash reports", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            if (files.isEmpty()) {
+                Text("None. Nothing has fallen over on this machine.", fontSize = 10.sp, color = ShopGreen)
+            } else {
+                Text(files.size.toString() + " kept in " + com.swamendu.cckhata.data.CrashLog.dir(root).absolutePath,
+                    fontSize = 10.sp, color = Muted)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { show = !show }, modifier = Modifier.testTag("crashShow")) {
+                        Text(if (show) "Hide" else "Read the last one", fontSize = 10.sp)
+                    }
+                    OutlinedButton(onClick = {
+                        com.swamendu.cckhata.data.CrashLog.clear(root); reload++
+                    }, modifier = Modifier.testTag("crashClear")) { Text("Clear them", fontSize = 10.sp) }
+                }
+                if (show) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(text.take(4000), fontSize = 9.sp, color = Ink,
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp)
+                            .verticalScroll(rememberScrollState()))
+                }
             }
         }
     }

@@ -13,7 +13,7 @@ import com.swamendu.cckhata.data.Db
 import com.swamendu.cckhata.data.Schema
 import java.io.File
 
-const val APP_VERSION = "1.0.0-PP12.2"
+const val APP_VERSION = "1.0.0-PP12.3"
 
 fun dbFile(): File {
     val base = System.getenv("APPDATA")?.let { File(it) }
@@ -40,6 +40,9 @@ fun main(args: Array<String>) {
         kotlin.system.exitProcess(Screenshots.renderAll(java.io.File(dir)))
     }
     val file = dbFile()
+    // before anything else: if the app falls over, there must be something to read afterwards
+    com.swamendu.cckhata.data.CrashLog.install(
+        file.absoluteFile.parentFile ?: java.io.File("."), APP_VERSION)
     application {
         val db = remember { Db.open(file.absolutePath).also { Schema.create(it); Schema.migrateToPaise(it) } }
         var user by remember { mutableStateOf<com.swamendu.cckhata.data.UserRow?>(null) }
