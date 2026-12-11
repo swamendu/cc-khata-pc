@@ -98,6 +98,17 @@ object HealthCheck {
             val n = InvoiceNumber.format("S01", "2627", 1)
             (n.length <= InvoiceNumber.MAX_CHARS) to (n + "  (" + n.length + " characters)")
         }
+        // The database settings decide whether a power cut costs the shop a bill. Report them,
+        // and fail if the two that matter have drifted.
+        check("Database", "The book is durable and concurrent",
+            "The database settings are not what this build expects. Do not bill until it is fixed.") {
+            val st = db.settings()
+            val wal = st["journal_mode"]?.lowercase() == "wal"
+            val full = st["synchronous"] == "2" || st["synchronous"]?.lowercase() == "full"
+            (wal && full) to ("journal " + st["journal_mode"] + ", sync " + st["synchronous"] +
+                ", cache " + st["cache_size"] + " KiB, temp " + st["temp_store"])
+        }
+
         check("Invoice numbering", "A seventeen-character number is refused", "This is a code fault. Do not bill on this build - report it.") {
             val bad = "S01/2627/00000001"   // 3+1+4+1+8 = 17 characters
             (!InvoiceNumber.isValid(bad)) to (bad + "  (" + bad.length + " characters, refused)")
