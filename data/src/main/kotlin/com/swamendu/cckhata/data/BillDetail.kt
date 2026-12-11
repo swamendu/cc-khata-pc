@@ -54,6 +54,26 @@ data class BillDetail(
 object BillView {
 
     private val OBJECT = Regex("\\{[^{}]*\\}")
+
+    /** A bill's stored lines, parsed. One place, so a repair and a reprint always agree. */
+    fun parseLines(json: String): List<BillLineView> =
+        OBJECT.findAll(json).map { m ->
+            val o = m.value
+            val qty = number(o, "qty")
+            val rate = number(o, "rate")
+            BillLineView(
+                model = fieldInternal(o, "model"),
+                brand = fieldInternal(o, "brand"),
+                serial = fieldInternal(o, "serial"),
+                hsn = fieldInternal(o, "hsn"),
+                qty = qty,
+                ratePaise = Math.round(rate * 100),
+                discount = number(o, "discount"),
+                gstRate = number(o, "gstRate").takeIf { it > 0 } ?: 18.0,
+                marginCost = number(o, "marginCost"),
+                amountPaise = Math.round(qty * rate * 100)
+            )
+        }.toList()
     /** The line objects in a saved bill, as raw JSON strings. */
     fun splitObjects(json: String): List<String> {
         val out = mutableListOf<String>()
@@ -101,23 +121,7 @@ object BillView {
         ).firstOrNull() ?: return null
 
         val json = r["lines"] as? String ?: "[]"
-        val lines = OBJECT.findAll(json).map { m ->
-            val o = m.value
-            val qty = number(o, "qty")
-            val rate = number(o, "rate")
-            BillLineView(
-                model = fieldInternal(o, "model"),
-                brand = fieldInternal(o, "brand"),
-                serial = fieldInternal(o, "serial"),
-                hsn = fieldInternal(o, "hsn"),
-                qty = qty,
-                ratePaise = Math.round(rate * 100),
-                discount = number(o, "discount"),
-                gstRate = number(o, "gstRate").takeIf { it > 0 } ?: 18.0,
-                marginCost = number(o, "marginCost"),
-                amountPaise = Math.round(qty * rate * 100)
-            )
-        }.toList()
+        val lines = parseLines(json)
 
         fun l(k: String) = (r[k] as? Number)?.toLong() ?: 0L
         return BillDetail(

@@ -3350,6 +3350,8 @@ private fun DeveloperScreen(db: Db, reload: Int, who: String, dbPath: String, on
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Heading("Diagnostics", "What this install is, what is in it, and the two guarded resets")
 
+        RepairCard(db) { onChanged() }
+
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp)) {
@@ -4264,6 +4266,50 @@ private fun CoverageCard(db: Db, onChanged: () -> Unit) {
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
                 Text(msg, fontSize = 10.sp, color = Muted)
+            }
+        }
+    }
+}
+
+
+/** Putting the books back in order, when something has left a total that does not add up. */
+@Composable
+private fun RepairCard(db: Db, onChanged: () -> Unit) {
+    var said by remember { mutableStateOf(listOf<com.swamendu.cckhata.data.Repair.Done>()) }
+    var msg by remember { mutableStateOf("") }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text("Repair", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("For when a restore, a merge or an old version has left a total that does not add up. Each tool says what it changed.",
+                fontSize = 10.sp, color = Muted)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    try { said = listOf(com.swamendu.cckhata.data.Repair.customers(db)); onChanged() }
+                    catch (e: Exception) { msg = "Could not: " + (e.message ?: e.toString()) }
+                }, modifier = Modifier.testTag("repairCustomers")) { Text("Rebuild customers", fontSize = 10.sp) }
+                OutlinedButton(onClick = {
+                    try { said = listOf(com.swamendu.cckhata.data.Repair.salesDay(db)); onChanged() }
+                    catch (e: Exception) { msg = "Could not: " + (e.message ?: e.toString()) }
+                }, modifier = Modifier.testTag("repairSalesDay")) { Text("Rebuild daily totals", fontSize = 10.sp) }
+                OutlinedButton(onClick = {
+                    try { said = listOf(com.swamendu.cckhata.data.Repair.taxFromLines(db)); onChanged() }
+                    catch (e: Exception) { msg = "Could not: " + (e.message ?: e.toString()) }
+                }, modifier = Modifier.testTag("repairTax")) { Text("Recompute tax", fontSize = 10.sp) }
+                Button(onClick = {
+                    try { said = com.swamendu.cckhata.data.Repair.all(db); onChanged() }
+                    catch (e: Exception) { msg = "Could not: " + (e.message ?: e.toString()) }
+                }, modifier = Modifier.testTag("repairAll")) { Text("Repair everything", fontSize = 10.sp) }
+            }
+            said.forEach { d ->
+                Spacer(Modifier.height(4.dp))
+                Text(d.tool + ": " + d.note, fontSize = 10.sp,
+                    color = if (d.changed > 0) ShopGreen else Muted)
+            }
+            if (msg.isNotBlank()) {
+                Spacer(Modifier.height(4.dp))
+                Text(msg, fontSize = 10.sp, color = Bad)
             }
         }
     }

@@ -1,0 +1,116 @@
+package com.swamendu.cckhata.data
+
+/**
+ * Putting the books back in order when something has gone wrong.
+ *
+ * Ported from the Android app's repair tools: `rebuildCustomersFromBills`, `repairAggregates` and
+ * `rebuildSalesDay`. These are not features a shop uses every day - they are what you run when a
+ * restore, a merge or an old version has left a total that does not add up.
+ *
+ * Every tool says what it changed. A repair that reports nothing is a repair that found nothing
+ * wrong, which is worth knowing too.
+ */
+object Repair {
+
+    data class Done(val tool: String, val changed: Int, val note: String)
+
+    /**
+     * Rebuilds the customer list from the bills.
+     *
+     * One statement, not one per bill: on a five thousand bill restore the row-by-row version took
+     * twenty seconds, and it was all in the loop. `ORDER BY ms` keeps the earliest bill first, so
+     * the name that sticks is the first name the shop ever recorded for that number.
+     */
+    fun customers(db: Db): Done {
+        val before = count(db, "customers")
+        db.tx {
+            db.update(
+                """INSERT OR IGNORE INTO customers(phone, name, addr1, addr2, lmk, pin, gst, state,
+                   firstMs, lastMs, bills)
+                   SELECT TRIM(bphone), TRIM(buyer), IFNULL(baddr1,''), IFNULL(baddr2,''), IFNULL(blmk,''),
+                          IFNULL(bpin,''), IFNULL(bgst,''), IFNULL(bstate,''), ms, ms, 1
+                   FROM bills WHERE LENGTH(TRIM(IFNULL(bphone,''))) >= 6 ORDER BY ms"""
+            )
+            // the counters come from the bills, so a rebuilt row is right even when the bill was
+            // restored long after the customer row was first written
+            db.update(
+                """UPDATE customers SET
+                   firstMs = (SELECT MIN(ms) FROM bills WHERE bills.bphone = customers.phone),
+                   lastMs  = (SELECT MAX(ms) FROM bills WHERE bills.bphone = customers.phone),
+                   bills   = (SELECT COUNT(*) FROM bills WHERE bills.bphone = customers.phone)
+                   WHERE EXISTS (SELECT 1 FROM bills WHERE bills.bphone = customers.phone)"""
+            )
+        }
+        val after = count(db, "customers")
+        return Done("Customers", after - before, after.toString() + " customers now")
+    }
+
+    /** Rebuilds the per-day, per-brand sales totals the reports read. */
+    fun salesDay(db: Db): Done {
+        val before = count(db, "sales_day")
+        val n = SalesDay.rebuild(db)
+        return Done("Sales per day", n, n.toString() + " day rows rebuilt, " + before + " before")
+    }
+
+    /**
+     * Recomputes the tax on bills that carry none.
+     *
+     * A bill with a total but no tax is either a bill saved by a broken version or one whose lines
+     * were lost. Where the lines are still there, the tax is recomputed from them; where they are
+     * not, the bill is left alone and counted, because guessing would be worse.
+     */
+    fun taxFromLines(db: Db): Done {
+        var fixed = 0
+        var unrepairable = 0
+        db.tx {
+            val rows = db.query(
+                "SELECT ms, IFNULL(lines,'') AS l, IFNULL(tax,0) AS t, IFNULL(total,0) AS tot FROM bills"
+            )
+            for (r in rows) {
+                val tax = (r["t"] as? Number)?.toDouble() ?: 0.0
+                val total = (r["tot"] as? Number)?.toDouble() ?: 0.0
+                if (tax > 0.004 || total <= 0.004) continue
+                val lines = r["l"] as? String ?: ""
+                if (lines.isBlank() || lines == "[]") { unrepairable++; continue }
+                val d = BillDetail.parseLines(lines)
+                if (d.isEmpty()) { unrepairable++; continue }
+                // the same engine that made the bill, so a repaired bill agrees with a new one
+                val t = Billing.totalsFor(NewBill(lines = d.map {
+                    NewBillLine(model = it.model, qty = it.qty, rate = it.ratePaise / 100.0,
+                        discount = it.discount, gstRate = it.gstRate, marginCost = it.marginCost)
+                }), sellerState = "21", buyerState = "21")
+                val sum = t.tax.value
+                if (sum <= 0L) { unrepairable++; continue }
+                db.update("UPDATE bills SET tax = ? WHERE ms = ?", sum / 100.0, r["ms"])
+                fixed++
+            }
+        }
+        val note = if (unrepairable == 0) fixed.toString() + " bills had their tax recomputed"
+        else fixed.toString() + " recomputed, " + unrepairable + " left alone - their lines are gone"
+        return Done("Tax from lines", fixed, note)
+    }
+
+    /** Bills whose stored total does not equal what their own lines say. */
+    fun disagreeingBills(db: Db): List<String> {
+        val out = mutableListOf<String>()
+        val rows = db.query("SELECT inv, IFNULL(lines,'') AS l, IFNULL(total,0) AS tot FROM bills")
+        for (r in rows) {
+            val lines = r["l"] as? String ?: ""
+            if (lines.isBlank() || lines == "[]") continue
+            val d = BillDetail.parseLines(lines)
+            if (d.isEmpty()) continue
+            val sum = d.sumOf { it.ratePaise * it.qty.toLong() }
+            val total = (r["tot"] as? Number)?.toDouble() ?: 0.0
+            if (total > 0.004 && sum > 0 && Math.abs(sum / 100.0 - total) > 1.0) {
+                out.add(r["inv"] as? String ?: "")
+            }
+        }
+        return out
+    }
+
+    /** Runs everything, in the order that makes sense: customers, then days, then tax. */
+    fun all(db: Db): List<Done> = listOf(customers(db), salesDay(db), taxFromLines(db))
+
+    private fun count(db: Db, table: String): Int =
+        (db.query("SELECT COUNT(*) AS n FROM " + table).firstOrNull()?.get("n") as? Number)?.toInt() ?: 0
+}
