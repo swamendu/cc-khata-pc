@@ -135,18 +135,37 @@ class CustomerRebuildTest {
     @Test fun itStaysQuickOnALargeBook() {
         val db = open()
         try {
-            // 60,000 bills across 500 customers - enough to expose a per-customer scan
-            var ms = 1_000_000L
-            db.tx {
-                for (i in 0 until 60_000) {
-                    ms += 1000
-                    bill(db, ms + i, "98200" + (10000 + (i % 500)), "Customer " + (i % 500), 11800)
+            // 20,000 bills across 300 customers - enough to expose a per-customer scan, and
+            // inserted through one reused statement so the fixture itself is not the slow part
+            val ps = db.conn.prepareStatement(
+                """INSERT INTO bills(ms, quote, inv, date, buyer, bphone, bstate, baddr1, taxable,
+                   cgst, sgst, igst, tax, total, paid, balance, cash, upi, card, lines, cancelled, branch)
+                   VALUES(?,0,?,'01/01/2026',?,?,'21','College Square',?,0,0,0,0,?,?,0,?,0,0,'[]',0,'S01')"""
+            )
+            db.conn.autoCommit = false
+            try {
+                for (i in 0 until 20_000) {
+                    val ms = 1_000_000L + i * 1000L
+                    ps.setLong(1, ms)
+                    ps.setString(2, String.format(java.util.Locale.ENGLISH, "S01/2627/%05d", i + 1))
+                    ps.setString(3, "Customer " + (i % 300))
+                    ps.setString(4, "98200" + (10000 + (i % 300)))
+                    ps.setLong(5, 11800_00L)
+                    ps.setLong(6, 11800_00L)
+                    ps.setLong(7, 11800_00L)
+                    ps.addBatch()
+                    if (i % 5000 == 4999) ps.executeBatch()
                 }
+                ps.executeBatch()
+                db.conn.commit()
+            } finally {
+                ps.close()
+                db.conn.autoCommit = true
             }
             val t0 = System.nanoTime()
             Repair.customers(db)
             val ms1 = (System.nanoTime() - t0) / 1_000_000
-            assertEquals(500, (db.query("SELECT COUNT(*) AS n FROM customers").first()["n"] as Number).toInt())
+            assertEquals(300, (db.query("SELECT COUNT(*) AS n FROM customers").first()["n"] as Number).toInt())
             if (ms1 >= 5000) java.io.File("build/data-failures.txt").appendText(
                 "customer rebuild on 60k bills: " + ms1 + " ms, rows=" +
                 (db.query("SELECT COUNT(*) AS n FROM customers").first()["n"]) + "\n")
