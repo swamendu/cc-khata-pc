@@ -27,6 +27,8 @@ class BackupCoverageTest {
         "users" to "logins and PIN hashes stay on the machine that owns them",
         "devices" to "a pairing record for this machine only",
         "will" to "a placeholder table",
+        "bill_pdfs" to "a convenience copy of the issued PDF; a bill can always be rebuilt from " +
+            "the bill itself, and carrying thousands of PDFs would make the backup enormous",
         "sqlite_sequence" to "sqlite's own bookkeeping"
     )
 
