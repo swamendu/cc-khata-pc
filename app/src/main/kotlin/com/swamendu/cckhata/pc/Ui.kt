@@ -217,6 +217,7 @@ private fun Heading(title: String, sub: String) {
 
 @Composable
 private fun Dashboard(db: Db, reload: Int, root: java.io.File, onSeed: () -> Unit) {
+    var nudged by remember { mutableStateOf(0) }
     val t = remember(reload) { Repo.totals(db, dayStart(0), dayStart(1)) }
     val units = remember(reload) { Repo.stockUnits(db) }
     val cash = remember(reload) { cashInRange(db, dayStart(0), dayStart(1)) }
@@ -230,6 +231,15 @@ private fun Dashboard(db: Db, reload: Int, root: java.io.File, onSeed: () -> Uni
             fontSize = 11.sp,
             color = if (com.swamendu.cckhata.data.StartupBackup.isStale(db)) Warn else Muted,
             modifier = Modifier.testTag("lastCopy"))
+        if (remember(nudged, reload) { com.swamendu.cckhata.data.OffDevice.isDue(db) }) {
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text(com.swamendu.cckhata.data.OffDevice.line(db), fontSize = 11.sp,
+                    color = Warn, modifier = Modifier.weight(1f).testTag("offDevice"))
+                OutlinedButton(onClick = { com.swamendu.cckhata.data.OffDevice.snooze(db); nudged++ },
+                    modifier = Modifier.testTag("offDeviceLater")) { Text("Later", fontSize = 10.sp) }
+            }
+        }
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Tile(Modifier.weight(1f), "Sales", "\u20B9" + inr(t.sales))
@@ -1043,6 +1053,10 @@ private fun BackupScreen(db: Db) {
                         } catch (e: Exception) {
                             ok = false
                             msg = "Could not save: " + (e.message ?: e.toString())
+                        }
+                        // a copy that goes somewhere else is the one that matters
+                        if (com.swamendu.cckhata.data.OffDevice.isOffDevice(java.io.File(path), backupRoot)) {
+                            com.swamendu.cckhata.data.OffDevice.markDone(db)
                         }
                     }) { Text("Write backup") }
 
