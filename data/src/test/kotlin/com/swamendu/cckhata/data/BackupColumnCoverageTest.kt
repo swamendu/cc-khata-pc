@@ -27,7 +27,7 @@ class BackupColumnCoverageTest {
     }
 
     /** Columns deliberately left out of a table that is otherwise carried, and why. */
-    private val allowedGaps = mapOf(
+    private val allowedGaps: Map<String, List<String>> = mapOf(
         // nothing yet: every column of every carried table must be carried
     )
 
