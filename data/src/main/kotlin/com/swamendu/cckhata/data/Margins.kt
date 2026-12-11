@@ -166,8 +166,8 @@ fun marginTotals(db: Db, fromMs: Long, toMs: Long): MarginTotals {
         "THEN financed - receivedAmt ELSE 0 END),0)/100.0 AS v FROM finance WHERE ms >= ? AND ms < ?")
 
     // a credit note issued in this period undoes part of what was sold in it
-    val (noteCount, creditedPaise, creditedTaxPaise) = Margins.creditedIn(db, fromMs, toMs)
-    val returnedCost = Margins.costReturned(db, fromMs, toMs)
+    val (noteCount, creditedPaise, creditedTaxPaise) = creditedIn(db, fromMs, toMs)
+    val returnedCost = costReturned(db, fromMs, toMs)
 
     return MarginTotals(
         sales = lines.sumOf { it.sales },
@@ -183,4 +183,43 @@ fun marginTotals(db: Db, fromMs: Long, toMs: Long): MarginTotals {
         creditNotes = noteCount,
         returnedCost = returnedCost / 100.0
     )
+}
+
+/** The credit notes issued in a period: how many, and what they credited back. */
+fun creditedIn(db: Db, fromMs: Long, toMs: Long): Triple<Int, Long, Long> {
+    val r = db.query(
+        "SELECT COUNT(*) AS n, IFNULL(SUM(taxable),0) AS t, IFNULL(SUM(tax),0) AS x " +
+            "FROM credit_notes WHERE ms >= ? AND ms < ?", fromMs, toMs
+    ).firstOrNull()
+    return Triple(
+        (r?.get("n") as? Number)?.toInt() ?: 0,
+        (r?.get("t") as? Number)?.toLong() ?: 0L,
+        (r?.get("x") as? Number)?.toLong() ?: 0L
+    )
+}
+
+/**
+ * The cost of the goods that came back with a sales return.
+ *
+ * This is the distinction Tally gets right and a plain total gets wrong: a **return** puts the
+ * goods back on the shelf, so the cost is not spent after all. A **discount** or a **correction**
+ * moves nothing, so its cost stays spent.
+ */
+fun costReturned(db: Db, fromMs: Long, toMs: Long): Long {
+    val invoices = db.query(
+        "SELECT IFNULL(billInv,'') AS inv FROM credit_notes " +
+            "WHERE ms >= ? AND ms < ? AND IFNULL(nature,'RETURN') = 'RETURN'", fromMs, toMs
+    ).map { it["inv"] as? String ?: "" }.filter { it.isNotBlank() }
+
+    var total = 0L
+    for (inv in invoices) {
+        val bill = BillView.byInv(db, inv) ?: continue
+        for (line in bill.lines) {
+            if (line.serial.isBlank()) continue
+            val row = db.query("SELECT IFNULL(cost,0) AS c FROM units WHERE serial1 = ?", line.serial).firstOrNull()
+            val unitCost = (row?.get("c") as? Number)?.toLong() ?: 0L
+            total += Math.round(line.qty * unitCost)
+        }
+    }
+    return total
 }

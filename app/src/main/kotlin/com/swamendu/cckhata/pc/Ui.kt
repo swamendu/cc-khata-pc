@@ -4597,12 +4597,12 @@ private fun PeriodBar(db: Db, reload: Int, onChanged: () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(10.dp)) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text("Period", fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(60.dp))
+                Text("Showing", fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(60.dp))
                 Text(p.label + "   ·   " + p.days + " days   ·   FY " + p.fy,
                     fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 androidx.compose.material3.TextButton(onClick = { show = !show },
                     modifier = Modifier.testTag("periodChange")) {
-                    Text(if (show) "close" else "change (F2)", fontSize = 10.sp)
+                    Text(if (show) "done" else "change the dates", fontSize = 10.sp)
                 }
             }
             if (show) {
