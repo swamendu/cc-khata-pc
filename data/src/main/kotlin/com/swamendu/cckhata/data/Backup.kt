@@ -169,7 +169,9 @@ object Backup {
                 else -> raw
             }
             val json = unzipOrPlain(body)
-            val root = JSONObject(json)
+            val root = try { JSONObject(json) } catch (e: Exception) {
+                return empty.copy(note = "That is not a cc khata backup")
+            }
             if (root.optString("type") != "penkhata-backup") {
                 return empty.copy(note = "That is not a cc khata backup")
             }
@@ -206,6 +208,11 @@ object Backup {
         progress?.begin("Reading the file", rowCount)
 
         db.tx {
+            // a restore replaces, it does not add. Everything the file carries is cleared first,
+            // inside the same transaction, so a failure leaves the old book exactly as it was.
+            db.update("DELETE FROM bills")
+            for ((table, _) in TABLES) db.update("DELETE FROM " + table)
+
             val invoices = root.optJSONArray("invoices") ?: JSONArray()
             var n = 0
             for (i in 0 until invoices.length()) {
