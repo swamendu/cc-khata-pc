@@ -1009,6 +1009,7 @@ private fun SettingsScreen(db: Db) {
 
 @Composable
 private fun BackupScreen(db: Db) {
+    val scope = rememberCoroutineScope()
     val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.ENGLISH).format(java.util.Date())
     var path by remember {
         mutableStateOf(java.io.File(System.getProperty("user.home"), "cc-khata-backup-" + stamp + ".pkh").absolutePath)
@@ -1059,7 +1060,6 @@ private fun BackupScreen(db: Db) {
                                 ok = true
                                 msg = "Restored " + r.bills + " bills  ·  total \u20B9" +
                                     com.swamendu.cckhata.domain.Paise(r.totalPaise).format()
-                                onChanged()
                             } catch (e: Exception) {
                                 restoreProgress.end()
                                 ok = false
