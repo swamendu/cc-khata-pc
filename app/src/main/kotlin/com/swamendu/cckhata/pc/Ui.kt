@@ -1065,7 +1065,7 @@ private fun BackupScreen(db: Db) {
     Column(Modifier.fillMaxSize().padding(20.dp)) {
         Heading("Backup", "One file holds the shop. Without it, one dead disk is the end of the ledger.")
 
-        PenDriveCard(db, reload)
+        PenDriveCard(db)
         Spacer(Modifier.height(14.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp)) {
@@ -4678,7 +4678,7 @@ private fun PeriodBar(db: Db, reload: Int, onChanged: () -> Unit) {
 
 /** One file a shop can carry, made without stopping the counter. */
 @Composable
-private fun PenDriveCard(db: Db, reload: Int) {
+private fun PenDriveCard(db: Db) {
     var msg by remember { mutableStateOf("") }
     var ok by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
