@@ -84,13 +84,23 @@ private fun dayStart(offset: Int = 0): Long {
 fun App(db: Db, dbPath: String, user: UserRow, onLogout: () -> Unit, initialScreen: Screen = Screen.Dashboard) {
     var screen by remember { mutableStateOf(initialScreen) }
     var reload by remember { mutableStateOf(0) }
+    // the copy the shop never has to remember: made at launch, off the drawing thread, once
+    var backupSaid by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        val said = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.swamendu.cckhata.data.StartupBackup.runOnce(db, java.io.File(dbPath).absoluteFile.parentFile
+                ?: java.io.File("."))
+        }
+        if (!said.isNullOrBlank()) { backupSaid = said; reload++ }
+    }
+    val backupRoot = remember { java.io.File(dbPath).absoluteFile.parentFile ?: java.io.File(".") }
     MaterialTheme {
         Row(Modifier.fillMaxSize()) {
             Sidebar(screen, user, onLogout) { screen = it }
             Box(Modifier.weight(1f).fillMaxHeight().background(Page)) {
                 when (screen) {
                     Screen.Bill -> BillScreen(db, user.name) { reload++ }
-                    Screen.Dashboard -> Dashboard(db, reload) { Repo.seedSample(db); reload++ }
+                    Screen.Dashboard -> Dashboard(db, reload, backupRoot) { Repo.seedSample(db); reload++ }
                     Screen.Bills -> Bills(db, reload)
                     Screen.Report -> ReportScreen(db, reload)
                     Screen.Reports -> ReportsScreen(db, reload) { reload++ }
@@ -167,7 +177,7 @@ private fun Heading(title: String, sub: String) {
 }
 
 @Composable
-private fun Dashboard(db: Db, reload: Int, onSeed: () -> Unit) {
+private fun Dashboard(db: Db, reload: Int, root: java.io.File, onSeed: () -> Unit) {
     val t = remember(reload) { Repo.totals(db, dayStart(0), dayStart(1)) }
     val units = remember(reload) { Repo.stockUnits(db) }
     val cash = remember(reload) { cashInRange(db, dayStart(0), dayStart(1)) }
@@ -176,6 +186,11 @@ private fun Dashboard(db: Db, reload: Int, onSeed: () -> Unit) {
 
     Column(Modifier.fillMaxSize().padding(20.dp)) {
         Heading("Today", SimpleDateFormat("EEEE d MMMM yyyy", Locale.ENGLISH).format(Date()))
+        Spacer(Modifier.height(6.dp))
+        Text(com.swamendu.cckhata.data.StartupBackup.lastLine(db, backupRoot),
+            fontSize = 11.sp,
+            color = if (com.swamendu.cckhata.data.StartupBackup.isStale(db)) Warn else Muted,
+            modifier = Modifier.testTag("lastCopy"))
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Tile(Modifier.weight(1f), "Sales", "\u20B9" + inr(t.sales))
