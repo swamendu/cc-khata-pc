@@ -4608,7 +4608,7 @@ private fun PeriodBar(db: Db, reload: Int, onChanged: () -> Unit) {
             if (show) {
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    fun preset(label: String, f: Long, t: Long, tag: String) {
+                    @Composable fun preset(label: String, f: Long, t: Long, tag: String) {
                         OutlinedButton(onClick = { apply(f, t) }, modifier = Modifier.testTag(tag)) {
                             Text(label, fontSize = 10.sp)
                         }
