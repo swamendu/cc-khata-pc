@@ -358,6 +358,9 @@ private fun Bills(db: Db, reload: Int) {
                                 shareMsg = "Could not write the PDF: " + (e.message ?: e.toString())
                             }
                         }, modifier = Modifier.testTag("sharePdf")) { Text("Send the PDF", fontSize = 10.sp) }
+                        if (com.swamendu.cckhata.data.PdfArchive.has(db, d.inv)) {
+                            Text("copy kept", fontSize = 9.sp, color = ShopGreen)
+                        }
                         OutlinedButton(onClick = { selected = null }) { Text("close", fontSize = 10.sp) }
                     }
                     Spacer(Modifier.height(8.dp))

@@ -6,6 +6,8 @@ package com.swamendu.cckhata.data
  */
 object Schema {
     private val DDL = listOf(
+        """CREATE TABLE IF NOT EXISTS bill_pdfs(inv TEXT PRIMARY KEY, ms INTEGER DEFAULT 0,
+           bytes BLOB, sha TEXT DEFAULT '', madeMs INTEGER DEFAULT 0)""",
         """CREATE TABLE IF NOT EXISTS branches(code TEXT PRIMARY KEY, name TEXT, address TEXT,
            pincode TEXT, gstin TEXT, phone TEXT, state TEXT, series TEXT, nextSerial INTEGER DEFAULT 1,
            invCode TEXT DEFAULT '', serialMonth TEXT DEFAULT '')""",

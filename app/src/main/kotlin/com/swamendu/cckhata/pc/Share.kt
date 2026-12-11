@@ -71,9 +71,15 @@ object Share {
         require(d.lines.isNotEmpty()) {
             "this bill has no item details stored, so it cannot be rebuilt"
         }
-        val image = PrintDirect.preview(d, shop, a5, 200)
         val f = File(folder(), fileName(d.inv))
-        f.writeBytes(pdfOf(image, a5))
+        // the copy that was actually issued, if it was kept - so a reprint is the original
+        val kept = com.swamendu.cckhata.data.PdfArchive.get(db, d.inv)
+        if (kept != null) { f.writeBytes(kept); return f }
+
+        val image = PrintDirect.preview(d, shop, a5, 200)
+        val bytes = pdfOf(image, a5)
+        com.swamendu.cckhata.data.PdfArchive.store(db, d.inv, bytes)
+        f.writeBytes(bytes)
         return f
     }
 
