@@ -143,7 +143,14 @@ class ShopWeekTest {
 
                 // everything the shop cannot re-enter by hand is there
                 assertEquals(2, (fresh.query("SELECT COUNT(*) AS n FROM bills").first()["n"] as Number).toInt())
-                assertEquals(shelfAtBackup, StockReport.summary(fresh).units,
+                val shelfAfter = StockReport.summary(fresh).units
+                if (shelfAtBackup != shelfAfter) {
+                    java.io.File("build/data-failures.txt").appendText(
+                        "shelf: before=" + shelfAtBackup + " after=" + shelfAfter +
+                        " unitsBefore=" + (db.query("SELECT COUNT(*) AS n FROM units").first()["n"]) +
+                        " unitsAfter=" + (fresh.query("SELECT COUNT(*) AS n FROM units").first()["n"]) + "\n")
+                }
+                assertEquals(shelfAtBackup, shelfAfter,
                     "the shelf, exactly as it stood when the copy was taken")
                 assertEquals(1, (fresh.query("SELECT COUNT(*) AS n FROM credit_notes").first()["n"] as Number).toInt(),
                     "the credit notes")

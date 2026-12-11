@@ -49,6 +49,10 @@ class BackupColumnCoverageTest {
                 if (gaps.isNotEmpty()) problems.add(table + " drops " + gaps)
             }
 
+            if (problems.isNotEmpty()) {
+                java.io.File("build/data-failures.txt").appendText(
+                    "column gaps:\n  " + problems.joinToString("\n  ") + "\n")
+            }
             assertTrue(problems.isEmpty(),
                 "a backup must carry every column of every table it carries:\n  " + problems.joinToString("\n  "))
         } finally { db.close() }
