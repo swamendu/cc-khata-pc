@@ -355,7 +355,19 @@ object Backup {
             j.beginArray()
             db.each("SELECT " + cols.joinToString(",") + " FROM " + table) { row ->
                 j.beginObject()
-                for (c in cols) { j.name(c); j.value(row.raw(c)) }
+                for (c in cols) {
+                    j.name(c)
+                    val v = row.raw(c)
+                    // exactly what putCell did for a table: money stays in paise but goes out as a
+                    // double, everything else keeps its type, and the rest becomes text. A reader
+                    // that expects a double there will not accept a long.
+                    j.value(when {
+                        v == null -> null
+                        c in MONEY && v is Number -> v.toDouble()
+                        v is Number -> v
+                        else -> v.toString()
+                    })
+                }
                 j.endObject()
             }
             j.endArray()

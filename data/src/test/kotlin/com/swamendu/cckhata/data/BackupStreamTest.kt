@@ -163,8 +163,19 @@ class BackupStreamTest {
             for (k in built.keySet()) {
                 if (!streamed.has(k)) { problems.append("missing key ").append(k).append("; "); continue }
                 val a = built.opt(k); val b = streamed.opt(k)
-                if (a is org.json.JSONArray && b is org.json.JSONArray && a.length() != b.length()) {
-                    problems.append(k).append(": ").append(a.length()).append(" vs ").append(b.length()).append("; ")
+                if (a is org.json.JSONArray && b is org.json.JSONArray) {
+                    if (a.length() != b.length()) {
+                        problems.append(k).append(": ").append(a.length()).append(" vs ").append(b.length()).append("; ")
+                    } else if (a.length() > 0) {
+                        val x = a.getJSONObject(0); val y = b.getJSONObject(0)
+                        for (col in x.keySet()) {
+                            val p1 = x.opt(col); val p2 = y.opt(col)
+                            if (p1.toString() != p2.toString()) {
+                                problems.append(k).append(".").append(col).append(": ")
+                                    .append(p1).append(" vs ").append(p2).append("; ")
+                            }
+                        }
+                    }
                 }
             }
             if (problems.isNotEmpty()) java.io.File("build/data-failures.txt").appendText("streamed backup: " + problems + "\n")
