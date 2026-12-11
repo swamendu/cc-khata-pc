@@ -38,6 +38,10 @@ class WorkbookTest {
                 serial = "350600000000301", brand = "SAMSUNG", hsn = "85171300"))))
         DebitNotes.issue(db, distributor = "Mobiworld", model = "GALAXY A57",
             imei = "350600000000302", taxableRupees = 10000.0, gstRupees = 1800.0, reason = "faulty")
+        // a counted accessory, so a line with no serial has something to come off the shelf
+        Purchase.receive(db, GrnDraft(distributor = "Mobiworld", invoiceNo = "GRN-2", branch = "S01",
+            lines = listOf(GrnLine(model = "SCREEN GUARD", qty = 5.0, costRupees = 50.0,
+                hsn = "3926", category = "accessories"))))
         return db
     }
 
