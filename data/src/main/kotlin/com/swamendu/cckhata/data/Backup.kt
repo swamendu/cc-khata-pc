@@ -28,7 +28,8 @@ object Backup {
     private const val MAGIC = "PKH1"
 
     /** Tables we can carry, with the columns that exist in both apps. */
-    private val TABLES: Map<String, List<String>> = mapOf(
+    /** What a backup carries, table by table. Read by the test that guards it. */
+    val TABLES: Map<String, List<String>> = mapOf(
         "branches" to listOf("code", "name", "address", "pincode", "gstin", "phone", "state", "series", "nextSerial", "invCode", "serialMonth"),
         "people" to listOf("id", "name", "role", "branch", "phone", "active"),
         "customers" to listOf("phone", "name", "addr1", "addr2", "pin", "gst", "state", "firstMs", "lastMs", "bills"),
