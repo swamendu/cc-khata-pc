@@ -144,6 +144,34 @@ class BackupStreamTest {
         } finally { db.close() }
     }
 
+    @Test fun theStreamedFileHoldsTheSameTablesAsTheOldBuilder() {
+        val db = open("m.db")
+        try {
+            stock(db, "350600000000301")
+            sell(db, "350600000000301", 1_800_000_000_000L)
+            val f = File(root, "m.pkh")
+            Backup.writeFile(db, f, null)
+
+            // read the file back and compare it with what the old in-memory builder produces
+            val zip = java.util.zip.ZipInputStream(f.inputStream())
+            val entry = zip.nextEntry
+            val text = zip.readBytes().toString(Charsets.UTF_8)
+            val streamed = org.json.JSONObject(text)
+            val built = org.json.JSONObject(Backup.toJson(db))
+
+            val problems = StringBuilder()
+            for (k in built.keySet()) {
+                if (!streamed.has(k)) { problems.append("missing key ").append(k).append("; "); continue }
+                val a = built.opt(k); val b = streamed.opt(k)
+                if (a is org.json.JSONArray && b is org.json.JSONArray && a.length() != b.length()) {
+                    problems.append(k).append(": ").append(a.length()).append(" vs ").append(b.length()).append("; ")
+                }
+            }
+            if (problems.isNotEmpty()) java.io.File("build/data-failures.txt").appendText("streamed backup: " + problems + "\n")
+            assertTrue(problems.isEmpty(), problems.toString())
+        } finally { db.close() }
+    }
+
     @Test fun thePeekStillReadsAStreamedFile() {
         val db = open("l.db")
         try {
