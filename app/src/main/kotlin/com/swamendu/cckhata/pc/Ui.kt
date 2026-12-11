@@ -24,6 +24,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -187,7 +188,7 @@ private fun Dashboard(db: Db, reload: Int, root: java.io.File, onSeed: () -> Uni
     Column(Modifier.fillMaxSize().padding(20.dp)) {
         Heading("Today", SimpleDateFormat("EEEE d MMMM yyyy", Locale.ENGLISH).format(Date()))
         Spacer(Modifier.height(6.dp))
-        Text(com.swamendu.cckhata.data.StartupBackup.lastLine(db, backupRoot),
+        Text(com.swamendu.cckhata.data.StartupBackup.lastLine(db, root),
             fontSize = 11.sp,
             color = if (com.swamendu.cckhata.data.StartupBackup.isStale(db)) Warn else Muted,
             modifier = Modifier.testTag("lastCopy"))
