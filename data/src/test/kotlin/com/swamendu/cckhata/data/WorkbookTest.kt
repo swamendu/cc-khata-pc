@@ -105,7 +105,13 @@ class WorkbookTest {
                 lines = listOf(NewBillLine(model = "SCREEN GUARD", qty = 1.0, rate = 200.0,
                     category = "accessories", brand = "LOCAL", hsn = "3926"))))
             val gst = Workbook.build(db).first { it.first == "GST" }.second
-            assertEquals(2, gst.size, "a header and the one real bill - a quotation is not a supply")
+            try {
+                assertEquals(2, gst.size, "a header and the one real bill - a quotation is not a supply")
+            } catch (e: Throwable) {
+                java.io.File("build/data-failures.txt").appendText(
+                    "GST sheet rows: " + gst.map { it.first() } + "\n")
+                throw e
+            }
         } finally { db.close() }
     }
 
