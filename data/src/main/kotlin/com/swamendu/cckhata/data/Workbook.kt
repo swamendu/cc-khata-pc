@@ -88,7 +88,7 @@ object Workbook {
         // ---- what was received
         val purchases = mutableListOf<List<String>>()
         purchases.add(header("Distributor", "Invoice", "Date", "Total"))
-        for (r in db.query("SELECT distributor, IFNULL(invoiceNo,'') AS i, IFNULL(date,'') AS d, IFNULL(total,0) AS t FROM grn ORDER BY createdMs")) {
+        for (r in db.query("SELECT distributor, IFNULL(no,'') AS i, IFNULL(date,'') AS d, IFNULL(total,0) AS t FROM grn ORDER BY createdMs")) {
             purchases.add(listOf(r["distributor"] as? String ?: "", r["i"] as? String ?: "",
                 r["d"] as? String ?: "", money((r["t"] as? Number)?.toLong() ?: 0L)))
         }
