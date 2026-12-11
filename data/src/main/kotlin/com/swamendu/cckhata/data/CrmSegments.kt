@@ -120,4 +120,42 @@ object CrmSegments {
             Segment("all", "All", all.size, "everyone")
         )
     }
+
+    /**
+     * The phone numbers in one segment, so tapping a chip can actually filter the list.
+     *
+     * A chip that highlights without changing what is below it is a lie on screen, so the count and
+     * the list come from the same rule.
+     */
+    fun phonesIn(db: Db, key: String, now: Long = System.currentTimeMillis()): Set<String> {
+        val all = rows(db, now)
+        val monthStart = Calendar.getInstance().apply {
+            timeInMillis = now
+            set(Calendar.DAY_OF_MONTH, 1); set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        val firstMs = db.query(
+            "SELECT bphone AS p, MIN(ms) AS m FROM bills WHERE IFNULL(cancelled,0)=0 AND IFNULL(quote,0)=0 GROUP BY bphone"
+        ).associate { (it["p"] as? String ?: "") to ((it["m"] as? Number)?.toLong() ?: 0L) }
+        val due = db.query(
+            "SELECT DISTINCT bphone AS p FROM bills WHERE IFNULL(cancelled,0)=0 AND IFNULL(quote,0)=0 AND IFNULL(balance,0) > 0"
+        ).map { it["p"] as? String ?: "" }.toSet()
+        val finance = db.query("SELECT DISTINCT buyer AS p FROM finance WHERE status <> 'SETTLED'")
+            .map { it["p"] as? String ?: "" }.toSet()
+        val gst = db.query("SELECT phone AS p FROM customers WHERE IFNULL(gst,'') <> ''")
+            .map { it["p"] as? String ?: "" }.toSet()
+
+        return when (key) {
+            "all" -> all.map { it[0] as String }.toSet()
+            "due" -> due
+            "finance" -> finance
+            "gst" -> gst
+            "top" -> all.filter { (it[3] as Long) > 0 }.map { it[0] as String }.toSet()
+            "repeat" -> all.filter { (it[2] as Int) > 1 }.map { it[0] as String }.toSet()
+            "new" -> firstMs.filterValues { it >= monthStart }.keys
+            "dormant" -> all.filter { (it[4] as Double) > 90 }.map { it[0] as String }.toSet()
+            "lost" -> all.filter { (it[4] as Double) > 365 }.map { it[0] as String }.toSet()
+            else -> emptySet()
+        }
+    }
 }

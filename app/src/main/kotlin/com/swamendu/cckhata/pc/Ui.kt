@@ -753,6 +753,7 @@ private fun CustomersScreen(db: Db, reload: Int) {
     var pickedName by remember { mutableStateOf("") }
     val all = remember(reload) { com.swamendu.cckhata.data.Crm.customers(db) }
     var showMoney by remember { mutableStateOf(false) }
+    var segment by remember { mutableStateOf("") }
     var picked by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     val nowMs = remember(reload) { System.currentTimeMillis() }
     val matrix = remember(reload) { com.swamendu.cckhata.data.CrmSegments.matrix(db, nowMs) }
@@ -761,9 +762,13 @@ private fun CustomersScreen(db: Db, reload: Int) {
     val people = remember(reload, picked) {
         picked?.let { (b, c) -> com.swamendu.cckhata.data.CrmSegments.inCell(db, b, c, nowMs) } ?: emptyList()
     }
-    val rows = remember(reload, query, letter) {
+    val inSegment = remember(reload, segment) {
+        if (segment.isBlank()) null else com.swamendu.cckhata.data.CrmSegments.phonesIn(db, segment, nowMs)
+    }
+    val rows = remember(reload, query, letter, inSegment) {
         val base = if (query.isBlank()) all else all.filter { it.name.contains(query, true) || it.phone.contains(query) }
-        if (letter.isBlank()) base else base.filter { it.letter == letter }
+        val byLetter = if (letter.isBlank()) base else base.filter { it.letter == letter }
+        if (inSegment == null) byLetter else byLetter.filter { it.phone in inSegment }
     }
     val profile = remember(reload, pickedPhone, pickedName) {
         if (pickedPhone.isBlank() && pickedName.isBlank()) null
@@ -775,6 +780,22 @@ private fun CustomersScreen(db: Db, reload: Int) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Heading("Customers", "Who buys, how much, and how long since they were last here")
         Spacer(Modifier.height(10.dp))
+
+        // the nine segments, as chips: who is due, who is new, who has not been in for a year
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            segs.forEach { seg ->
+                val on = segment == seg.key
+                OutlinedButton(
+                    onClick = { segment = if (on) "" else seg.key },
+                    modifier = Modifier.testTag("seg" + seg.key)
+                ) {
+                    Text(seg.label + "  " + seg.count, fontSize = 10.sp,
+                        color = if (on) ShopGreen else Ink,
+                        fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
 
         val pr = profile
         if (pr != null) {
