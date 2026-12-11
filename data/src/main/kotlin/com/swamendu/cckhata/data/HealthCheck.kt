@@ -102,12 +102,33 @@ object HealthCheck {
             val bad = "S01/2627/00000001"   // 3+1+4+1+8 = 17 characters
             (!InvoiceNumber.isValid(bad)) to (bad + "  (" + bad.length + " characters, refused)")
         }
-        check("Invoice numbering", "The next number is beyond every number used", "The series has been disturbed. Check the bills list before issuing another invoice.") {
-            val row = db.query("SELECT IFNULL(MAX(CAST(SUBSTR(inv, LENGTH(inv) - 4) AS INTEGER)),0) AS m FROM bills").firstOrNull()
+        // The serial restarts every April, so the counter can only be compared with the bills of
+        // the SAME outlet and the SAME financial year. Comparing it with the largest serial in the
+        // whole book raised a false alarm every time the current year was smaller than the best
+        // year - which is most shops, most years.
+        check("Invoice numbering", "The next number is beyond every number used this year",
+            "The series has been disturbed. Check the bills list before issuing another invoice.") {
+            val branch = com.swamendu.cckhata.data.Branches.active(db)?.code ?: "S01"
+            val fy = com.swamendu.cckhata.data.FiscalYear.current()
+            val row = db.query(
+                """SELECT IFNULL(MAX(CAST(SUBSTR(inv, LENGTH(inv) - 4) AS INTEGER)),0) AS m
+                   FROM bills
+                   WHERE SUBSTR(inv, 1, LENGTH(?)) = ? AND SUBSTR(inv, LENGTH(?) + 2, 4) = ?""",
+                branch, branch, branch, fy
+            ).firstOrNull()
             val maxUsed = (row?.get("m") as? Number)?.toLong() ?: 0L
-            val next = (db.query("SELECT nextSerial FROM branches WHERE code = ?",
-                com.swamendu.cckhata.data.Branches.active(db)?.code ?: "S01").firstOrNull()?.get("nextSerial") as? Number)?.toLong() ?: 1L
-            (next > maxUsed) to ("last used " + maxUsed + ", next " + next)
+            val next = (db.query("SELECT nextSerial FROM branches WHERE code = ?", branch)
+                .firstOrNull()?.get("nextSerial") as? Number)?.toLong() ?: 1L
+            (next > maxUsed) to ("this year: last used " + maxUsed + ", next " + next)
+        }
+
+        // the rule the check above is trying to protect, asked directly
+        check("Invoice numbering", "No two bills share a number",
+            "Two bills with one number is a filing fault. Report it before issuing another invoice.") {
+            val dup = db.query(
+                "SELECT inv, COUNT(*) AS n FROM bills GROUP BY inv HAVING n > 1 LIMIT 1"
+            ).firstOrNull()
+            (dup == null) to (dup?.let { "duplicate " + it["inv"] } ?: "every number appears once")
         }
 
         // ---- GST classification

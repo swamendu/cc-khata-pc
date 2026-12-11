@@ -37,7 +37,7 @@ class CustomerRebuildTest {
             """INSERT INTO bills(ms, quote, inv, date, buyer, bphone, bstate, baddr1, taxable, cgst,
                sgst, igst, tax, total, paid, balance, cash, upi, card, lines, cancelled, branch, bgst)
                VALUES(?,0,?,'01/01/2026',?,?,'21','College Square',?,0,0,0,0,?,?,0,?,0,0,'[]',0,'S01',?)""",
-            ms, "S01/2627/" + (ms % 100000), name, phone, total, total, total, total, gst
+            ms, "S01/2627/" + String.format(java.util.Locale.ENGLISH, "%05d", (ms % 99999) + 1), name, phone, total, total, total, total, gst
         )
     }
 
@@ -140,7 +140,7 @@ class CustomerRebuildTest {
             db.tx {
                 for (i in 0 until 60_000) {
                     ms += 1000
-                    bill(db, ms, "98200" + (10000 + (i % 500)), "Customer " + (i % 500), 11800)
+                    bill(db, ms + i, "98200" + (10000 + (i % 500)), "Customer " + (i % 500), 11800)
                 }
             }
             val t0 = System.nanoTime()
