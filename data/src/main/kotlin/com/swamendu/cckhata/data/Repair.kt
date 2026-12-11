@@ -25,9 +25,9 @@ object Repair {
         val before = count(db, "customers")
         db.tx {
             db.update(
-                """INSERT OR IGNORE INTO customers(phone, name, addr1, addr2, lmk, pin, gst, state,
+                """INSERT OR IGNORE INTO customers(phone, name, addr1, addr2, pin, gst, state,
                    firstMs, lastMs, bills)
-                   SELECT TRIM(bphone), TRIM(buyer), IFNULL(baddr1,''), IFNULL(baddr2,''), IFNULL(blmk,''),
+                   SELECT TRIM(bphone), TRIM(buyer), IFNULL(baddr1,''), IFNULL(baddr2,''),
                           IFNULL(bpin,''), IFNULL(bgst,''), IFNULL(bstate,''), ms, ms, 1
                    FROM bills WHERE LENGTH(TRIM(IFNULL(bphone,''))) >= 6 ORDER BY ms"""
             )
