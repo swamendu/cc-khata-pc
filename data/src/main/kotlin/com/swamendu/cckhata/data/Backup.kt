@@ -146,9 +146,9 @@ object Backup {
         val counts = LinkedHashMap<String, Int>()
 
         // how many rows the file holds, counted before the first one is written
-        var total = (root.optJSONArray("invoices")?.length() ?: 0)
-        for ((table, _) in TABLES) total += root.optJSONArray(table)?.length() ?: 0
-        progress?.begin("Reading the file", total)
+        var rowCount = (root.optJSONArray("invoices")?.length() ?: 0)
+        for ((table, _) in TABLES) rowCount += root.optJSONArray(table)?.length() ?: 0
+        progress?.begin("Reading the file", rowCount)
 
         db.tx {
             val invoices = root.optJSONArray("invoices") ?: JSONArray()
