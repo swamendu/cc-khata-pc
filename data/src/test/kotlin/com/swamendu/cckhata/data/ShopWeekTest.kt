@@ -152,8 +152,8 @@ class ShopWeekTest {
                 }
                 assertEquals(shelfAtBackup, shelfAfter,
                     "the shelf, exactly as it stood when the copy was taken")
-                assertEquals(1, (fresh.query("SELECT COUNT(*) AS n FROM credit_notes").first()["n"] as Number).toInt(),
-                    "the credit notes")
+                assertEquals(2, (fresh.query("SELECT COUNT(*) AS n FROM credit_notes").first()["n"] as Number).toInt(),
+                    "both credit notes - the return and the discount")
                 assertEquals(1, (fresh.query("SELECT COUNT(*) AS n FROM debit_notes").first()["n"] as Number).toInt(),
                     "the debit note")
                 assertEquals(1, (fresh.query("SELECT COUNT(*) AS n FROM filed_months").first()["n"] as Number).toInt(),
