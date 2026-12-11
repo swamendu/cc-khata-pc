@@ -42,7 +42,7 @@ class MarginCreditTest {
         try {
             val now = 1_800_000_000_000L
             sell(db, "350600000000301", now)
-            val t = Margins.totals(db, now - 86_400_000L, now + 86_400_000L)
+            val t = totals(db, now - 86_400_000L, now + 86_400_000L)
             assertEquals(0, t.creditNotes)
             assertEquals(0.0, t.credited, 0.001)
             assertEquals(t.sales, t.salesAfterCredit, 0.001, "nothing was credited back")
@@ -55,8 +55,8 @@ class MarginCreditTest {
         try {
             val now = 1_800_000_000_000L
             val b = sell(db, "350600000000301", now)
-            CreditNotes.issue(db, b.inv, "price came down", "owner", now)
-            val t = Margins.totals(db, now - 86_400_000L, now + 86_400_000L)
+            CreditNotes.issue(db, b.inv, "price came down", who = "owner", now = now)
+            val t = totals(db, now - 86_400_000L, now + 86_400_000L)
             assertEquals(1, t.creditNotes)
             assertTrue(t.credited > 0, "the taxable value was credited back")
             assertEquals(t.sales - t.credited, t.salesAfterCredit, 0.001)
@@ -72,8 +72,8 @@ class MarginCreditTest {
         try {
             val now = 1_800_000_000_000L
             val b = sell(db, "350600000000301", now)
-            CreditNotes.issue(db, b.inv, "price came down", "owner", now)
-            val t = Margins.totals(db, now - 86_400_000L, now + 86_400_000L)
+            CreditNotes.issue(db, b.inv, "price came down", who = "owner", now = now)
+            val t = totals(db, now - 86_400_000L, now + 86_400_000L)
             assertTrue(t.creditedTax > 0, "the GST came back with it")
         } finally { db.close() }
     }
@@ -83,9 +83,9 @@ class MarginCreditTest {
         try {
             val now = 1_800_000_000_000L
             val b = sell(db, "350600000000301", now)
-            CreditNotes.issue(db, b.inv, "price came down", "owner", now)
+            CreditNotes.issue(db, b.inv, "price came down", who = "owner", now = now)
             val later = now + 60L * 24 * 3600 * 1000
-            val t = Margins.totals(db, later - 86_400_000L, later + 86_400_000L)
+            val t = totals(db, later - 86_400_000L, later + 86_400_000L)
             assertEquals(0, t.creditNotes, "it was issued in another period")
         } finally { db.close() }
     }
@@ -95,8 +95,8 @@ class MarginCreditTest {
         try {
             val now = 1_800_000_000_000L
             val b = sell(db, "350600000000301", now)
-            CreditNotes.issue(db, b.inv, "post-sale discount", "owner", now, nature = "DISCOUNT")
-            val t = Margins.totals(db, now - 86_400_000L, now + 86_400_000L)
+            CreditNotes.issue(db, b.inv, "post-sale discount", who = "owner", now = now, nature = "DISCOUNT")
+            val t = totals(db, now - 86_400_000L, now + 86_400_000L)
             assertEquals(0.0, t.returnedCost, 0.001, "nothing came back")
             assertEquals(t.net - t.credited, t.netAfterCredit, 0.01, "the cost stays spent")
         } finally { db.close() }
@@ -107,12 +107,12 @@ class MarginCreditTest {
         try {
             val now = 1_800_000_000_000L
             val b1 = sell(db, "350600000000301", now)
-            CreditNotes.issue(db, b1.inv, "returned", "owner", now, nature = "RETURN")
-            val withReturn = Margins.totals(db, now - 86_400_000L, now + 86_400_000L)
+            CreditNotes.issue(db, b1.inv, "returned", who = "owner", now = now, nature = "RETURN")
+            val withReturn = totals(db, now - 86_400_000L, now + 86_400_000L)
 
             db.update("DELETE FROM credit_notes")
-            CreditNotes.issue(db, b1.inv, "discount", "owner", now, nature = "DISCOUNT")
-            val withDiscount = Margins.totals(db, now - 86_400_000L, now + 86_400_000L)
+            CreditNotes.issue(db, b1.inv, "discount", who = "owner", now = now, nature = "DISCOUNT")
+            val withDiscount = totals(db, now - 86_400_000L, now + 86_400_000L)
 
             assertEquals(withReturn.credited, withDiscount.credited, 0.01, "the same value was credited")
             assertTrue(withReturn.netAfterCredit > withDiscount.netAfterCredit,
@@ -126,7 +126,7 @@ class MarginCreditTest {
             val now = 1_800_000_000_000L
             val b = sell(db, "350600000000301", now)
             var threw = false
-            try { CreditNotes.issue(db, b.inv, "x", "owner", now, nature = "REFUND") }
+            try { CreditNotes.issue(db, b.inv, "x", who = "owner", now = now, nature = "REFUND") }
             catch (e: Exception) { threw = true }
             assertTrue(threw, "the four natures are the only natures")
         } finally { db.close() }
@@ -137,8 +137,8 @@ class MarginCreditTest {
         try {
             val now = 1_800_000_000_000L
             val b = sell(db, "350600000000301", now)
-            CreditNotes.issue(db, b.inv, "price came down", "owner", now)
-            val (n, taxable, tax) = Margins.creditedIn(db, now - 86_400_000L, now + 86_400_000L)
+            CreditNotes.issue(db, b.inv, "price came down", who = "owner", now = now)
+            val (n, taxable, tax) = creditedIn(db, now - 86_400_000L, now + 86_400_000L)
             assertEquals(1, n)
             assertTrue(taxable > 0 && tax > 0)
             val note = CreditNotes.list(db, now - 86_400_000L, now + 86_400_000L).first()
