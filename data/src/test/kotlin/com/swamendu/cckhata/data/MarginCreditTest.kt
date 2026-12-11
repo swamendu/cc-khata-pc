@@ -138,6 +138,31 @@ class MarginCreditTest {
         } finally { db.close() }
     }
 
+    @Test fun aReturnedPhoneGoesBackOnTheShelf() {
+        val db = open()
+        try {
+            val now = 1_800_000_000_000L
+            val b = sell(db, "350600000000301", now)
+            assertEquals(1, StockReport.summary(db).units, "one left after the sale")
+            CreditNotes.issue(db, b.inv, "customer changed their mind", who = "owner", now = now,
+                nature = "RETURN")
+            assertEquals(2, StockReport.summary(db).units,
+                "the phone is sellable again - the Android app never did this")
+        } finally { db.close() }
+    }
+
+    @Test fun aDiscountLeavesTheGoodsWhereTheyAre() {
+        val db = open()
+        try {
+            val now = 1_800_000_000_000L
+            val b = sell(db, "350600000000301", now)
+            CreditNotes.issue(db, b.inv, "post-sale discount", who = "owner", now = now,
+                nature = "DISCOUNT")
+            assertEquals(1, StockReport.summary(db).units,
+                "nothing came back, so nothing goes on the shelf")
+        } finally { db.close() }
+    }
+
     @Test fun theCreditedFiguresMatchTheNotes() {
         val db = open()
         try {

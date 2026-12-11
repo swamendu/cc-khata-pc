@@ -99,6 +99,18 @@ object CreditNotes {
             now, b.taxablePaise, b.cgstPaise, b.sgstPaise, b.igstPaise,
             b.taxPaise(), b.totalPaise, reason.trim(), who.trim(), nature.trim().uppercase()
         )
+
+        // Tally's rule, and the Android app does not do it: goods that came back go back on the
+        // shelf. Without this the phone is sold, credited, and never sellable again.
+        if (nature.trim().uppercase() == "RETURN") {
+            for (line in b.lines) {
+                if (line.serial.isBlank()) continue
+                db.update(
+                    "UPDATE units SET status = 'IN_STOCK', billMs = 0 WHERE serial1 = ? AND status = 'SOLD'",
+                    line.serial
+                )
+            }
+        }
         return cnNo
     }
 
