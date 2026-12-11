@@ -47,8 +47,10 @@ class ReturnsPayableTest {
     @Test fun aReturnComesOffWhatIsOwed() {
         val db = open()
         try {
-            DebitNotes.issue(db, distributor = "Mobiworld", model = "GALAXY A57",
-                imei = "350600000000301", reason = "faulty on arrival")
+            val no = DebitNotes.issue(db, distributor = "Mobiworld", model = "GALAXY A57",
+                imei = "350600000000301", taxableRupees = 10000.0, gstRupees = 1800.0,
+                reason = "faulty on arrival")
+            assertTrue(no.startsWith("D01/"), no)
             val o = owed(db)!!
             assertTrue(o.returnedPaise > 0, "the return is recorded")
             assertEquals(o.billedPaise - o.returnedPaise, o.balancePaise,
@@ -61,7 +63,7 @@ class ReturnsPayableTest {
         val db = open()
         try {
             DebitNotes.issue(db, distributor = "Mobiworld", model = "GALAXY A57",
-                imei = "350600000000301", reason = "faulty")
+                imei = "350600000000301", taxableRupees = 10000.0, gstRupees = 1800.0, reason = "faulty")
             val o = owed(db)!!
             assertEquals(2_000_000L, o.billedPaise, "what the challan said does not change")
         } finally { db.close() }
@@ -71,7 +73,7 @@ class ReturnsPayableTest {
         val db = open()
         try {
             DebitNotes.issue(db, distributor = "Mobiworld", model = "GALAXY A57",
-                imei = "350600000000301", reason = "faulty")
+                imei = "350600000000301", taxableRupees = 10000.0, gstRupees = 1800.0, reason = "faulty")
             Payables.recordPayment(db, "Mobiworld", 5000.0)
             val o = owed(db)!!
             assertEquals(500_000L, o.paidPaise)
@@ -83,7 +85,8 @@ class ReturnsPayableTest {
         val db = open()
         try {
             val no = DebitNotes.issue(db, distributor = "Mobiworld", model = "GALAXY A57",
-                imei = "350600000000301", reason = "faulty")
+                imei = "350600000000301", taxableRupees = 10000.0, gstRupees = 1800.0, reason = "faulty")
+            assertTrue(no.startsWith("D01/"), no)
             val list = DebitNotes.list(db)
             assertEquals(1, list.size)
             assertTrue(list.first().no.startsWith("D01/"), "a debit note has its own series: " + list.first().no)
@@ -97,7 +100,7 @@ class ReturnsPayableTest {
         try {
             assertEquals(2, StockReport.summary(db).units)
             DebitNotes.issue(db, distributor = "Mobiworld", model = "GALAXY A57",
-                imei = "350600000000301", reason = "faulty")
+                imei = "350600000000301", taxableRupees = 10000.0, gstRupees = 1800.0, reason = "faulty")
             assertEquals(1, StockReport.summary(db).units, "the returned phone is not on the shelf")
         } finally { db.close() }
     }
