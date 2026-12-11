@@ -74,11 +74,14 @@ object CreditNotes {
         db: Db,
         billInv: String,
         reason: String,
-        /** Tally's "reason for issuing note": a return puts the goods back, a discount does not. */
-        nature: String = "RETURN",
         who: String = "",
         series: String = "S01",
-        now: Long = System.currentTimeMillis()
+        now: Long = System.currentTimeMillis(),
+        /**
+         * What kind of note it is: a return puts the goods back on the shelf, a discount does not.
+         * Last on purpose, so every existing call still means what it meant.
+         */
+        nature: String = "RETURN"
     ): String {
         if (reason.isBlank()) return "A credit note needs a reason"
         require(nature.trim().uppercase() in NATURES) {
