@@ -50,7 +50,7 @@ object Filed {
             "SELECT COUNT(*) AS n FROM bills WHERE ms >= ? AND ms < ? AND IFNULL(reported,0)=0",
             from, to
         ).firstOrNull()?.get("n") as? Number ?: 0
-        db.update("UPDATE bills SET reported = 1 WHERE ms >= ? AND ms < ?", from, to)
+        db.update("UPDATE bills SET reported = 1 WHERE ms >= ? AND ms < ? AND IFNULL(reported,0)=0", from, to)
         db.update(
             "INSERT OR REPLACE INTO filed_months(monthMs, label, filedMs) VALUES(?,?,?)",
             from, monthLabel(from), System.currentTimeMillis()

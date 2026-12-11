@@ -50,6 +50,7 @@ object Backup {
         "distributors" to listOf("id", "name", "gstin", "phone", "address", "creditLimit", "creditDays", "brands", "active"),
         "vendors" to listOf("id", "name", "phone", "note", "active"),
         "dist_brands" to listOf("distributor", "brand", "categories"),
+        "filed_months" to listOf("monthMs", "label", "filedMs"),
         "purchases" to listOf("ms", "distributor", "invoiceNo", "date", "branch", "taxable", "gst", "total", "creditDays", "note"),
         "purchase_lines" to listOf("ms", "model", "brand", "category", "hsn", "qty", "cost", "gstRate", "serials"),
         "grn" to listOf("id", "no", "distributor", "brand", "date", "docType", "paperTotal", "taxable", "gst",

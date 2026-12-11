@@ -617,6 +617,9 @@ private fun GstScreen(db: Db, reload: Int, onChanged: () -> Unit = {}) {
         Heading("GSTR-1", "How the month's bills classify, the HSN summary, and the documents issued")
 
         Spacer(Modifier.height(12.dp))
+        PeriodBar(db, reload) { onChanged() }
+
+        Spacer(Modifier.height(12.dp))
         FiledCard(db, reload) { onChanged() }
 
         Spacer(Modifier.height(10.dp))
@@ -4565,6 +4568,83 @@ private fun FiledCard(db: Db, reload: Int, onChanged: () -> Unit) {
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
                 Text(msg, fontSize = 10.sp, color = if (ok) ShopGreen else Bad)
+            }
+        }
+    }
+}
+
+
+/**
+ * The period bar, the way Tally's F2 works: From and To, with the presets a shop asks for.
+ * Every report on the screen below reads through it.
+ */
+@Composable
+private fun PeriodBar(db: Db, reload: Int, onChanged: () -> Unit) {
+    val p = remember(reload) { com.swamendu.cckhata.data.Period.current(db) }
+    var show by remember { mutableStateOf(false) }
+    var fromText by remember { mutableStateOf(com.swamendu.cckhata.data.Period.iso(p.from)) }
+    var toText by remember { mutableStateOf(com.swamendu.cckhata.data.Period.iso(com.swamendu.cckhata.data.Period.addDays(p.to, -1))) }
+    var msg by remember { mutableStateOf("") }
+
+    fun apply(f: Long, t: Long) {
+        try {
+            com.swamendu.cckhata.data.Period.set(db, f, t)
+            msg = ""
+            onChanged()
+        } catch (e: Exception) { msg = e.message ?: "Could not set the period" }
+    }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(10.dp)) {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text("Period", fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(60.dp))
+                Text(p.label + "   ·   " + p.days + " days   ·   FY " + p.fy,
+                    fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                androidx.compose.material3.TextButton(onClick = { show = !show },
+                    modifier = Modifier.testTag("periodChange")) {
+                    Text(if (show) "close" else "change (F2)", fontSize = 10.sp)
+                }
+            }
+            if (show) {
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    fun preset(label: String, f: Long, t: Long, tag: String) {
+                        OutlinedButton(onClick = { apply(f, t) }, modifier = Modifier.testTag(tag)) {
+                            Text(label, fontSize = 10.sp)
+                        }
+                    }
+                    val now = System.currentTimeMillis()
+                    preset("Today", com.swamendu.cckhata.data.Period.today(now).first,
+                        com.swamendu.cckhata.data.Period.today(now).second, "pToday")
+                    preset("This month", com.swamendu.cckhata.data.Period.thisMonth(now).first,
+                        com.swamendu.cckhata.data.Period.thisMonth(now).second, "pMonth")
+                    preset("Last month", com.swamendu.cckhata.data.Period.lastMonth(now).first,
+                        com.swamendu.cckhata.data.Period.lastMonth(now).second, "pLastMonth")
+                    preset("This FY", com.swamendu.cckhata.data.Period.thisFy(now).first,
+                        com.swamendu.cckhata.data.Period.thisFy(now).second, "pFy")
+                    preset("Last FY", com.swamendu.cckhata.data.Period.lastFy(now).first,
+                        com.swamendu.cckhata.data.Period.lastFy(now).second, "pLastFy")
+                    preset("Last 30 days", com.swamendu.cckhata.data.Period.last30(now).first,
+                        com.swamendu.cckhata.data.Period.last30(now).second, "p30")
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    OutlinedTextField(fromText, { fromText = it }, label = { Text("From") },
+                        singleLine = true, modifier = Modifier.width(160.dp).testTag("periodFrom"))
+                    OutlinedTextField(toText, { toText = it }, label = { Text("To") },
+                        singleLine = true, modifier = Modifier.width(160.dp).testTag("periodTo"))
+                    Button(onClick = {
+                        val f = com.swamendu.cckhata.data.Period.parseDate(fromText)
+                        val t = com.swamendu.cckhata.data.Period.parseDate(toText)
+                        if (f == null || t == null) msg = "Type a date as 2026-12-11, or 11-12-2026"
+                        else apply(f, com.swamendu.cckhata.data.Period.addDays(t, 1))
+                    }, modifier = Modifier.testTag("periodApply")) { Text("Set", fontSize = 10.sp) }
+                }
+                if (msg.isNotBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(msg, fontSize = 10.sp, color = Bad)
+                }
             }
         }
     }
