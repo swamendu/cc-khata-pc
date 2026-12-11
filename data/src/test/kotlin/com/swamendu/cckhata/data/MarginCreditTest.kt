@@ -60,10 +60,13 @@ class MarginCreditTest {
             assertEquals(1, t.creditNotes)
             assertTrue(t.credited > 0, "the taxable value was credited back")
             assertEquals(t.sales - t.credited, t.salesAfterCredit, 0.001)
-            assertTrue(t.netAfterCredit < t.net, "the month is worse, not better, once it is credited")
-            // a return brings the goods back, so the margin falls by the margin, not the whole sale
-            assertEquals(t.net - (t.credited - t.returnedCost), t.netAfterCredit, 0.01)
-            assertTrue(t.returnedCost > 0, "the cost came back with the goods")
+            // this phone was sold at no margin: 11,800 including GST is 10,000 of goods, and it
+            // cost 10,000. Returning it brings the cost back, so the margin is unchanged - which is
+            // exactly what Tally's rule says and what a plain "subtract the credit note" gets wrong.
+            assertEquals(t.credited, t.returnedCost, 0.01, "the cost came back with the goods")
+            assertEquals(t.net, t.netAfterCredit, 0.01,
+                "a zero-margin sale returned leaves the margin where it was")
+            assertTrue(t.netAfterCredit <= t.net, "the month is never better once it is credited")
         } catch (e: Throwable) {
             java.io.File("build/data-failures.txt").appendText("margin credit: " + (e.message ?: e.toString()) + "\n")
             throw e
