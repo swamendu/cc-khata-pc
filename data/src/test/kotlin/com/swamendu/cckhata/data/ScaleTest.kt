@@ -37,7 +37,14 @@ class ScaleTest {
     private val report = StringBuilder()
     private val rows = mutableListOf<String>()
 
-    private fun say(s: String) { report.append(s).append("\n") }
+    private fun say(s: String) {
+        report.append(s).append("\n")
+        try {
+            val out = File("build/scale-report.md")
+            out.parentFile?.mkdirs()
+            out.writeText(report.toString())
+        } catch (e: Exception) { }
+    }
 
     private fun <T> timed(label: String, body: () -> T): T {
         val t0 = System.nanoTime()
@@ -208,6 +215,19 @@ class ScaleTest {
                 say("| Health checks passed | " + health.passed + " |")
                 say("| Health checks failed | " + health.failed + " |")
                 say("")
+                if (health.failed > 0) {
+                    say("")
+                    say("**Checks that failed on the restored book:**")
+                    say("")
+                    say("| Check | Detail |")
+                    say("|---|---|")
+                    health.checks.filter { !it.ok && !it.warnOnly }.forEach {
+                        say("| " + it.name + " | " + it.detail + " |")
+                    }
+                    val out = File("build/scale-report.md")
+                    out.parentFile?.mkdirs()
+                    out.writeText(report.toString())
+                }
                 assertEquals(0, health.failed, "the restored book fails a check: " +
                     health.checks.filter { !it.ok && !it.warnOnly }.joinToString { it.name + " - " + it.detail })
 
