@@ -34,19 +34,20 @@ object Repair {
             // lookup into the table for every single bill to fetch ms and buyer; a straight
             // sequential scan with a temporary sort is measurably faster for a full rebuild.
             //
-            // The name is taken from the LATEST bill, and chosen deterministically: SQLite binds a
-            // bare column arbitrarily when a query carries more than one aggregate, so the name is
-            // packed behind a zero-padded timestamp and the maximum of that string is the newest.
+            // The name is the FIRST one the customer gave, which is what the shop has always
+            // recorded - but chosen deterministically. SQLite binds a bare column arbitrarily when
+            // a query carries more than one aggregate, so the name is packed behind a zero-padded
+            // timestamp and the minimum of that string is the earliest.
             db.update(
                 """INSERT INTO customers(phone, name, addr1, addr2, pin, gst, state,
                    firstMs, lastMs, bills)
                    SELECT TRIM(bphone) AS phone,
-                          SUBSTR(MAX(CASE WHEN TRIM(IFNULL(buyer,'')) <> ''
+                          SUBSTR(MIN(CASE WHEN TRIM(IFNULL(buyer,'')) <> ''
                                      THEN printf('%016d|%s', ms, TRIM(buyer)) END), 18) AS name,
                           IFNULL(MAX(CASE WHEN IFNULL(baddr1,'') <> '' THEN baddr1 END), '') AS a1,
                           IFNULL(MAX(CASE WHEN IFNULL(baddr2,'') <> '' THEN baddr2 END), '') AS a2,
                           IFNULL(MAX(CASE WHEN IFNULL(bpin,'') <> '' THEN bpin END), '') AS pn,
-                          SUBSTR(MAX(CASE WHEN TRIM(IFNULL(bgst,'')) <> ''
+                          SUBSTR(MIN(CASE WHEN TRIM(IFNULL(bgst,'')) <> ''
                                      THEN printf('%016d|%s', ms, TRIM(bgst)) END), 18) AS gst,
                           IFNULL(MAX(CASE WHEN IFNULL(bstate,'') <> '' THEN bstate END), '') AS st,
                           MIN(ms) AS firstMs,
