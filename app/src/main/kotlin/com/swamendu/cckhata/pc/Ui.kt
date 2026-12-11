@@ -1,5 +1,7 @@
 package com.swamendu.cckhata.pc
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
@@ -1062,6 +1064,8 @@ private fun BackupScreen(db: Db) {
 
     Column(Modifier.fillMaxSize().padding(20.dp)) {
         Heading("Backup", "One file holds the shop. Without it, one dead disk is the end of the ledger.")
+
+        PenDriveCard(db, reload)
         Spacer(Modifier.height(14.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp)) {
@@ -4666,6 +4670,49 @@ private fun PeriodBar(db: Db, reload: Int, onChanged: () -> Unit) {
                     Spacer(Modifier.height(4.dp))
                     Text(msg, fontSize = 10.sp, color = Bad)
                 }
+            }
+        }
+    }
+}
+
+
+/** One file a shop can carry, made without stopping the counter. */
+@Composable
+private fun PenDriveCard(db: Db, reload: Int) {
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(true) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text("A copy on a pen drive", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("This book is kept in more than one file while the app is open, so copying " +
+                "shop.db by hand loses the latest bills. This writes one file that has everything.",
+                fontSize = 10.sp, color = Muted)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(enabled = !busy, onClick = {
+                    busy = true
+                    scope.launch {
+                        val r = withContext(Dispatchers.IO) {
+                            val docs = System.getProperty("user.home") + "/Documents/cc-khata-copies"
+                            val dir = java.io.File(docs).also { it.mkdirs() }
+                            val stamp = java.text.SimpleDateFormat("yyyy-MM-dd-HHmm", java.util.Locale.ENGLISH)
+                                .format(java.util.Date())
+                            com.swamendu.cckhata.data.PenDrive.snapshot(db, java.io.File(dir, "cc-khata-" + stamp + ".db"))
+                        }
+                        ok = r.ok
+                        msg = com.swamendu.cckhata.data.PenDrive.describe(r)
+                        busy = false
+                    }
+                }, modifier = Modifier.testTag("penCopy")) {
+                    Text(if (busy) "writing..." else "Write a copy", fontSize = 10.sp)
+                }
+            }
+            if (msg.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(msg, fontSize = 10.sp, color = if (ok) ShopGreen else Bad)
             }
         }
     }
