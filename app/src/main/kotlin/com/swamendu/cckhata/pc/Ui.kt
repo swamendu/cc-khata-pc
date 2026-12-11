@@ -616,6 +616,9 @@ private fun GstScreen(db: Db, reload: Int, onChanged: () -> Unit = {}) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Heading("GSTR-1", "How the month's bills classify, the HSN summary, and the documents issued")
 
+        Spacer(Modifier.height(12.dp))
+        FiledCard(db, reload) { onChanged() }
+
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             OutlinedButton(onClick = { offset -= 1 }) { Text("\u2039  Prev", fontSize = 11.sp) }
@@ -4510,6 +4513,54 @@ private fun WorkbookCard(db: Db) {
                         ok = true; msg = "Written to " + f.absolutePath
                     } catch (e: Exception) { ok = false; msg = "Could not write it: " + (e.message ?: e.toString()) }
                 }, modifier = Modifier.testTag("exportBook")) { Text("Export the whole book", fontSize = 10.sp) }
+            }
+            if (msg.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(msg, fontSize = 10.sp, color = if (ok) ShopGreen else Bad)
+            }
+        }
+    }
+}
+
+
+/** Which year the app is looking through, and which months have gone to the government. */
+@Composable
+private fun FiledCard(db: Db, reload: Int, onChanged: () -> Unit) {
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(true) }
+    val months = remember(reload) { com.swamendu.cckhata.data.Filed.filedMonths(db) }
+    val reported = remember(reload) { com.swamendu.cckhata.data.Filed.reportedBills(db) }
+    val active = remember(reload) { com.swamendu.cckhata.data.FiscalYear.active(db) }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Filed months", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(com.swamendu.cckhata.data.FiscalYear.describe(active) +
+                        "  ·  " + reported + " bill(s) in a filed return, frozen",
+                        fontSize = 10.sp, color = Muted)
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            if (months.isEmpty()) {
+                Text("No month has been marked filed. Once a return is filed, mark the month here and " +
+                    "the bills behind it stop moving.", fontSize = 10.sp, color = Muted)
+            } else {
+                months.take(12).forEach { (ms, label) ->
+                    Text(label, fontSize = 10.sp, color = ShopGreen)
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    try {
+                        val n = com.swamendu.cckhata.data.Filed.markMonth(db, System.currentTimeMillis())
+                        ok = true; msg = n.toString() + " bill(s) marked filed for " +
+                            com.swamendu.cckhata.data.Filed.monthLabel(System.currentTimeMillis())
+                        onChanged()
+                    } catch (e: Exception) { ok = false; msg = "Could not: " + (e.message ?: e.toString()) }
+                }, modifier = Modifier.testTag("markFiled")) { Text("Mark this month filed", fontSize = 10.sp) }
             }
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))

@@ -6,6 +6,8 @@ package com.swamendu.cckhata.data
  */
 object Schema {
     private val DDL = listOf(
+        """CREATE TABLE IF NOT EXISTS filed_months(monthMs INTEGER PRIMARY KEY, label TEXT DEFAULT '',
+           filedMs INTEGER DEFAULT 0)""",
         """CREATE TABLE IF NOT EXISTS bill_pdfs(inv TEXT PRIMARY KEY, ms INTEGER DEFAULT 0,
            bytes BLOB, sha TEXT DEFAULT '', madeMs INTEGER DEFAULT 0)""",
         """CREATE TABLE IF NOT EXISTS branches(code TEXT PRIMARY KEY, name TEXT, address TEXT,
@@ -176,6 +178,7 @@ object Schema {
         "ALTER TABLE bills ADD COLUMN form97 INTEGER DEFAULT 0",
         "ALTER TABLE bills ADD COLUMN finance TEXT DEFAULT ''",
         "ALTER TABLE bills ADD COLUMN convertedTo TEXT DEFAULT ''",
+        "ALTER TABLE bills ADD COLUMN reported INTEGER DEFAULT 0",
         "ALTER TABLE users ADD COLUMN phone TEXT DEFAULT ''",
         "ALTER TABLE sales_day ADD COLUMN ms INTEGER DEFAULT 0",
         "ALTER TABLE units ADD COLUMN qty INTEGER DEFAULT 1",
