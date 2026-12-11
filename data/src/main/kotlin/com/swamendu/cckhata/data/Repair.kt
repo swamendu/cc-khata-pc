@@ -72,7 +72,7 @@ object Repair {
                 if (tax > 0.004 || total <= 0.004) continue
                 val lines = r["l"] as? String ?: ""
                 if (lines.isBlank() || lines == "[]") { unrepairable++; continue }
-                val d = BillDetail.parseLines(lines)
+                val d = BillView.parseLines(lines)
                 if (d.isEmpty()) { unrepairable++; continue }
                 // the same engine that made the bill, so a repaired bill agrees with a new one
                 val t = Billing.totalsFor(NewBill(lines = d.map {
@@ -97,7 +97,7 @@ object Repair {
         for (r in rows) {
             val lines = r["l"] as? String ?: ""
             if (lines.isBlank() || lines == "[]") continue
-            val d = BillDetail.parseLines(lines)
+            val d = BillView.parseLines(lines)
             if (d.isEmpty()) continue
             val sum = d.sumOf { it.ratePaise * it.qty.toLong() }
             val total = (r["tot"] as? Number)?.toDouble() ?: 0.0
