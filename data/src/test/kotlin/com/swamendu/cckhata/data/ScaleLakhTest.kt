@@ -63,8 +63,10 @@ class ScaleLakhTest {
         try {
             // two outlets: one outlet can only issue 99,999 numbers a year, and 27 years of that
             // is 26.9 lakh - not enough for fifty.
-            db.update("INSERT INTO branches(code,name,state,series,nextSerial,gstin) VALUES('S01','Main','21','S01',1,'21ABCDE1234F1Z5')")
-            db.update("INSERT INTO branches(code,name,state,series,nextSerial,gstin) VALUES('S02','Branch','21','S02',1,'21ABCDE1234F2Z4')")
+            for (n in 1..8) {
+                db.update("INSERT INTO branches(code,name,state,series,nextSerial,gstin) VALUES(?,'Outlet ' || ?, '21', ?, 1, '21ABCDE1234F1Z5')",
+                    "S0" + n, n.toString(), "S0" + n)
+            }
             Master.addModel(db, "SAMSUNG", "mobile", "GALAXY", hsn = "85171300")
 
             val t0 = System.nanoTime()
@@ -164,8 +166,8 @@ class ScaleLakhTest {
         val bills = db.conn.prepareStatement(
             """INSERT INTO bills(ms, quote, inv, date, buyer, bphone, bstate, baddr1,
                taxable, cgst, sgst, igst, tax, total, paid, balance, cash, upi, card,
-               lines, cancelled, reported, branch, convertedTo)
-               VALUES(?,0,?,?,?,?,'21','College Square',?,?,?,0,?,?,?,0,?,0,0,?,0,0,?, '')"""
+               lines, cancelled, reported, branch, interState)
+               VALUES(?,0,?,?,?,?,'21','College Square',?,?,?,0,?,?,?,0,?,0,0,?,0,0,?,0)"""
         )
         val units = db.conn.prepareStatement(
             "INSERT INTO units(sku, serial1, cost, dateIn, status, billMs, branch, mrp, qty, cls) " +
@@ -173,18 +175,23 @@ class ScaleLakhTest {
         )
         var made = 0
         var serial = 0
-        val startMs = Calendar.getInstance().apply { clear(); set(2000, Calendar.APRIL, 1, 10, 0, 0) }.timeInMillis
+        val startMs = Calendar.getInstance().apply { clear(); set(2018, Calendar.APRIL, 1, 10, 0, 0) }.timeInMillis
+        // April 2018 to March 2027 - the GST years, and no earlier
+        val endMs = Calendar.getInstance().apply { clear(); set(2027, Calendar.APRIL, 1, 0, 0, 0) }.timeInMillis
+        val span = endMs - startMs
 
         try {
             db.conn.autoCommit = false
             var i = 0
             while (i < target) {
                 // spread over 27 years, one bill every few hours
-                val ms = startMs + (i.toLong() * 3_600_000L * 7)
+                // spread evenly across the nine years
+                val ms = startMs + (i.toLong() * span / target)
                 val fy = FiscalYear.of(ms)
-                val outlet = if (i % 2 == 0) "S01" else "S02"
+                val outlet = "S0" + (1 + (i % 8))
                 val perOutletYear = i / 2
-                val serialNo = (perYearCounter(i) % 99_999) + 1
+                // one series per outlet per year: 99,999 numbers each
+                val serialNo = ((i / 8) % 99_999) + 1
                 val inv = outlet + "/" + fy + "/" + String.format(Locale.ENGLISH, "%05d", serialNo)
                 val day = java.text.SimpleDateFormat("dd/MM/yyyy", Locale.ENGLISH).format(java.util.Date(ms))
 

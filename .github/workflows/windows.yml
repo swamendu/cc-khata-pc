@@ -91,7 +91,9 @@ jobs:
         if: always()
         with:
           name: cc-khata-scale-report
-          path: data/build/scale-report.md
+          path: |
+            data/build/scale-report.md
+            data/build/scale-lakh-report.md
           if-no-files-found: warn
 
       - name: build a runnable app image
