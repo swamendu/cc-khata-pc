@@ -52,7 +52,7 @@ class MarginCreditTest {
 
     @Test fun aCreditNoteComesOffTheSalesAndTheMargin() {
         val db = open()
-        try {
+        try { try {
             val now = 1_800_000_000_000L
             val b = sell(db, "350600000000301", now)
             CreditNotes.issue(db, b.inv, "price came down", who = "owner", now = now)
@@ -64,7 +64,10 @@ class MarginCreditTest {
             // a return brings the goods back, so the margin falls by the margin, not the whole sale
             assertEquals(t.net - (t.credited - t.returnedCost), t.netAfterCredit, 0.01)
             assertTrue(t.returnedCost > 0, "the cost came back with the goods")
-        } finally { db.close() }
+        } catch (e: Throwable) {
+            java.io.File("build/data-failures.txt").appendText("margin credit: " + (e.message ?: e.toString()) + "\n")
+            throw e
+        } } finally { db.close() }
     }
 
     @Test fun theTaxOnTheCreditIsCarriedToo() {
