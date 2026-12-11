@@ -3129,6 +3129,8 @@ private fun ReportsScreen(db: Db, reload: Int, onChanged: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Heading("Reports", "The month at a glance: sales, tax, profit, expenses and the exports")
 
+        WorkbookCard(db)
+
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             OutlinedButton(onClick = { offset -= 1 }) { Text("\u2039  Prev", fontSize = 11.sp) }
@@ -4478,6 +4480,40 @@ private fun ReturnsCard(db: Db, reload: Int, onChanged: () -> Unit) {
                             fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Warn)
                     }
                 }
+            }
+        }
+    }
+}
+
+
+/** The whole book as one spreadsheet, for the CA. */
+@Composable
+private fun WorkbookCard(db: Db) {
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(true) }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text("The whole book", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Every bill, every line with its IMEI, the shelf, the customers, what was received, " +
+                "what is owed, the tax and the debit notes - in one workbook.",
+                fontSize = 10.sp, color = Muted)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    try {
+                        val dir = java.io.File(System.getProperty("user.home"), "Documents" + java.io.File.separator + "cc-khata-books")
+                        dir.mkdirs()
+                        val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.ENGLISH).format(java.util.Date())
+                        val f = java.io.File(dir, "cc-khata-book-" + stamp + ".xlsx")
+                        com.swamendu.cckhata.data.Workbook.write(db, f)
+                        Share.reveal(f)
+                        ok = true; msg = "Written to " + f.absolutePath
+                    } catch (e: Exception) { ok = false; msg = "Could not write it: " + (e.message ?: e.toString()) }
+                }, modifier = Modifier.testTag("exportBook")) { Text("Export the whole book", fontSize = 10.sp) }
+            }
+            if (msg.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(msg, fontSize = 10.sp, color = if (ok) ShopGreen else Bad)
             }
         }
     }
