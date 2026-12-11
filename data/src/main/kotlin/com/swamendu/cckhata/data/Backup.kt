@@ -30,15 +30,15 @@ object Backup {
     /** Tables we can carry, with the columns that exist in both apps. */
     /** What a backup carries, table by table. Read by the test that guards it. */
     val TABLES: Map<String, List<String>> = mapOf(
-        "branches" to listOf("code", "name", "address", "pincode", "gstin", "phone", "state", "series", "nextSerial", "invCode", "serialMonth"),
+        "branches" to listOf("code", "name", "address", "pincode", "gstin", "phone", "state", "series", "nextSerial", "invCode", "serialMonth", "address2", "landmark", "email", "upi", "bank", "ifsc", "jurisdiction", "defaultTax", "divisor"),
         "people" to listOf("id", "name", "role", "branch", "phone", "active"),
         "customers" to listOf("phone", "name", "addr1", "addr2", "pin", "gst", "state", "firstMs", "lastMs", "bills"),
         "stock" to listOf("id", "model", "imei", "hsn", "cost", "mrp", "qty", "supplier", "addedOn", "brand", "cls", "branch"),
-        "units" to listOf("id", "grnId", "lineId", "sku", "serial1", "serial2", "cost", "dateIn", "status", "billMs", "branch", "mrp", "qty"),
+        "units" to listOf("id", "grnId", "lineId", "sku", "serial1", "serial2", "cost", "dateIn", "status", "billMs", "branch", "mrp", "qty", "cls"),
         "schemes" to listOf("id", "name", "brand", "kind", "fromMs", "toMs", "perUnit", "dealerShare", "status", "note"),
         "scheme_claims" to listOf("id", "schemeId", "billMs", "inv", "day", "modelCode", "imei", "qty", "amount", "status", "note", "createdMs"),
-        "credit_notes" to listOf("id", "cnNo", "billInv", "billMs", "date", "ms", "taxable", "cgst", "sgst", "igst", "tax", "total", "reason", "who"),
-        "finance" to listOf("ms", "inv", "date", "buyer", "phone", "lender", "tenure", "loanId", "financed", "disbursed", "receivedAmt", "status", "note"),
+        "credit_notes" to listOf("id", "cnNo", "billInv", "billMs", "date", "ms", "taxable", "cgst", "sgst", "igst", "tax", "total", "reason", "who", "nature"),
+        "finance" to listOf("ms", "inv", "date", "buyer", "phone", "lender", "tenure", "loanId", "financed", "disbursed", "receivedAmt", "status", "note", "settledDate", "settlementUtr"),
 
         // Everything below was missing until PP-9.9, when a test that seeds a shop and restores it
         // showed a backup losing its purchases, its ledger, its expenses and its catalogue. A
