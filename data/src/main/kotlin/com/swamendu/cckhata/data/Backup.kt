@@ -140,10 +140,15 @@ object Backup {
 
     // ------------------------------------------------------------------ reading
 
-    fun fromJson(db: Db, json: String): ImportResult {
+    fun fromJson(db: Db, json: String, progress: RestoreProgress? = null): ImportResult {
         val root = JSONObject(json)
         require(root.optString("type") == "penkhata-backup") { "not a PenKhata backup" }
         val counts = LinkedHashMap<String, Int>()
+
+        // how many rows the file holds, counted before the first one is written
+        var total = (root.optJSONArray("invoices")?.length() ?: 0)
+        for ((table, _) in TABLES) total += root.optJSONArray(table)?.length() ?: 0
+        progress?.begin("Reading the file", total)
 
         db.tx {
             val invoices = root.optJSONArray("invoices") ?: JSONArray()
@@ -152,6 +157,7 @@ object Backup {
                 val o = invoices.optJSONObject(i) ?: continue
                 insertRow(db, "bills", BILL_COLUMNS, o, fromRupees = true)
                 n++
+                progress?.tick()
             }
             counts["bills"] = n
 
@@ -161,6 +167,7 @@ object Backup {
                 for (i in 0 until arr.length()) {
                     val o = arr.optJSONObject(i) ?: continue
                     insertRow(db, table, cols, o, fromRupees = true)
+                    progress?.tick()
                     c++
                 }
                 counts[table] = c
@@ -202,7 +209,7 @@ object Backup {
         return target
     }
 
-    fun readFile(db: Db, source: File, password: String?): ImportResult {
+    fun readFile(db: Db, source: File, password: String?, progress: RestoreProgress? = null): ImportResult {
         val raw = source.readBytes()
         val body = when {
             isEncrypted(raw) -> {
@@ -212,7 +219,7 @@ object Backup {
             else -> raw
         }
         val json = unzipOrPlain(body)
-        return fromJson(db, json)
+        return fromJson(db, json, progress)
     }
 
     private fun unzipOrPlain(bytes: ByteArray): String {

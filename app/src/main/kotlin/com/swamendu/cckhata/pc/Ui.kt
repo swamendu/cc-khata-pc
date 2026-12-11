@@ -25,6 +25,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -83,11 +84,45 @@ private fun dayStart(offset: Int = 0): Long {
 }
 
 @Composable
+/** The restore in flight, if any: one shop, one restore, one bar. */
+val restoreProgress = com.swamendu.cckhata.data.RestoreProgress()
+
+/** Drawn over everything while a restore runs, so the shop can see it is working, not frozen. */
+@Composable
+fun RestoreOverlay() {
+    var snap by remember { mutableStateOf(restoreProgress.state) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            snap = restoreProgress.state
+            kotlinx.coroutines.delay(120)
+        }
+    }
+    val st = snap
+    if (!st.running) return
+    Box(Modifier.fillMaxSize().background(Color(0xCC000000)), contentAlignment = androidx.compose.ui.Alignment.Center) {
+        Card(Modifier.fillMaxWidth(0.8f)) {
+            Column(Modifier.padding(18.dp)) {
+                Text("Restoring", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(4.dp))
+                Text(st.step, fontSize = 12.sp, color = Muted)
+                Spacer(Modifier.height(12.dp))
+                androidx.compose.material3.LinearProgressIndicator(
+                    progress = { st.fraction },
+                    modifier = Modifier.fillMaxWidth().testTag("restoreBar"))
+                Spacer(Modifier.height(8.dp))
+                Text((st.fraction * 100).toInt().toString() + "%  ·  do not close the window",
+                    fontSize = 10.sp, color = Muted)
+            }
+        }
+    }
+}
+
 fun App(db: Db, dbPath: String, user: UserRow, onLogout: () -> Unit, initialScreen: Screen = Screen.Dashboard) {
     var screen by remember { mutableStateOf(initialScreen) }
     var reload by remember { mutableStateOf(0) }
     // the copy the shop never has to remember: made at launch, off the drawing thread, once
     var backupSaid by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         val said = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             com.swamendu.cckhata.data.StartupBackup.runOnce(db, java.io.File(dbPath).absoluteFile.parentFile
@@ -100,6 +135,7 @@ fun App(db: Db, dbPath: String, user: UserRow, onLogout: () -> Unit, initialScre
         Row(Modifier.fillMaxSize()) {
             Sidebar(screen, user, onLogout) { screen = it }
             Box(Modifier.weight(1f).fillMaxHeight().background(Page)) {
+                RestoreOverlay()
                 when (screen) {
                     Screen.Bill -> BillScreen(db, user.name) { reload++ }
                     Screen.Dashboard -> Dashboard(db, reload, backupRoot) { Repo.seedSample(db); reload++ }
@@ -1008,15 +1044,27 @@ private fun BackupScreen(db: Db) {
                     }) { Text("Write backup") }
 
                     OutlinedButton(onClick = {
-                        try {
-                            val r = com.swamendu.cckhata.data.Backup.readFile(db, java.io.File(path),
-                                password.ifBlank { null })
-                            ok = true
-                            msg = "Restored " + r.bills + " bills  ·  total \u20B9" +
-                                com.swamendu.cckhata.domain.Paise(r.totalPaise).format()
-                        } catch (e: Exception) {
-                            ok = false
-                            msg = "Could not restore: " + (e.message ?: e.toString())
+                        // a restore of five thousand bills must not look like a freeze
+                        scope.launch {
+                            try {
+                                val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                    com.swamendu.cckhata.data.Backup.readFile(db, java.io.File(path),
+                                        password.ifBlank { null }, restoreProgress)
+                                }
+                                restoreProgress.step("Rebuilding the customers")
+                                com.swamendu.cckhata.data.Repair.customers(db)
+                                restoreProgress.step("Rebuilding the daily totals")
+                                com.swamendu.cckhata.data.Repair.salesDay(db)
+                                restoreProgress.end()
+                                ok = true
+                                msg = "Restored " + r.bills + " bills  ·  total \u20B9" +
+                                    com.swamendu.cckhata.domain.Paise(r.totalPaise).format()
+                                onChanged()
+                            } catch (e: Exception) {
+                                restoreProgress.end()
+                                ok = false
+                                msg = "Could not restore: " + (e.message ?: e.toString())
+                            }
                         }
                     }) { Text("Restore from this file") }
                 }
