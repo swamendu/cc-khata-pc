@@ -358,12 +358,12 @@ object Backup {
                 for (c in cols) {
                     j.name(c)
                     val v = row.raw(c)
-                    // exactly what putCell did for a table: money stays in paise but goes out as a
-                    // double, everything else keeps its type, and the rest becomes text. A reader
-                    // that expects a double there will not accept a long.
+                    // exactly what putCell(..., toRupees = true) did for a table: money goes out in
+                    // RUPEES, not paise, because the reader multiplies by a hundred to bring it
+                    // back. Writing paise here would inflate every figure by a hundred on restore.
                     j.value(when {
                         v == null -> null
-                        c in MONEY && v is Number -> v.toDouble()
+                        c in MONEY && v is Number -> v.toDouble() / 100.0
                         v is Number -> v
                         else -> v.toString()
                     })
