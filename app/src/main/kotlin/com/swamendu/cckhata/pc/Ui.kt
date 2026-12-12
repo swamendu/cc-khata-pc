@@ -747,10 +747,9 @@ private fun GstScreen(db: Db, reload: Int, onChanged: () -> Unit = {}) {
                 if (csvPath.isNotBlank()) Text(csvPath, fontSize = 10.sp, color = Muted)
             }
         }
+        Spacer(Modifier.height(12.dp))
+        CreditNotesCard(db, start, end, onChanged)
     }
-    Spacer(Modifier.height(12.dp))
-    CreditNotesCard(db, start, end, onChanged)
-
 }
 
 @Composable
@@ -1517,10 +1516,9 @@ private fun SchemesScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 }
             }
         }
+        Spacer(Modifier.height(12.dp))
+        WarrantyCard(db, reload, onChanged)
     }
-    Spacer(Modifier.height(12.dp))
-    WarrantyCard(db, reload, onChanged)
-
 }
 
 @Composable
@@ -2210,10 +2208,9 @@ private fun PriceListScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 }
             }
         }
+        Spacer(Modifier.height(12.dp))
+        PriceDropsCard(db)
     }
-    Spacer(Modifier.height(12.dp))
-    PriceDropsCard(db)
-
 }
 
 @Composable
@@ -3650,10 +3647,9 @@ fun ShopSettingsScreen(db: Db, reload: Int, who: String, onChanged: () -> Unit) 
                 }
             }
         }
+        Spacer(Modifier.height(12.dp))
+        ImportCard(db, onChanged)
     }
-    Spacer(Modifier.height(12.dp))
-    ImportCard(db, onChanged)
-
 }
 
 @Composable
