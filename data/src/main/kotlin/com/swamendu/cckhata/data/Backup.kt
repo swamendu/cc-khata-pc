@@ -163,84 +163,73 @@ object Backup {
     fun peek(source: File, password: String? = null): Peek {
         val empty = Peek(false, "", "", 0, 0, 0, 0, "")
         return try {
-            val raw = source.readBytes()
-            val body = when {
-                isEncrypted(raw) -> {
-                    if (password.isNullOrEmpty()) return empty.copy(note = "This backup is encrypted - a password is needed")
-                    decrypt(raw, password) ?: return empty.copy(note = "Wrong password, or the file is damaged")
+            val reader: java.io.Reader = if (isEncryptedFile(source)) {
+                if (password.isNullOrEmpty()) return empty.copy(note = "This backup is encrypted - a password is needed")
+                val body = decrypt(source.readBytes(), password)
+                    ?: return empty.copy(note = "Wrong password, or the file is damaged")
+                if (looksZipped(body)) unzipToReader(body)
+                else java.io.BufferedReader(java.io.StringReader(String(body, Charsets.UTF_8)))
+            } else {
+                java.io.BufferedInputStream(source.inputStream(), 64 * 1024).use { input ->
+                    input.mark(4)
+                    val head = ByteArray(4); val n = input.read(head); input.reset()
+                    if (n == 4 && head[0] == 0x50.toByte() && head[1] == 0x4B.toByte()) {
+                        val zip = java.util.zip.ZipInputStream(input)
+                        zip.nextEntry
+                        return@use java.io.BufferedReader(java.io.InputStreamReader(zip, Charsets.UTF_8), 64 * 1024) as java.io.Reader
+                    }
+                    return@use java.io.BufferedReader(java.io.InputStreamReader(input, Charsets.UTF_8), 64 * 1024) as java.io.Reader
                 }
-                else -> raw
             }
-            val json = unzipOrPlain(body)
-            val root = try { JSONObject(json) } catch (e: Exception) {
-                return empty.copy(note = "That is not a cc khata backup")
+
+            // counted as it is read: the file is never held whole, which is the point of the peek
+            val pull = JsonPull(reader)
+            var kind = ""; var savedAt = ""; var sourceName = ""
+            var bills = 0; var customers = 0; var units = 0; var rows = 0
+            if (pull.next() != Tok.BeginObject) return empty.copy(note = "That is not a cc khata backup")
+
+            while (true) {
+                when (val t = pull.next()) {
+                    is Tok.EndObject, Tok.Eof -> break
+                    is Tok.Name -> when (t.value) {
+                        "invoices", "customers", "units" -> {
+                            val n = countRows(pull)
+                            rows += n
+                            when (t.value) {
+                                "invoices" -> bills = n
+                                "customers" -> customers = n
+                                "units" -> units = n
+                            }
+                        }
+                        "type" -> { val v = pull.next(); if (v is Tok.Str) kind = v.value else pull.skipValue() }
+                        "savedAt" -> { val v = pull.next(); if (v is Tok.Str) savedAt = v.value else pull.skipValue() }
+                        "source" -> { val v = pull.next(); if (v is Tok.Str) sourceName = v.value else pull.skipValue() }
+                        else -> {
+                            if (TABLES.containsKey(t.value)) rows += countRows(pull) else pull.skipValue()
+                        }
+                    }
+                    else -> break
+                }
             }
-            if (root.optString("type") != "penkhata-backup") {
-                return empty.copy(note = "That is not a cc khata backup")
-            }
-            var rows = root.optJSONArray("invoices")?.length() ?: 0
-            for ((table, _) in TABLES) rows += root.optJSONArray(table)?.length() ?: 0
-            Peek(
-                ok = true,
-                made = root.optString("savedAt"),
-                source = root.optString("source"),
-                bills = root.optJSONArray("invoices")?.length() ?: 0,
-                customers = root.optJSONArray("customers")?.length() ?: 0,
-                units = root.optJSONArray("units")?.length() ?: 0,
-                rows = rows,
-                note = ""
-            )
+            if (kind != "penkhata-backup") return empty.copy(note = "That is not a cc khata backup")
+            Peek(ok = true, made = savedAt, source = sourceName, bills = bills,
+                customers = customers, units = units, rows = rows, note = "")
         } catch (e: Exception) {
             empty.copy(note = "Could not read the file: " + (e.message ?: e.toString()))
         }
     }
 
-    /** A sentence for the screen. */
-    fun describe(p: Backup.Peek): String = if (!p.ok) p.note
-    else "Made " + p.made.ifBlank { "unknown" } + " by " + p.source.ifBlank { "cc khata" } +
-        " - " + p.bills + " bills, " + p.customers + " customers, " + p.units + " units (" + p.rows + " rows)"
-
-    fun fromJson(db: Db, json: String, progress: RestoreProgress? = null): ImportResult {
-        val root = JSONObject(json)
-        require(root.optString("type") == "penkhata-backup") { "not a PenKhata backup" }
-        val counts = LinkedHashMap<String, Int>()
-
-        // how many rows the file holds, counted before the first one is written
-        var rowCount = (root.optJSONArray("invoices")?.length() ?: 0)
-        for ((table, _) in TABLES) rowCount += root.optJSONArray(table)?.length() ?: 0
-        progress?.begin("Reading the file", rowCount)
-
-        db.tx {
-            // a restore replaces, it does not add. Everything the file carries is cleared first,
-            // inside the same transaction, so a failure leaves the old book exactly as it was.
-            db.update("DELETE FROM bills")
-            for ((table, _) in TABLES) db.update("DELETE FROM " + table)
-
-            val invoices = root.optJSONArray("invoices") ?: JSONArray()
-            var n = 0
-            for (i in 0 until invoices.length()) {
-                val o = invoices.optJSONObject(i) ?: continue
-                insertRow(db, "bills", BILL_COLUMNS, o, fromRupees = true)
-                n++
-                progress?.tick()
-            }
-            counts["bills"] = n
-
-            for ((table, cols) in TABLES) {
-                val arr = root.optJSONArray(table) ?: continue
-                var c = 0
-                for (i in 0 until arr.length()) {
-                    val o = arr.optJSONObject(i) ?: continue
-                    insertRow(db, table, cols, o, fromRupees = true)
-                    progress?.tick()
-                    c++
-                }
-                counts[table] = c
+    /** Counts the objects in an array without keeping any of them. */
+    private fun countRows(pull: JsonPull): Int {
+        if (pull.next() != Tok.BeginArray) { pull.skipValue(); return 0 }
+        var n = 0
+        while (true) {
+            when (pull.next()) {
+                is Tok.EndArray, Tok.Eof -> return n
+                is Tok.BeginObject -> { n++; pull.skipRestOfObject() }
+                else -> {}
             }
         }
-        val total = (db.query("SELECT IFNULL(SUM(total),0) AS v FROM bills").firstOrNull()?.get("v") as? Number)?.toLong() ?: 0L
-        val bills = (db.query("SELECT COUNT(*) AS n FROM bills").firstOrNull()?.get("n") as? Number)?.toInt() ?: 0
-        return ImportResult(counts, bills, total)
     }
 
     private fun insertRow(db: Db, table: String, cols: List<String>, o: JSONObject, fromRupees: Boolean) {
@@ -417,17 +406,167 @@ object Backup {
         return cipher to header
     }
 
+    /**
+     * Restores a backup without ever holding it.
+     *
+     * The zip entry is opened as a stream, the JSON is pulled token by token, and each row is
+     * written as it arrives. Memory is one row, not one book - which is what makes a
+     * five-lakh-bill restore possible at all.
+     *
+     * An encrypted file is the one exception: AES-GCM verifies one tag over the whole payload, so
+     * the JCE must hold it all before `doFinal` can say the file is genuine. That is a property of
+     * the format, and it is why a chunked variant is the next change.
+     */
     fun readFile(db: Db, source: File, password: String?, progress: RestoreProgress? = null): ImportResult {
-        val raw = source.readBytes()
-        val body = when {
-            isEncrypted(raw) -> {
-                require(!password.isNullOrEmpty()) { "this backup is encrypted - a password is needed" }
-                decrypt(raw, password) ?: throw IllegalStateException("wrong password, or the file is damaged")
+        if (isEncryptedFile(source)) {
+            require(!password.isNullOrEmpty()) { "this backup is encrypted - a password is needed" }
+            val body = decrypt(source.readBytes(), password)
+                ?: throw IllegalStateException("wrong password, or the file is damaged")
+            val reader = if (looksZipped(body)) {
+                unzipToReader(body)
+            } else {
+                java.io.BufferedReader(java.io.StringReader(String(body, Charsets.UTF_8)))
             }
-            else -> raw
+            return restoreFrom(db, reader, progress)
         }
-        val json = unzipOrPlain(body)
-        return fromJson(db, json, progress)
+
+        return java.io.BufferedInputStream(source.inputStream(), 64 * 1024).use { input ->
+            input.mark(4)
+            val head = ByteArray(4)
+            val n = input.read(head)
+            input.reset()
+            val zipped = n == 4 && head[0] == 0x50.toByte() && head[1] == 0x4B.toByte()
+            val reader = if (zipped) {
+                val zip = java.util.zip.ZipInputStream(input)
+                zip.nextEntry
+                java.io.BufferedReader(java.io.InputStreamReader(zip, Charsets.UTF_8), 64 * 1024)
+            } else {
+                java.io.BufferedReader(java.io.InputStreamReader(input, Charsets.UTF_8), 64 * 1024)
+            }
+            restoreFrom(db, reader, progress)
+        }
+    }
+
+    private fun isEncryptedFile(source: File): Boolean =
+        source.inputStream().use { input ->
+            val head = ByteArray(4)
+            val n = input.read(head)
+            n == 4 && String(head, Charsets.US_ASCII) == MAGIC
+        }
+
+    private fun looksZipped(b: ByteArray): Boolean =
+        b.size > 2 && b[0] == 0x50.toByte() && b[1] == 0x4B.toByte()
+
+    private fun unzipToReader(body: ByteArray): java.io.Reader {
+        val zip = java.util.zip.ZipInputStream(java.io.ByteArrayInputStream(body))
+        zip.nextEntry
+        return java.io.BufferedReader(java.io.InputStreamReader(zip, Charsets.UTF_8))
+    }
+
+    /** The token-by-token restore. */
+    private fun restoreFrom(db: Db, reader: java.io.Reader, progress: RestoreProgress?): ImportResult {
+        val pull = JsonPull(reader)
+        val counts = LinkedHashMap<String, Int>()
+        var kind = ""
+        var bills = 0
+        var sawInvoices = false
+
+        db.tx {
+            // a restore replaces; it does not add
+            db.update("DELETE FROM bills")
+            for ((table, _) in TABLES) db.update("DELETE FROM " + table)
+
+            if (pull.next() != Tok.BeginObject) throw IllegalStateException("not a PenKhata backup")
+
+            while (true) {
+                when (val t = pull.next()) {
+                    is Tok.EndObject, Tok.Eof -> return@tx
+                    is Tok.Name -> when {
+                        t.value == "invoices" -> {
+                            sawInvoices = true
+                            bills = readRows(pull) { row ->
+                                insertRowMap(db, "bills", BILL_COLUMNS, row, fromRupees = true)
+                                progress?.tick()
+                            }
+                            counts["bills"] = bills
+                        }
+                        TABLES.containsKey(t.value) -> {
+                            val cols = TABLES.getValue(t.value)
+                            counts[t.value] = readRows(pull) { row ->
+                                insertRowMap(db, t.value, cols, row, fromRupees = true)
+                                progress?.tick()
+                            }
+                        }
+                        else -> {
+                            // a key this build does not know - skip its value whole
+                            if (t.value == "type") {
+                                val v = pull.next()
+                                if (v is Tok.Str) kind = v.value else pull.skipValue()
+                            } else {
+                                pull.skipValue()
+                            }
+                        }
+                    }
+                    else -> throw IllegalStateException("not a PenKhata backup")
+                }
+            }
+        }
+
+        if (kind.isNotEmpty() && kind != "penkhata-backup") throw IllegalStateException("not a PenKhata backup")
+        if (!sawInvoices) throw IllegalStateException("that file holds no bills")
+
+        val total = (db.query("SELECT IFNULL(SUM(total),0) AS v FROM bills").firstOrNull()?.get("v") as? Number)?.toLong() ?: 0L
+        val billCount = (db.query("SELECT COUNT(*) AS n FROM bills").firstOrNull()?.get("n") as? Number)?.toInt() ?: 0
+        return ImportResult(counts, billCount, total)
+    }
+
+    /** Reads `[ {...}, {...} ]`, handing one row over at a time. */
+    private fun readRows(pull: JsonPull, onRow: (Map<String, Any?>) -> Unit): Int {
+        if (pull.next() != Tok.BeginArray) { pull.skipValue(); return 0 }
+        var n = 0
+        while (true) {
+            when (pull.next()) {
+                is Tok.EndArray, Tok.Eof -> return n
+                is Tok.BeginObject -> {
+                    val row = LinkedHashMap<String, Any?>()
+                    var done = false
+                    while (!done) {
+                        when (val t = pull.next()) {
+                            is Tok.EndObject, Tok.Eof -> done = true
+                            is Tok.Name -> {
+                                when (val v = pull.next()) {
+                                    is Tok.Str -> row[t.value] = v.value
+                                    is Tok.Num -> row[t.value] = v.value
+                                    is Tok.Lit -> row[t.value] = v.value
+                                    else -> { pull.skipValue(); done = true }
+                                }
+                            }
+                            else -> done = true
+                        }
+                    }
+                    onRow(row)
+                    n++
+                }
+                else -> {}
+            }
+        }
+    }
+
+    /** The same rules as [insertRow], from a map instead of a JSONObject. */
+    private fun insertRowMap(db: Db, table: String, cols: List<String>, row: Map<String, Any?>, fromRupees: Boolean) {
+        val present = cols.filter { row.containsKey(it) && row[it] != null }
+        if (present.isEmpty()) return
+        val sql = "INSERT OR REPLACE INTO " + table + "(" + present.joinToString(",") + ") VALUES(" +
+            present.joinToString(",") { "?" } + ")"
+        val args = present.map { c ->
+            val v = row[c]
+            when {
+                c in MONEY && v is Number -> Math.round(v.toDouble() * 100.0)
+                v is Number -> v
+                else -> v.toString()
+            }
+        }.toTypedArray()
+        db.update(sql, *args)
     }
 
     private fun unzipOrPlain(bytes: ByteArray): String {
