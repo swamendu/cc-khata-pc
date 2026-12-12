@@ -128,13 +128,12 @@ class Gstr9Test {
     }
 
     /**
-     * A gap, recorded rather than hidden.
+     * The challan carries its own GST, so there is an input credit to claim.
      *
-     * `Purchase.receive` writes the challan with `gst = 0`, so the book holds no input tax even
-     * when the line carries a rate. Until that is fixed, section 10 of the annual return is always
-     * zero - and this test says so out loud instead of asserting a figure the app cannot produce.
+     * Before this, `Purchase.receive` wrote `gst = 0` and section 10 of the annual return was
+     * always empty - the shop's net payable was overstated by the whole input credit.
      */
-    @Test fun inputCreditIsZeroBecauseTheChallanRecordsNoGst() {
+    @Test fun theChallanCarriesItsGstSoThereIsACreditToClaim() {
         val db = open()
         try {
             stock(db, "350600000000301")
@@ -142,10 +141,15 @@ class Gstr9Test {
             sell(db, "350600000000301", now)
             val (from, to) = fy(now)
             val r = Gstr9.summary(db, from, to)
-            val grnGst = (db.query("SELECT IFNULL(SUM(gst),0) AS g FROM grn").first()["g"] as Number).toLong()
-            assertEquals(0L, grnGst, "the challan stores no GST at all")
-            assertEquals(0L, r.itcPaise, "so there is no credit to claim")
-            assertEquals(r.itcCgstPaise + r.itcSgstPaise + r.itcIgstPaise, r.itcPaise)
+
+            val row = db.query("SELECT taxable, gst, total FROM grn").first()
+            val taxable = (row["taxable"] as Number).toLong()
+            val gst = (row["gst"] as Number).toLong()
+            val total = (row["total"] as Number).toLong()
+            assertEquals(total, taxable + gst, "the challan splits into goods and tax")
+            assertEquals(Math.round(total * 18.0 / 118.0), gst, 2L, "18% taken out of a tax-inclusive cost")
+            assertTrue(r.itcPaise > 0, "so there is a credit to claim")
+            assertEquals(gst, r.itcPaise, "and the annual return claims exactly it")
         } finally { db.close() }
     }
 

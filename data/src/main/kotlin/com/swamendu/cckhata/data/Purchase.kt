@@ -46,6 +46,8 @@ object Purchase {
 
         // check everything before writing anything: a half-received GRN is worse than none
         var totalPaise = 0L
+        var taxablePaise = 0L
+        var gstPaise = 0L
         var unitCount = 0
         val prepared = draft.lines.map { l ->
             require(l.model.isNotBlank()) { "every line needs a model" }
@@ -61,6 +63,13 @@ object Purchase {
             }
             val lineTotal = Math.round(l.costRupees * 100) * l.qty.toLong()
             totalPaise += lineTotal
+            // the cost typed is what the shop paid, tax included: split it, per line, at the line's
+            // own rate. A challan of 11,800 at 18% is 10,000 of goods and 1,800 of input credit.
+            val rate = l.gstRate.coerceIn(0.0, 100.0)
+            val lineTaxable = if (rate <= 0.0) lineTotal
+                else Math.round(lineTotal * 100.0 / (100.0 + rate))
+            taxablePaise += lineTaxable
+            gstPaise += (lineTotal - lineTaxable)
             unitCount += if (identFor(l.category) != Ident.NONE) serials.size else l.qty.toInt()
             Triple(l, serials, lineTotal)
         }
@@ -69,9 +78,9 @@ object Purchase {
             val id = db.update(
                 """INSERT INTO grn(no, distributor, brand, date, docType, paperTotal, taxable, gst, total,
                    creditDays, status, branch, createdAt, createdMs)
-                   VALUES(?,?,?,?,'INVOICE',?,?,0,?,?,'OPEN',?,?,?)""",
+                   VALUES(?,?,?,?,'INVOICE',?,?,?,?,?,'OPEN',?,?,?)""",
                 draft.invoiceNo.trim(), draft.distributor.trim(), draft.brand, draft.date,
-                totalPaise, totalPaise, totalPaise, draft.creditDays, draft.branch, Billing.today(),
+                totalPaise, taxablePaise, gstPaise, totalPaise, draft.creditDays, draft.branch, Billing.today(),
                 System.currentTimeMillis()
             )
             val grnId = (db.query("SELECT last_insert_rowid() AS id").firstOrNull()?.get("id") as? Number)?.toLong() ?: 0L
