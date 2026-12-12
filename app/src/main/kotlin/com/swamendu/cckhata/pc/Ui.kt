@@ -232,7 +232,7 @@ private fun Dashboard(db: Db, reload: Int, root: java.io.File, onSeed: () -> Uni
     val guard = cashGuard(0.0, cash)
     val bills = remember(reload) { Repo.recentBills(db, 40) }
 
-    Column(Modifier.fillMaxSize().padding(20.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Heading("Today", SimpleDateFormat("EEEE d MMMM yyyy", Locale.ENGLISH).format(Date()))
         Spacer(Modifier.height(6.dp))
         Text(com.swamendu.cckhata.data.StartupBackup.lastLine(db, root),
@@ -511,7 +511,7 @@ private fun BillTable(bills: List<BillRow>, onPrint: ((BillRow) -> Unit)? = null
 @Composable
 private fun MarginScreen(db: Db, reload: Int) {
     val m = remember(reload) { marginTotals(db, dayStart(-30), dayStart(1)) }
-    Column(Modifier.fillMaxSize().padding(20.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Heading("Margin", "Last 30 days - the same formula as the Android app")
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -937,7 +937,7 @@ private fun CustomersScreen(db: Db, reload: Int) {
 
 @Composable
 private fun About(db: Db, dbPath: String) {
-    Column(Modifier.fillMaxSize().padding(20.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Heading("About", "What this build is, and what it is not")
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
@@ -979,7 +979,7 @@ private fun SettingsScreen(db: Db) {
     var cfg by remember { mutableStateOf(Printer.load(db)) }
     var msg by remember { mutableStateOf("") }
 
-    Column(Modifier.fillMaxSize().padding(20.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Heading("Printer", "Where the bill goes after it is saved")
         Spacer(Modifier.height(14.dp))
         Card(Modifier.fillMaxWidth()) {
@@ -1068,7 +1068,7 @@ private fun BackupScreen(db: Db) {
     var msg by remember { mutableStateOf("") }
     var ok by remember { mutableStateOf(true) }
 
-    Column(Modifier.fillMaxSize().padding(20.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Heading("Backup", "One file holds the shop. Without it, one dead disk is the end of the ledger.")
 
         PenDriveCard(db)
@@ -1680,7 +1680,7 @@ private fun ServerScreen(db: Db) {
         onDispose { hub.stop() }
     }
 
-    Column(Modifier.fillMaxSize().padding(20.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Heading("Hub", "Phones on this shop's network talk to this PC, and only after the code is read out")
         Spacer(Modifier.height(14.dp))
         Card(Modifier.fillMaxWidth()) {
@@ -1979,7 +1979,7 @@ private fun UsersScreen(db: Db, reload: Int, me: UserRow, onChanged: () -> Unit)
     var ok by remember { mutableStateOf(true) }
     val mayManage = me.role.can(com.swamendu.cckhata.domain.Action.MANAGE_USERS)
 
-    Column(Modifier.fillMaxSize().padding(20.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Heading("People", "Who works here, and what each of them may do")
         Spacer(Modifier.height(12.dp))
         if (mayManage) {
