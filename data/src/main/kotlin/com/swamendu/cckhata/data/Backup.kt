@@ -463,6 +463,11 @@ object Backup {
         return java.io.BufferedReader(java.io.InputStreamReader(zip, Charsets.UTF_8))
     }
 
+    /** One sentence about what a file holds, for the screen that is about to replace the book. */
+    fun describe(p: Peek): String = if (!p.ok) p.note
+    else "Made " + p.made.ifBlank { "unknown" } + " by " + p.source.ifBlank { "cc khata" } +
+        " - " + p.bills + " bills, " + p.customers + " customers, " + p.units + " units (" + p.rows + " rows)"
+
     /** Restores from a JSON string. Kept for the tests and for a file already in memory. */
     fun fromJson(db: Db, json: String, progress: RestoreProgress? = null): ImportResult =
         restoreFrom(db, java.io.BufferedReader(java.io.StringReader(json)), progress)
