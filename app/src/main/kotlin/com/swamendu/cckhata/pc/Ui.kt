@@ -38,6 +38,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -876,6 +878,13 @@ private fun CustomersScreen(db: Db, reload: Int) {
                             val shown = if (showMoney) (if (m == 0L) "" else com.swamendu.cckhata.domain.shortMoney(com.swamendu.cckhata.domain.Paise(m)))
                                         else (if (n == 0) "" else n.toString())
                             Box(Modifier.weight(1f).padding(2.dp)
+                                // a cell with no customers shows no number, so it needs to say
+                                // what it is out loud - an empty button is one a screen reader
+                                // cannot name and a shopkeeper cannot tell from a dead one
+                                .semantics {
+                                    contentDescription = label + ", band " + (ri + 1) + ": " +
+                                        (if (shown.isBlank()) "none" else shown)
+                                }
                                 .clickable { picked = if (picked == (si to ri)) null else (si to ri) }
                                 .background(if (n == 0) Color(0xFFF3F4F6) else Color(0xFFDCEFE0))
                                 .padding(6.dp)) {
