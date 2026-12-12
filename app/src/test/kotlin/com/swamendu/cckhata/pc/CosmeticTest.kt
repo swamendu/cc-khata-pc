@@ -3,13 +3,16 @@ package com.swamendu.cckhata.pc
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.onAllNodes
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import com.swamendu.cckhata.data.Db
-import com.swamendu.cckhata.data.Repo
 import com.swamendu.cckhata.data.Schema
 import com.swamendu.cckhata.data.UserRow
 import com.swamendu.cckhata.domain.Role
@@ -162,6 +165,67 @@ class CosmeticTest {
                     }
                 }
             }
+            assertTrue(problems.isEmpty(), problems.joinToString("\n") { "  " + it })
+        } finally { db.close() }
+    }
+
+
+    /**
+     * Every screen that is taller than the window can be scrolled, and scrolling moves it.
+     *
+     * Three defects this catches, all of which a shopkeeper sees as "the button is not there":
+     * content that runs past the bottom with nothing to scroll, a scroll container that reports
+     * room but does not move, and a screen whose last control can never be reached.
+     */
+    @Test fun everyLongScreenScrollsAndTheScrollActuallyMoves() = runComposeUiTest {
+        val db = open()
+        try {
+            val path = File(root, "shop.db").absolutePath
+            val problems = mutableListOf<String>()
+            var scrollables = 0
+            var scrolled = 0
+
+            for ((name, content) in screens(db, path)) {
+                setContent { content() }
+                waitForIdle()
+
+                val rootHeight = onRoot().fetchSemanticsNode().boundsInRoot.height
+                val clicks = onAllNodes(hasClickAction()).fetchSemanticsNodes()
+                val cut = clicks.filter { it.boundsInRoot.bottom > rootHeight + 0.5f }
+                val bars = onAllNodes(hasScrollAction()).fetchSemanticsNodes()
+                scrollables += bars.size
+
+                if (cut.isNotEmpty() && bars.isEmpty()) {
+                    problems.add(name + ": " + cut.size + " controls sit below the window and nothing scrolls")
+                }
+
+                for ((i, bar) in bars.withIndex()) {
+                    val range = bar.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
+                        ?: continue
+                    val max = range.maxValue()
+                    if (max <= 0f) continue
+                    val before = range.value()
+                    val node = onAllNodes(hasScrollAction())[i]
+                    try {
+                        node.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 400f) }
+                        waitForIdle()
+                    } catch (e: Throwable) {
+                        problems.add(name + ": scrolling threw " + (e.message ?: e.javaClass.simpleName))
+                        continue
+                    }
+                    val afterNode = onAllNodes(hasScrollAction())[i]
+                        .fetchSemanticsNode()
+                    val after = afterNode.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.value()
+                        ?: before
+                    if (after <= before) {
+                        problems.add(name + ": the screen has " + max.toInt() +
+                            " px to scroll but did not move (stuck at " + before.toInt() + ")")
+                    } else scrolled++
+                }
+            }
+
+            assertTrue(scrollables > 0, "no screen in the app scrolls at all, which cannot be right")
+            assertTrue(scrolled > 0, "no scrollable actually moved")
             assertTrue(problems.isEmpty(), problems.joinToString("\n") { "  " + it })
         } finally { db.close() }
     }
