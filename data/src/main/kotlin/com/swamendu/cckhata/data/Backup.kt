@@ -252,13 +252,9 @@ object Backup {
                 }
                 // the format puts its own header in front of the ciphertext: the magic, the salt
                 // and the IV. It must be written in the clear, before the cipher starts.
-                val payload: java.io.OutputStream = if (password.isNullOrEmpty()) {
-                    plain
-                } else {
-                    val (cipher, header) = cipherFor(password)
-                    plain.write(header)
-                    CipherOutputStream(plain, cipher)
-                }
+                // a new encrypted backup is chunked, so it can be opened again at any size
+                val payload: java.io.OutputStream = if (password.isNullOrEmpty()) plain
+                    else ChunkedCipher.Encrypting(plain, password)
 
                 ZipOutputStream(payload).use { zos ->
                     // level 1: several times faster than the default, about 15% larger - and this
@@ -385,6 +381,15 @@ object Backup {
     private fun <T> withPayload(source: File, password: String?, block: (java.io.Reader) -> T): T {
         if (isEncryptedFile(source)) {
             require(!password.isNullOrEmpty()) { "this backup is encrypted - a password is needed" }
+            if (isChunked(source)) {
+                // streamed: one chunk in memory at a time
+                return java.io.BufferedInputStream(source.inputStream(), 64 * 1024).use { raw ->
+                    ChunkedCipher.Decrypting(raw, password).use { clear ->
+                        openPayload(clear, block)
+                    }
+                }
+            }
+            // the older single-tag format still opens; it has to be held whole, by design
             val body = decrypt(source.readBytes(), password)
                 ?: throw IllegalStateException("wrong password, or the file is damaged")
             val r = if (looksZipped(body)) unzipToReader(body)
@@ -408,12 +413,38 @@ object Backup {
         }
     }
 
-    private fun isEncryptedFile(source: File): Boolean =
+    private fun isEncryptedFile(source: File): Boolean {
+        val magic = firstFour(source) ?: return false
+        return magic == MAGIC || magic == ChunkedCipher.MAGIC
+    }
+
+    private fun isChunked(source: File): Boolean = firstFour(source) == ChunkedCipher.MAGIC
+
+    private fun firstFour(source: File): String? =
         source.inputStream().use { input ->
             val head = ByteArray(4)
             val n = input.read(head)
-            n == 4 && String(head, Charsets.US_ASCII) == MAGIC
+            if (n == 4) String(head, Charsets.US_ASCII) else null
         }
+
+    /** Opens a payload that may or may not be zipped, over a stream of any kind. */
+    private fun <T> openPayload(input: java.io.InputStream, block: (java.io.Reader) -> T): T {
+        val buffered = if (input is java.io.BufferedInputStream) input
+        else java.io.BufferedInputStream(input, 64 * 1024)
+        buffered.mark(4)
+        val head = ByteArray(4)
+        val n = buffered.read(head)
+        buffered.reset()
+        val zipped = n == 4 && head[0] == 0x50.toByte() && head[1] == 0x4B.toByte()
+        val reader = if (zipped) {
+            val zip = java.util.zip.ZipInputStream(buffered)
+            zip.nextEntry
+            java.io.BufferedReader(java.io.InputStreamReader(zip, Charsets.UTF_8), 64 * 1024)
+        } else {
+            java.io.BufferedReader(java.io.InputStreamReader(buffered, Charsets.UTF_8), 64 * 1024)
+        }
+        return block(reader)
+    }
 
     private fun looksZipped(b: ByteArray): Boolean =
         b.size > 2 && b[0] == 0x50.toByte() && b[1] == 0x4B.toByte()
