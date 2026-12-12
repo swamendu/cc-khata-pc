@@ -3218,6 +3218,7 @@ private fun JournalCard(db: Db, reload: Int) {
     }
 }
 
+@Composable
 private fun ReportsScreen(db: Db, reload: Int, onChanged: () -> Unit) {
     var offset by remember { mutableStateOf(0) }
     var note by remember { mutableStateOf("") }
