@@ -407,37 +407,6 @@ object Backup {
     }
 
     /**
-     * Opens the payload and hands the reader to [block] while the stream is still open.
-     * The reader must be used inside this call: closing the file at the end of it is what makes a
-     * large restore possible without holding the bytes.
-     */
-    private fun <T> withPayload(source: File, password: String?, block: (java.io.Reader) -> T): T {
-        if (isEncryptedFile(source)) {
-            require(!password.isNullOrEmpty()) { "this backup is encrypted - a password is needed" }
-            val body = decrypt(source.readBytes(), password)
-                ?: throw IllegalStateException("wrong password, or the file is damaged")
-            val r = if (looksZipped(body)) unzipToReader(body)
-            else java.io.BufferedReader(java.io.StringReader(String(body, Charsets.UTF_8)))
-            return block(r)
-        }
-        return java.io.BufferedInputStream(source.inputStream(), 64 * 1024).use { input ->
-            input.mark(4)
-            val head = ByteArray(4)
-            val n = input.read(head)
-            input.reset()
-            val zipped = n == 4 && head[0] == 0x50.toByte() && head[1] == 0x4B.toByte()
-            val r = if (zipped) {
-                val zip = java.util.zip.ZipInputStream(input)
-                zip.nextEntry
-                java.io.BufferedReader(java.io.InputStreamReader(zip, Charsets.UTF_8), 64 * 1024)
-            } else {
-                java.io.BufferedReader(java.io.InputStreamReader(input, Charsets.UTF_8), 64 * 1024)
-            }
-            block(r)
-        }
-    }
-
-    /**
      * Restores a backup without ever holding it.
      *
      * The zip entry is opened as a stream, the JSON is pulled token by token, and each row is
