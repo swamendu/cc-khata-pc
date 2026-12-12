@@ -130,9 +130,14 @@ object Workbook {
         return sheets
     }
 
-    /** Writes the workbook and returns the file. */
-    fun write(db: Db, target: File): File {
-        target.writeBytes(Xlsx.bytes(build(db)))
-        return target
-    }
+    /**
+     * Writes the workbook and returns the file.
+     *
+     * Streamed, not assembled: five lakh bills used to run out of memory here before a byte was
+     * written. The bills are split by financial year because a sheet holds at most 1,048,576 rows.
+     */
+    fun write(db: Db, target: File): File = WorkbookStream.write(db, target)
+
+    /** One CSV per sheet, for the tools that prefer them. */
+    fun writeCsvs(db: Db, dir: File): List<File> = WorkbookStream.writeCsvs(db, dir)
 }
