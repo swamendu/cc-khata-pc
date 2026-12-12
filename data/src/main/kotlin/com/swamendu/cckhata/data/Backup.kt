@@ -443,7 +443,14 @@ object Backup {
             } else {
                 java.io.BufferedReader(java.io.InputStreamReader(input, Charsets.UTF_8), 64 * 1024)
             }
-            restoreFrom(db, reader, progress)
+            try {
+                restoreFrom(db, reader, progress)
+            } catch (e: Exception) {
+                // say where it stopped: a restore that fails must name its reason, not leave the
+                // shopkeeper guessing whether the file or the app is at fault
+                throw IllegalStateException(
+                    (e.message ?: e.javaClass.simpleName) + " (zip=" + zipped + ")", e)
+            }
         }
     }
 

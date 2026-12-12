@@ -53,7 +53,12 @@ class BackupStreamTest {
 
             val fresh = open("b.db")
             try {
-                Backup.readFile(fresh, f, null)
+                try { Backup.readFile(fresh, f, null) }
+                catch (e: Exception) {
+                    java.io.File("build/data-failures.txt").appendText(
+                        "restore said: " + (e.message ?: "") + "\nfile: " + f.length() + " bytes\n")
+                    throw e
+                }
                 assertEquals(2, (fresh.query("SELECT COUNT(*) AS n FROM bills").first()["n"] as Number).toInt())
                 assertEquals("Ramesh", fresh.query("SELECT buyer FROM bills ORDER BY ms LIMIT 1").first()["buyer"])
                 assertEquals("Suresh", fresh.query("SELECT buyer FROM bills ORDER BY ms DESC LIMIT 1").first()["buyer"])
