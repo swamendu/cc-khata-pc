@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -3146,6 +3147,115 @@ private fun LedgerScreen(db: Db, reload: Int, onChanged: () -> Unit) {
 
 
 
+
+
+/**
+ * The Tally export, with the shop's own company and ledger names.
+ *
+ * Tally matches names exactly, so a wrong company name means a file that imports nowhere. The
+ * period is the financial year the app is looking through, not the calendar year.
+ */
+@Composable
+private fun TallyCard(db: Db, reload: Int) {
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(true) }
+    var company by remember(reload) { mutableStateOf(com.swamendu.cckhata.data.TallyPrefs.company(db)) }
+    var salesLedger by remember(reload) {
+        mutableStateOf(com.swamendu.cckhata.data.TallyPrefs.ledgers(db).sales)
+    }
+    val scope = rememberCoroutineScope()
+    val now = remember(reload) { System.currentTimeMillis() }
+    val fy = remember(reload) { com.swamendu.cckhata.data.FiscalYear.of(now) }
+    val from = remember(reload) { com.swamendu.cckhata.data.FiscalYear.start(fy) }
+    val to = remember(reload) { com.swamendu.cckhata.data.FiscalYear.end(fy) }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text("For Tally", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Sales and purchase vouchers this year, in Tally's own import format. " +
+                "Import in Tally with Gateway of Tally, Import Data.", fontSize = 10.sp, color = Muted)
+            Spacer(Modifier.height(8.dp))
+
+            OutlinedTextField(
+                value = company,
+                onValueChange = { company = it; com.swamendu.cckhata.data.TallyPrefs.setCompany(db, it) },
+                label = { Text("Company name, exactly as Tally shows it", fontSize = 9.sp) },
+                singleLine = true,
+                textStyle = TextStyle(fontSize = 10.sp),
+                modifier = Modifier.fillMaxWidth().testTag("tallyCompany")
+            )
+            Spacer(Modifier.height(6.dp))
+            OutlinedTextField(
+                value = salesLedger,
+                onValueChange = { salesLedger = it; com.swamendu.cckhata.data.TallyPrefs.setSalesLedger(db, it) },
+                label = { Text("Sales ledger name", fontSize = 9.sp) },
+                singleLine = true,
+                textStyle = TextStyle(fontSize = 10.sp),
+                modifier = Modifier.fillMaxWidth().testTag("tallySales")
+            )
+
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    scope.launch {
+                        try {
+                            val name = com.swamendu.cckhata.data.TallyPrefs.company(db)
+                            if (name.isBlank()) { msg = "Add the company name first"; ok = false; return@launch }
+                            val dir = java.io.File(System.getProperty("user.home"), "cc-khata-tally")
+                            if (!dir.exists()) dir.mkdirs()
+                            val f = java.io.File(dir, "sales-" + fy + ".xml")
+                            val led = com.swamendu.cckhata.data.TallyPrefs.ledgers(db)
+                            withContext(Dispatchers.IO) {
+                                com.swamendu.cckhata.data.TallyExport.writeSales(db, f, name, from, to, led)
+                            }
+                            msg = "Written to " + f.absolutePath; ok = true
+                        } catch (e: Exception) { msg = "Could not: " + (e.message ?: ""); ok = false }
+                    }
+                }, modifier = Modifier.testTag("tallySalesExport")) { Text("Sales vouchers", fontSize = 10.sp) }
+
+                OutlinedButton(onClick = {
+                    scope.launch {
+                        try {
+                            val name = com.swamendu.cckhata.data.TallyPrefs.company(db)
+                            if (name.isBlank()) { msg = "Add the company name first"; ok = false; return@launch }
+                            val dir = java.io.File(System.getProperty("user.home"), "cc-khata-tally")
+                            if (!dir.exists()) dir.mkdirs()
+                            val f = java.io.File(dir, "purchases-" + fy + ".xml")
+                            val led = com.swamendu.cckhata.data.TallyPrefs.ledgers(db)
+                            withContext(Dispatchers.IO) {
+                                com.swamendu.cckhata.data.TallyExport.writePurchases(db, f, name, fy, led)
+                            }
+                            msg = "Written to " + f.absolutePath; ok = true
+                        } catch (e: Exception) { msg = "Could not: " + (e.message ?: ""); ok = false }
+                    }
+                }, modifier = Modifier.testTag("tallyPurchaseExport")) { Text("Purchase vouchers", fontSize = 10.sp) }
+
+                OutlinedButton(onClick = {
+                    scope.launch {
+                        try {
+                            val name = com.swamendu.cckhata.data.TallyPrefs.company(db)
+                            if (name.isBlank()) { msg = "Add the company name first"; ok = false; return@launch }
+                            val dir = java.io.File(System.getProperty("user.home"), "cc-khata-tally")
+                            if (!dir.exists()) dir.mkdirs()
+                            val f = java.io.File(dir, "notes-" + fy + ".xml")
+                            val led = com.swamendu.cckhata.data.TallyPrefs.ledgers(db)
+                            withContext(Dispatchers.IO) {
+                                com.swamendu.cckhata.data.TallyExport.writeNotes(db, f, name, from, to, led)
+                            }
+                            msg = "Written to " + f.absolutePath; ok = true
+                        } catch (e: Exception) { msg = "Could not: " + (e.message ?: ""); ok = false }
+                    }
+                }, modifier = Modifier.testTag("tallyNotesExport")) { Text("Credit and debit notes", fontSize = 10.sp) }
+            }
+
+            if (msg.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(msg, fontSize = 10.sp, color = if (ok) ShopGreen else Warn)
+            }
+        }
+    }
+}
+
 /**
  * The book as an accountant reads it: a trial balance that must net to zero, and the journal
  * behind it.
@@ -3240,6 +3350,9 @@ private fun ReportsScreen(db: Db, reload: Int, onChanged: () -> Unit) {
 
         Spacer(Modifier.height(12.dp))
         JournalCard(db, reload)
+
+        Spacer(Modifier.height(12.dp))
+        TallyCard(db, reload)
 
         WorkbookCard(db)
 
