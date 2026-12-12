@@ -139,7 +139,8 @@ object Gstr9 {
     fun slab(taxablePaise: Long, taxPaise: Long): Int {
         if (taxablePaise <= 0L) return 0
         val raw = taxPaise * 100.0 / taxablePaise
-        return SLABS.minByOrNull { Math.abs(it - raw) } ?: 18
+        val nearest: Double = SLABS.minByOrNull { Math.abs(it - raw) } ?: 18.0
+        return nearest.toInt()
     }
 
     /** One row per section and rate, in the shape the GSTR-9 offline tool wants. */
