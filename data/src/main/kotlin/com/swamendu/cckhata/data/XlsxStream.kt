@@ -57,7 +57,11 @@ object XlsxStream {
             FileChannel.open(tmp.toPath(), StandardOpenOption.WRITE,
                 StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.CREATE).use { ch ->
                 val fileOut = BufferedOutputStream(java.nio.channels.Channels.newOutputStream(ch), 64 * 1024)
-                ZipOutputStream(fileOut).use { zip ->
+                // the zip must not close the channel: it is forced to the disk after the zip ends
+                val plain = object : java.io.FilterOutputStream(fileOut) {
+                    override fun close() { flush() }
+                }
+                ZipOutputStream(plain).use { zip ->
                     zip.setLevel(java.util.zip.Deflater.BEST_SPEED)
                     sheets.forEachIndexed { i, sheet ->
                         zip.putNextEntry(ZipEntry("xl/worksheets/sheet" + (i + 1) + ".xml"))
