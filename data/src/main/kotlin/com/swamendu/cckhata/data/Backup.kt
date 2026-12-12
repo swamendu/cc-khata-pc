@@ -165,7 +165,9 @@ object Backup {
         return try {
             withPayload(source, password) { reader -> readPeek(reader) }
         } catch (e: Exception) {
-            empty.copy(note = "Could not read the file: " + (e.message ?: e.toString()))
+            // anything unreadable is, to the shop, "not a backup of this book" - with the reason
+            // kept so a damaged file is not mistaken for a wrong one
+            empty.copy(note = "That is not a cc khata backup (" + (e.message ?: e.javaClass.simpleName) + ")")
         }
     }
 
