@@ -203,6 +203,38 @@ class CosmeticTest {
         } finally { db.close() }
     }
 
+    /**
+     * A one-screen dump: every clickable, in the order the tree holds it, with its box.
+     *
+     * When a report says two controls overlap, this says where the whole screen actually is -
+     * which is the difference between a layout mistake and a measuring mistake.
+     */
+    @Test fun theBackupScreenInOrder() = runComposeUiTest {
+        val db = open()
+        try {
+            val path = File(root, "shop.db").absolutePath
+            val which = mutableStateOf(20)   // backup
+            val list = screens(db, path)
+            setContent { list[which.value].second() }
+            waitForIdle()
+
+            val lines = mutableListOf<String>()
+            val window = onRoot().fetchSemanticsNode().boundsInRoot
+            lines.add("window " + box(window))
+            for (n in onAllNodes(hasClickAction()).fetchSemanticsNodes()) {
+                lines.add("  '" + labelOf(n).take(34) + "' " + box(n.boundsInRoot))
+            }
+            for (n in onAllNodes(hasScrollAction()).fetchSemanticsNodes()) {
+                val r = n.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
+                lines.add("  scroll " + box(n.boundsInRoot) + " value=" + (r?.value() ?: -1f) +
+                    " max=" + (r?.maxValue() ?: -1f))
+            }
+            val f = File("build/cosmetic-failures.txt")
+            f.parentFile?.mkdirs()
+            f.appendText("== backup screen in order ==\n" + lines.joinToString("\n") { "  " + it } + "\n\n")
+        } finally { db.close() }
+    }
+
     private fun contains(outer: Rect, inner: Rect): Boolean =
         inner.left >= outer.left - 1f && inner.top >= outer.top - 1f &&
             inner.right <= outer.right + 1f && inner.bottom <= outer.bottom + 1f
