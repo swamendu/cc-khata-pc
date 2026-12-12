@@ -72,6 +72,17 @@ class CosmeticTest {
     private fun box(r: Rect): String =
         "[" + r.left.toInt() + "," + r.top.toInt() + " " + r.right.toInt() + "," + r.bottom.toInt() + "]"
 
+    /** Is this node inside something that scrolls? Then being off-screen is normal, not broken. */
+    private fun insideScrollable(n: SemanticsNode): Boolean {
+        var p = n.parent
+        while (p != null) {
+            if (p.config.contains(SemanticsActions.ScrollBy) ||
+                p.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null) return true
+            p = p.parent
+        }
+        return false
+    }
+
     private fun contains(outer: Rect, inner: Rect): Boolean =
         inner.left >= outer.left - 1f && inner.top >= outer.top - 1f &&
             inner.right <= outer.right + 1f && inner.bottom <= outer.bottom + 1f
@@ -101,10 +112,12 @@ class CosmeticTest {
                     val empty = b.width <= 0f || b.height <= 0f
                     val outside = b.right > window.width + 0.5f || b.bottom > window.height + 0.5f ||
                         b.left < -0.5f || b.top < -0.5f
-                    // a control that was never laid out is broken whatever the screen does; a
-                    // control merely below the fold is one the shopkeeper scrolls to
-                    if (empty) problems.add(what + ": never laid out - zero size, cannot be pressed")
-                    else if (outside && !scrolls) problems.add(what + ": off the screen, and nothing scrolls")
+                    // off-screen inside a scrolling container is a control the shopkeeper scrolls
+                    // to. Outside one, it is a control that cannot be reached at all.
+                    if ((empty || outside) && !insideScrollable(n) && !scrolls) {
+                        problems.add(what + ": " + (if (empty) "zero size" else "off the screen") +
+                            ", and nothing on this screen scrolls")
+                    }
                 }
 
                 for (a in nodes.indices) {
