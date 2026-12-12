@@ -65,7 +65,7 @@ object EInvoice {
         return (Branches.active(db)?.gstin ?: "").isNotBlank()
     }
 
-    private fun seller(db: Db): Branches.Branch? = Branches.active(db)
+    private fun seller(db: Db): Branch? = Branches.active(db)
 
     /**
      * The payload, in NIC's schema.
