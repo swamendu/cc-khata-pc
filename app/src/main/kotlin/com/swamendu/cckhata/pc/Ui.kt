@@ -1155,9 +1155,9 @@ private fun BackupScreen(db: Db) {
         Spacer(Modifier.height(14.dp))
         Text("Restore replaces matching rows and adds the rest. Take a backup of the current data first - " +
              "a restore into a shop that already has bills will merge, not clear.", fontSize = 11.sp, color = Muted)
+        Spacer(Modifier.height(12.dp))
+        AutoBackupCard(db)
     }
-    Spacer(Modifier.height(12.dp))
-    AutoBackupCard(db)
 
 }
 
