@@ -50,7 +50,7 @@ object Screenshots {
         var total = 0
         fun go(name: String, body: @androidx.compose.runtime.Composable () -> Unit) {
             total++
-            if (shot(File(dir, name), body)) ok++
+            if (shot(File(dir, name), content = body)) ok++
         }
 
         go("00-login.png") { LoginScreen(db) { } }
