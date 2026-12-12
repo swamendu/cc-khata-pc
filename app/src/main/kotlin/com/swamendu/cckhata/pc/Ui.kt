@@ -4391,7 +4391,8 @@ private fun BranchesCard(db: Db, onChanged: () -> Unit) {
                     multi = it
                     com.swamendu.cckhata.data.Branches.setMultiOutlet(db, it)
                     onChanged()
-                }, modifier = Modifier.testTag("multiOutlet"))
+                }, modifier = Modifier.testTag("multiOutlet")
+                    .semantics { contentDescription = "This shop bills from more than one counter" })
             }
             if (multi) {
                 Spacer(Modifier.height(8.dp))
@@ -4465,7 +4466,8 @@ private fun QrSwitchCard(db: Db, onChanged: () -> Unit) {
                         Qr.setOn(db, v)
                         onChanged()
                     },
-                    modifier = Modifier.testTag("qrSwitch"))
+                    modifier = Modifier.testTag("qrSwitch")
+                        .semantics { contentDescription = "Print the UPI payment code on the invoice" })
             }
         }
     }

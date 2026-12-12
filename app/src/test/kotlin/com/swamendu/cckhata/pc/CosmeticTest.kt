@@ -101,10 +101,10 @@ class CosmeticTest {
                     val empty = b.width <= 0f || b.height <= 0f
                     val outside = b.right > window.width + 0.5f || b.bottom > window.height + 0.5f ||
                         b.left < -0.5f || b.top < -0.5f
-                    if ((empty || outside) && !scrolls) {
-                        problems.add(what + ": " + (if (empty) "zero size" else "off the screen") +
-                            ", and this screen does not scroll")
-                    }
+                    // a control that was never laid out is broken whatever the screen does; a
+                    // control merely below the fold is one the shopkeeper scrolls to
+                    if (empty) problems.add(what + ": never laid out - zero size, cannot be pressed")
+                    else if (outside && !scrolls) problems.add(what + ": off the screen, and nothing scrolls")
                 }
 
                 for (a in nodes.indices) {

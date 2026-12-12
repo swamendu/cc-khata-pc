@@ -6,6 +6,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -138,7 +140,8 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
             Text(if (quotation) "New quotation" else "New bill",
                 fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                androidx.compose.material3.Switch(checked = quotation, onCheckedChange = { quotation = it })
+                androidx.compose.material3.Switch(checked = quotation, onCheckedChange = { quotation = it },
+                    modifier = Modifier.semantics { contentDescription = "This bill is a quotation, not a sale" })
                 Spacer(Modifier.width(8.dp))
                 Text(if (quotation) "Quotation - not a sale. It is numbered and printed, but never counted, and the goods stay on the shelf."
                      else "Quotation",
@@ -188,7 +191,8 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                             label = { Text("Buyer PAN (over \u20B92,00,000)") },
                             singleLine = true, modifier = Modifier.width(280.dp))
                         Spacer(Modifier.width(12.dp))
-                        androidx.compose.material3.Checkbox(checked = form97, onCheckedChange = { form97 = it })
+                        androidx.compose.material3.Checkbox(checked = form97, onCheckedChange = { form97 = it },
+                            modifier = Modifier.semantics { contentDescription = "Print on Form 97" })
                         Text("Form 97 - buyer has no PAN", fontSize = 10.sp, color = Muted)
                     }
                 }
@@ -347,7 +351,8 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    androidx.compose.material3.Switch(checked = finOn, onCheckedChange = { finOn = it })
+                    androidx.compose.material3.Switch(checked = finOn, onCheckedChange = { finOn = it },
+                        modifier = Modifier.semantics { contentDescription = "This bill is financed by a lender" })
                     Spacer(Modifier.width(8.dp))
                     Text("Finance - a lender pays part of this bill", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
