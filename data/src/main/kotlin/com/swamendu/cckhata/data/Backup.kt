@@ -406,6 +406,22 @@ object Backup {
         }
     }
 
+    private fun isEncryptedFile(source: File): Boolean =
+        source.inputStream().use { input ->
+            val head = ByteArray(4)
+            val n = input.read(head)
+            n == 4 && String(head, Charsets.US_ASCII) == MAGIC
+        }
+
+    private fun looksZipped(b: ByteArray): Boolean =
+        b.size > 2 && b[0] == 0x50.toByte() && b[1] == 0x4B.toByte()
+
+    private fun unzipToReader(body: ByteArray): java.io.Reader {
+        val zip = java.util.zip.ZipInputStream(java.io.ByteArrayInputStream(body))
+        zip.nextEntry
+        return java.io.BufferedReader(java.io.InputStreamReader(zip, Charsets.UTF_8))
+    }
+
     /**
      * Restores a backup without ever holding it.
      *
