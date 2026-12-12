@@ -19,8 +19,9 @@ import java.io.File
 object Screenshots {
 
     @OptIn(ExperimentalComposeUiApi::class)
-    private fun shot(file: File, content: @androidx.compose.runtime.Composable () -> Unit): Boolean = try {
-        val scene = ImageComposeScene(width = 1280, height = 820, density = Density(1f), content = content)
+    private fun shot(file: File, height: Int = 820,
+                     content: @androidx.compose.runtime.Composable () -> Unit): Boolean = try {
+        val scene = ImageComposeScene(width = 1280, height = height, density = Density(1f), content = content)
         try {
             val image = scene.render(1_000_000_000L)
             val data = image.encodeToData() ?: return false
@@ -73,6 +74,12 @@ object Screenshots {
         go("10-audit.png") { App(db, dbFile.absolutePath, user, {}, Screen.Audit) }
         go("11-customers.png") { App(db, dbFile.absolutePath, user, {}, Screen.Customers) }
         go("12-backup.png") { App(db, dbFile.absolutePath, user, {}, Screen.Backup) }
+        // the same screen with room to spare: if the overlap goes away, it was never a layout
+        // mistake but the window running out of height
+        total++
+        if (shot(File(dir, "12b-backup-tall.png"), height = 1500) {
+                App(db, dbFile.absolutePath, user, {}, Screen.Backup)
+            }) ok++
         go("13-hub.png") { App(db, dbFile.absolutePath, user, {}, Screen.Server) }
         go("14-people.png") { App(db, dbFile.absolutePath, user, {}, Screen.Users) }
         go("14b-settings.png") { App(db, dbFile.absolutePath, user, {}, Screen.Shop) }
