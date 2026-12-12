@@ -76,6 +76,9 @@ object Screenshots {
         go("12-backup.png") { App(db, dbFile.absolutePath, user, {}, Screen.Backup) }
         // the same screen with room to spare: if the overlap goes away, it was never a layout
         // mistake but the window running out of height
+        go("12c-backup-alone.png") { backupScreenAlone(db) }
+        total++
+        if (shot(File(dir, "12d-backup-alone-tall.png"), height = 1500) { backupScreenAlone(db) }) ok++
         total++
         if (shot(File(dir, "12b-backup-tall.png"), height = 1500) {
                 App(db, dbFile.absolutePath, user, {}, Screen.Backup)
