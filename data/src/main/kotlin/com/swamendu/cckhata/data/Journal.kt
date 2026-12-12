@@ -86,10 +86,11 @@ object Journal {
             if (r.long("sg") > 0) lines.add(Line(ledgers.outputSgst, 0, r.long("sg")))
             if (r.long("ig") > 0) lines.add(Line(ledgers.outputIgst, 0, r.long("ig")))
 
-            // the bill's own rounding can leave a paisa: it is written off, not hidden
-            val diff = total - (paid + due + taxable + tax)
+            // the two sides are what was received (paid + still owed) against what was earned
+            // (goods + tax). The bill's own rounding can leave a paisa; it is written off, not hidden
+            val diff = (paid + due) - (taxable + tax)
             if (diff != 0L) lines.add(
-                if (diff > 0) Line(ledgers.roundOff, diff, 0) else Line(ledgers.roundOff, 0, -diff))
+                if (diff > 0) Line(ledgers.roundOff, 0, diff) else Line(ledgers.roundOff, -diff, 0))
 
             out.add(Entry(r.string("d"), "Sales", r.string("inv"),
                 "Bill " + r.string("inv") + " - " + party, lines))
