@@ -163,60 +163,44 @@ object Backup {
     fun peek(source: File, password: String? = null): Peek {
         val empty = Peek(false, "", "", 0, 0, 0, 0, "")
         return try {
-            val reader: java.io.Reader = if (isEncryptedFile(source)) {
-                if (password.isNullOrEmpty()) return empty.copy(note = "This backup is encrypted - a password is needed")
-                val body = decrypt(source.readBytes(), password)
-                    ?: return empty.copy(note = "Wrong password, or the file is damaged")
-                if (looksZipped(body)) unzipToReader(body)
-                else java.io.BufferedReader(java.io.StringReader(String(body, Charsets.UTF_8)))
-            } else {
-                java.io.BufferedInputStream(source.inputStream(), 64 * 1024).use { input ->
-                    input.mark(4)
-                    val head = ByteArray(4); val n = input.read(head); input.reset()
-                    if (n == 4 && head[0] == 0x50.toByte() && head[1] == 0x4B.toByte()) {
-                        val zip = java.util.zip.ZipInputStream(input)
-                        zip.nextEntry
-                        return@use java.io.BufferedReader(java.io.InputStreamReader(zip, Charsets.UTF_8), 64 * 1024) as java.io.Reader
-                    }
-                    return@use java.io.BufferedReader(java.io.InputStreamReader(input, Charsets.UTF_8), 64 * 1024) as java.io.Reader
-                }
-            }
-
-            // counted as it is read: the file is never held whole, which is the point of the peek
-            val pull = JsonPull(reader)
-            var kind = ""; var savedAt = ""; var sourceName = ""
-            var bills = 0; var customers = 0; var units = 0; var rows = 0
-            if (pull.next() != Tok.BeginObject) return empty.copy(note = "That is not a cc khata backup")
-
-            while (true) {
-                when (val t = pull.next()) {
-                    is Tok.EndObject, Tok.Eof -> break
-                    is Tok.Str -> when (t.value) {
-                        "invoices", "customers", "units" -> {
-                            val n = countRows(pull)
-                            rows += n
-                            when (t.value) {
-                                "invoices" -> bills = n
-                                "customers" -> customers = n
-                                "units" -> units = n
-                            }
-                        }
-                        "type" -> { val v = pull.next(); if (v is Tok.Str) kind = v.value else pull.skipValue() }
-                        "savedAt" -> { val v = pull.next(); if (v is Tok.Str) savedAt = v.value else pull.skipValue() }
-                        "source" -> { val v = pull.next(); if (v is Tok.Str) sourceName = v.value else pull.skipValue() }
-                        else -> {
-                            if (TABLES.containsKey(t.value)) rows += countRows(pull) else pull.skipValue()
-                        }
-                    }
-                    else -> break
-                }
-            }
-            if (kind != "penkhata-backup") return empty.copy(note = "That is not a cc khata backup")
-            Peek(ok = true, made = savedAt, source = sourceName, bills = bills,
-                customers = customers, units = units, rows = rows, note = "")
+            withPayload(source, password) { reader -> readPeek(reader) }
         } catch (e: Exception) {
             empty.copy(note = "Could not read the file: " + (e.message ?: e.toString()))
         }
+    }
+
+    /** Counts what a file holds, reading it once and keeping none of it. */
+    private fun readPeek(reader: java.io.Reader): Peek {
+        val empty = Peek(false, "", "", 0, 0, 0, 0, "")
+        val pull = JsonPull(reader)
+        var kind = ""; var savedAt = ""; var sourceName = ""
+        var bills = 0; var customers = 0; var units = 0; var rows = 0
+        if (pull.next() != Tok.BeginObject) return empty.copy(note = "That is not a cc khata backup")
+
+        while (true) {
+            when (val t = pull.next()) {
+                is Tok.EndObject, Tok.Eof -> break
+                is Tok.Str -> when (t.value) {
+                    "invoices", "customers", "units" -> {
+                        val n = countRows(pull)
+                        rows += n
+                        when (t.value) {
+                            "invoices" -> bills = n
+                            "customers" -> customers = n
+                            "units" -> units = n
+                        }
+                    }
+                    "type" -> { val v = pull.next(); if (v is Tok.Str) kind = v.value else pull.skipValue() }
+                    "savedAt" -> { val v = pull.next(); if (v is Tok.Str) savedAt = v.value else pull.skipValue() }
+                    "source" -> { val v = pull.next(); if (v is Tok.Str) sourceName = v.value else pull.skipValue() }
+                    else -> if (TABLES.containsKey(t.value)) rows += countRows(pull) else pull.skipValue()
+                }
+                else -> break
+            }
+        }
+        if (kind != "penkhata-backup") return empty.copy(note = "That is not a cc khata backup")
+        return Peek(ok = true, made = savedAt, source = sourceName, bills = bills,
+            customers = customers, units = units, rows = rows, note = "")
     }
 
     /** Counts the objects in an array without keeping any of them. */
@@ -230,22 +214,6 @@ object Backup {
                 else -> {}
             }
         }
-    }
-
-    private fun insertRow(db: Db, table: String, cols: List<String>, o: JSONObject, fromRupees: Boolean) {
-        val present = cols.filter { o.has(it) && !o.isNull(it) }
-        if (present.isEmpty()) return
-        val sql = "INSERT OR REPLACE INTO " + table + "(" + present.joinToString(",") + ") VALUES(" +
-            present.joinToString(",") { "?" } + ")"
-        val args = present.map { c ->
-            val v = o.get(c)
-            when {
-                c in MONEY && v is Number -> Math.round(v.toDouble() * 100.0)
-                v is Number -> v
-                else -> v.toString()
-            }
-        }.toTypedArray()
-        db.update(sql, *args)
     }
 
     // ------------------------------------------------------------------ the file
@@ -407,6 +375,69 @@ object Backup {
     }
 
     /**
+     * Opens the payload and hands the reader to [block] while the stream is still open.
+     *
+     * The reader must be used inside this call: closing the file at the end of it is what makes a
+     * large restore possible without holding the bytes.
+     */
+    private fun <T> withPayload(source: File, password: String?, block: (java.io.Reader) -> T): T {
+        if (isEncryptedFile(source)) {
+            require(!password.isNullOrEmpty()) { "this backup is encrypted - a password is needed" }
+            val body = decrypt(source.readBytes(), password)
+                ?: throw IllegalStateException("wrong password, or the file is damaged")
+            val r = if (looksZipped(body)) unzipToReader(body)
+            else java.io.BufferedReader(java.io.StringReader(String(body, Charsets.UTF_8)))
+            return block(r)
+        }
+        return java.io.BufferedInputStream(source.inputStream(), 64 * 1024).use { input ->
+            input.mark(4)
+            val head = ByteArray(4)
+            val n = input.read(head)
+            input.reset()
+            val zipped = n == 4 && head[0] == 0x50.toByte() && head[1] == 0x4B.toByte()
+            val r = if (zipped) {
+                val zip = java.util.zip.ZipInputStream(input)
+                zip.nextEntry
+                java.io.BufferedReader(java.io.InputStreamReader(zip, Charsets.UTF_8), 64 * 1024)
+            } else {
+                java.io.BufferedReader(java.io.InputStreamReader(input, Charsets.UTF_8), 64 * 1024)
+            }
+            block(r)
+        }
+    }
+
+    /**
+     * Opens the payload and hands the reader to [block] while the stream is still open.
+     * The reader must be used inside this call: closing the file at the end of it is what makes a
+     * large restore possible without holding the bytes.
+     */
+    private fun <T> withPayload(source: File, password: String?, block: (java.io.Reader) -> T): T {
+        if (isEncryptedFile(source)) {
+            require(!password.isNullOrEmpty()) { "this backup is encrypted - a password is needed" }
+            val body = decrypt(source.readBytes(), password)
+                ?: throw IllegalStateException("wrong password, or the file is damaged")
+            val r = if (looksZipped(body)) unzipToReader(body)
+            else java.io.BufferedReader(java.io.StringReader(String(body, Charsets.UTF_8)))
+            return block(r)
+        }
+        return java.io.BufferedInputStream(source.inputStream(), 64 * 1024).use { input ->
+            input.mark(4)
+            val head = ByteArray(4)
+            val n = input.read(head)
+            input.reset()
+            val zipped = n == 4 && head[0] == 0x50.toByte() && head[1] == 0x4B.toByte()
+            val r = if (zipped) {
+                val zip = java.util.zip.ZipInputStream(input)
+                zip.nextEntry
+                java.io.BufferedReader(java.io.InputStreamReader(zip, Charsets.UTF_8), 64 * 1024)
+            } else {
+                java.io.BufferedReader(java.io.InputStreamReader(input, Charsets.UTF_8), 64 * 1024)
+            }
+            block(r)
+        }
+    }
+
+    /**
      * Restores a backup without ever holding it.
      *
      * The zip entry is opened as a stream, the JSON is pulled token by token, and each row is
@@ -417,58 +448,14 @@ object Backup {
      * the JCE must hold it all before `doFinal` can say the file is genuine. That is a property of
      * the format, and it is why a chunked variant is the next change.
      */
-    fun readFile(db: Db, source: File, password: String?, progress: RestoreProgress? = null): ImportResult {
-        if (isEncryptedFile(source)) {
-            require(!password.isNullOrEmpty()) { "this backup is encrypted - a password is needed" }
-            val body = decrypt(source.readBytes(), password)
-                ?: throw IllegalStateException("wrong password, or the file is damaged")
-            val reader = if (looksZipped(body)) {
-                unzipToReader(body)
-            } else {
-                java.io.BufferedReader(java.io.StringReader(String(body, Charsets.UTF_8)))
-            }
-            return restoreFrom(db, reader, progress)
-        }
-
-        return java.io.BufferedInputStream(source.inputStream(), 64 * 1024).use { input ->
-            input.mark(4)
-            val head = ByteArray(4)
-            val n = input.read(head)
-            input.reset()
-            val zipped = n == 4 && head[0] == 0x50.toByte() && head[1] == 0x4B.toByte()
-            val reader = if (zipped) {
-                val zip = java.util.zip.ZipInputStream(input)
-                zip.nextEntry
-                java.io.BufferedReader(java.io.InputStreamReader(zip, Charsets.UTF_8), 64 * 1024)
-            } else {
-                java.io.BufferedReader(java.io.InputStreamReader(input, Charsets.UTF_8), 64 * 1024)
-            }
+    fun readFile(db: Db, source: File, password: String?, progress: RestoreProgress? = null): ImportResult =
+        withPayload(source, password) { reader ->
             try {
                 restoreFrom(db, reader, progress)
             } catch (e: Exception) {
-                // say where it stopped: a restore that fails must name its reason, not leave the
-                // shopkeeper guessing whether the file or the app is at fault
-                throw IllegalStateException(
-                    (e.message ?: e.javaClass.simpleName) + " (zip=" + zipped + ")", e)
+                throw IllegalStateException((e.message ?: e.javaClass.simpleName), e)
             }
         }
-    }
-
-    private fun isEncryptedFile(source: File): Boolean =
-        source.inputStream().use { input ->
-            val head = ByteArray(4)
-            val n = input.read(head)
-            n == 4 && String(head, Charsets.US_ASCII) == MAGIC
-        }
-
-    private fun looksZipped(b: ByteArray): Boolean =
-        b.size > 2 && b[0] == 0x50.toByte() && b[1] == 0x4B.toByte()
-
-    private fun unzipToReader(body: ByteArray): java.io.Reader {
-        val zip = java.util.zip.ZipInputStream(java.io.ByteArrayInputStream(body))
-        zip.nextEntry
-        return java.io.BufferedReader(java.io.InputStreamReader(zip, Charsets.UTF_8))
-    }
 
     /** One sentence about what a file holds, for the screen that is about to replace the book. */
     fun describe(p: Peek): String = if (!p.ok) p.note
