@@ -42,6 +42,10 @@ object Schema {
            modelCode TEXT DEFAULT '', imei TEXT DEFAULT '', qty REAL DEFAULT 0,
            amount REAL DEFAULT 0, status TEXT DEFAULT 'ELIGIBLE', note TEXT DEFAULT '',
            createdMs INTEGER DEFAULT 0)""",
+        // what the e-invoice portal said about a bill: an IRN cannot be invented locally
+        """CREATE TABLE IF NOT EXISTS einvoice(inv TEXT PRIMARY KEY, status TEXT DEFAULT 'PENDING',
+           irn TEXT DEFAULT '', ackNo TEXT DEFAULT '', ackDate TEXT DEFAULT '', qr TEXT DEFAULT '',
+           error TEXT DEFAULT '', payload TEXT DEFAULT '', atMs INTEGER DEFAULT 0)""",
         """CREATE TABLE IF NOT EXISTS credit_notes(id INTEGER PRIMARY KEY AUTOINCREMENT, cnNo TEXT,
            billInv TEXT, billMs INTEGER, date TEXT, ms INTEGER, taxable REAL, cgst REAL, sgst REAL,
            igst REAL, tax REAL, total REAL, reason TEXT, who TEXT)""",
