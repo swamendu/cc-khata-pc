@@ -191,7 +191,7 @@ object Backup {
             while (true) {
                 when (val t = pull.next()) {
                     is Tok.EndObject, Tok.Eof -> break
-                    is Tok.Name -> when (t.value) {
+                    is Tok.Str -> when (t.value) {
                         "invoices", "customers", "units" -> {
                             val n = countRows(pull)
                             rows += n
@@ -497,7 +497,7 @@ object Backup {
             while (true) {
                 when (val t = pull.next()) {
                     is Tok.EndObject, Tok.Eof -> return@tx
-                    is Tok.Name -> when {
+                    is Tok.Str -> when {
                         t.value == "invoices" -> {
                             sawInvoices = true
                             bills = readRows(pull) { row ->
@@ -549,7 +549,7 @@ object Backup {
                     while (!done) {
                         when (val t = pull.next()) {
                             is Tok.EndObject, Tok.Eof -> done = true
-                            is Tok.Name -> {
+                            is Tok.Str -> {
                                 when (val v = pull.next()) {
                                     is Tok.Str -> row[t.value] = v.value
                                     is Tok.Num -> row[t.value] = v.value
