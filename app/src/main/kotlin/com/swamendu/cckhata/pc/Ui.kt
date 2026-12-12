@@ -3144,7 +3144,6 @@ private fun LedgerScreen(db: Db, reload: Int, onChanged: () -> Unit) {
     }
 }
 
-@Composable
 
 
 /**
