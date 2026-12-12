@@ -147,7 +147,9 @@ class Gstr9Test {
             val gst = (row["gst"] as Number).toLong()
             val total = (row["total"] as Number).toLong()
             assertEquals(total, taxable + gst, "the challan splits into goods and tax")
-            assertEquals(Math.round(total * 18.0 / 118.0), gst, 2L, "18% taken out of a tax-inclusive cost")
+            val expectedGst = Math.round(total * 18.0 / 118.0)
+            assertTrue(Math.abs(expectedGst - gst) <= 2L,
+                "18% taken out of a tax-inclusive cost: expected about " + expectedGst + ", got " + gst)
             assertTrue(r.itcPaise > 0, "so there is a credit to claim")
             assertEquals(gst, r.itcPaise, "and the annual return claims exactly it")
         } finally { db.close() }
