@@ -168,8 +168,11 @@ class CosmeticTest {
                         if (overlapW <= 3f || overlapH <= 3f) continue
                         // one inside the other is a container, not a clash
                         if (contains(a, b) || contains(b, a)) continue
-                        problems.add(name + ": '" + labelOf(nodes[i]).take(24) + "' overlaps '" +
-                            labelOf(nodes[j]).take(24) + "' by " + overlapW.toInt() + "x" + overlapH.toInt() + " px")
+                        problems.add(name + ": '" + labelOf(nodes[i]).take(24) + "' [" +
+                            a.left.toInt() + "," + a.top.toInt() + " " + a.right.toInt() + "," + a.bottom.toInt() +
+                            "] overlaps '" + labelOf(nodes[j]).take(24) + "' [" +
+                            b.left.toInt() + "," + b.top.toInt() + " " + b.right.toInt() + "," + b.bottom.toInt() +
+                            "] by " + overlapW.toInt() + "x" + overlapH.toInt() + " px")
                     }
                 }
             }
