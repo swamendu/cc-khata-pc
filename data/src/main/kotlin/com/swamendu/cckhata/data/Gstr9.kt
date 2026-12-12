@@ -18,7 +18,7 @@ import java.nio.file.StandardCopyOption
 object Gstr9 {
 
     /** The slabs a rate is snapped to, so 17.98% becomes 18%. */
-    private val SLABS = listOf(0, 0.25, 3, 5, 12, 18, 28, 40)
+    private val SLABS: List<Double> = listOf(0.0, 0.25, 3.0, 5.0, 12.0, 18.0, 28.0, 40.0)
 
     data class RateRow(
         val rate: Int,
