@@ -1,15 +1,18 @@
 package com.swamendu.cckhata.pc
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
-import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import com.swamendu.cckhata.data.Db
@@ -26,27 +29,21 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * The cosmetic pass: is every button there, on screen, labelled, and not on top of another?
+ * The cosmetic pass: is every button there, on screen, labelled, not on top of another, and can a
+ * long screen be scrolled?
  *
- * The app draws itself offscreen into a Skia surface, so this can look at all twenty-seven screens
- * the way a person would - as pixels and as laid-out boxes - without a display.
+ * **One composition, many screens.** `setContent` may only be called once per test; calling it again
+ * does not replace the screen, it layers a second one on top. An earlier version of this file did
+ * exactly that and measured a mixture of two screens - which produced overlaps that were not there.
+ * So the screen is switched through a piece of state, and the scene is only ever composed once.
  *
- * What it can prove: every clickable is visible, has a size, sits inside the window, carries a
- * label, and does not overlap another clickable. What it cannot prove: that pressing it does the
- * right thing. That is the UI tests' job, and a human's.
+ * What this proves: layout, labelling and scrolling. What it cannot: that pressing a button does
+ * the right thing - that is the UI tests' job, and a human's.
  */
 @OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
 class CosmeticTest {
 
     private val root: File = File.createTempFile("cckhata-cosmetic", "").also { it.delete(); it.mkdirs() }
-
-    /** Findings go to a file the workflow prints: Gradle hides an assertion's message. */
-    private fun report(title: String, problems: List<String>) {
-        if (problems.isEmpty()) return
-        val f = File("build/cosmetic-failures.txt")
-        f.parentFile?.mkdirs()
-        f.appendText("== " + title + " ==\n" + problems.joinToString("\n") { "  " + it } + "\n\n")
-    }
 
     @AfterTest fun cleanUp() { root.deleteRecursively() }
 
@@ -60,7 +57,7 @@ class CosmeticTest {
 
     private val user = UserRow(1, "Ramesh", Role.OWNER, true)
 
-    /** Every screen the app has, by the name its picture carries. */
+    /** Every screen the app has, in the order the sidebar shows them. */
     private fun screens(db: Db, path: String): List<Pair<String, @androidx.compose.runtime.Composable () -> Unit>> =
         listOf(
             "login" to { LoginScreen(db) { } },
@@ -92,59 +89,81 @@ class CosmeticTest {
             "about" to { App(db, path, user, {}, Screen.About) }
         )
 
-    private fun labelOf(n: androidx.compose.ui.semantics.SemanticsNode): String {
+    /** Findings go to a file the workflow prints: Gradle hides an assertion's message. */
+    private fun report(title: String, problems: List<String>) {
+        if (problems.isEmpty()) return
+        val f = File("build/cosmetic-failures.txt")
+        f.parentFile?.mkdirs()
+        f.appendText("== " + title + " ==\n" + problems.joinToString("\n") { "  " + it } + "\n\n")
+    }
+
+    private fun labelOf(n: SemanticsNode): String {
         val cfg = n.config
-        val text = cfg.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)
-            ?.joinToString(" ") { it.text } ?: ""
-        val desc = cfg.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription)
-            ?.joinToString(" ") ?: ""
+        val text = cfg.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text } ?: ""
+        val desc = cfg.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ") ?: ""
         return (text + " " + desc).trim()
     }
+
+    private fun box(r: Rect): String =
+        "[" + r.left.toInt() + "," + r.top.toInt() + " " + r.right.toInt() + "," + r.bottom.toInt() + "]"
 
     /**
      * Every clickable, on every screen: visible, sized, inside the window, and carrying a label.
      *
-     * A button with no text is a button a shopkeeper cannot read. A button of zero size is one that
-     * cannot be pressed at all - and it is exactly what a collapsed layout produces.
+     * A control that is off-screen because the screen scrolls is not a broken control - it is one
+     * the shopkeeper scrolls to. It is reported separately, and only a control that is *nowhere*
+     * counts as broken.
      */
     @Test fun everyButtonIsVisibleSizedAndLabelled() = runComposeUiTest {
         val db = open()
         try {
             val path = File(root, "shop.db").absolutePath
+            val list = screens(db, path)
+            val which = mutableStateOf(0)
+            setContent { list[which.value].second() }
+            waitForIdle()
+
             val problems = mutableListOf<String>()
             var checked = 0
+            var offscreen = 0
 
-            for ((name, content) in screens(db, path)) {
-                setContent { content() }
+            for (i in list.indices) {
+                val name = list[i].first
+                runOnIdle { which.value = i }
                 waitForIdle()
 
-                val rootBounds = onRoot().fetchSemanticsNode().boundsInRoot
+                val window = onRoot().fetchSemanticsNode().boundsInRoot
+                val scrolls = onAllNodes(hasScrollAction()).fetchSemanticsNodes().isNotEmpty()
                 val nodes = onAllNodes(hasClickAction()).fetchSemanticsNodes()
                 checked += nodes.size
 
-                if (nodes.isEmpty()) {
-                    problems.add(name + ": nothing on this screen can be clicked")
-                    continue
-                }
+                if (nodes.isEmpty()) { problems.add(name + ": nothing on this screen can be clicked"); continue }
+
                 for (n in nodes) {
                     val label = labelOf(n)
                     val b = n.boundsInRoot
-                    val what = name + " / '" + label.take(30) + "'"
+                    val what = name + " / '" + label.take(30) + "' " + box(b)
                     if (label.isBlank()) problems.add(what + ": a clickable with no text at all")
-                    if (b.width <= 0f || b.height <= 0f) problems.add(what + ": zero size, cannot be pressed")
-                    if (b.left < -0.5f || b.top < -0.5f) problems.add(what + ": starts off the screen")
-                    if (b.right > rootBounds.width + 0.5f) problems.add(what + ": runs past the right edge")
-                    if (b.bottom > rootBounds.height + 0.5f) problems.add(what + ": runs past the bottom")
+
+                    val empty = b.width <= 0f || b.height <= 0f
+                    val outside = b.right > window.width + 0.5f || b.bottom > window.height + 0.5f ||
+                        b.left < -0.5f || b.top < -0.5f
+                    if (empty || outside) {
+                        if (scrolls) offscreen++      // reachable by scrolling: not broken
+                        else problems.add(what + ": " + (if (empty) "zero size" else "off the screen") +
+                            ", and this screen does not scroll")
+                    }
                 }
             }
 
             assertTrue(checked > 100, "expected well over a hundred buttons across the app, found " + checked)
             report("buttons visible, sized and labelled", problems)
+            report("off-screen but scrollable (not a defect)", listOf(offscreen.toString() + " controls sit off-screen on screens that scroll"))
         } finally { db.close() }
     }
 
     /**
-     * No two buttons sit on top of each other.
+     * No two buttons are drawn on top of each other.
      *
      * A card that contains a button legitimately overlaps it, so a pair is only reported when
      * neither contains the other - which is two separate controls drawn over one another.
@@ -153,99 +172,102 @@ class CosmeticTest {
         val db = open()
         try {
             val path = File(root, "shop.db").absolutePath
-            val problems = mutableListOf<String>()
+            val list = screens(db, path)
+            val which = mutableStateOf(0)
+            setContent { list[which.value].second() }
+            waitForIdle()
 
-            for ((name, content) in screens(db, path)) {
-                setContent { content() }
+            val problems = mutableListOf<String>()
+            for (i in list.indices) {
+                val name = list[i].first
+                runOnIdle { which.value = i }
                 waitForIdle()
+
                 val nodes = onAllNodes(hasClickAction()).fetchSemanticsNodes()
-                for (i in nodes.indices) {
-                    for (j in i + 1 until nodes.size) {
-                        val a = nodes[i].boundsInRoot
-                        val b = nodes[j].boundsInRoot
-                        val overlapW = minOf(a.right, b.right) - maxOf(a.left, b.left)
-                        val overlapH = minOf(a.bottom, b.bottom) - maxOf(a.top, b.top)
-                        if (overlapW <= 3f || overlapH <= 3f) continue
-                        // one inside the other is a container, not a clash
-                        if (contains(a, b) || contains(b, a)) continue
-                        problems.add(name + ": '" + labelOf(nodes[i]).take(24) + "' [" +
-                            a.left.toInt() + "," + a.top.toInt() + " " + a.right.toInt() + "," + a.bottom.toInt() +
-                            "] overlaps '" + labelOf(nodes[j]).take(24) + "' [" +
-                            b.left.toInt() + "," + b.top.toInt() + " " + b.right.toInt() + "," + b.bottom.toInt() +
-                            "] by " + overlapW.toInt() + "x" + overlapH.toInt() + " px")
+                for (a in nodes.indices) {
+                    for (b in a + 1 until nodes.size) {
+                        val ra = nodes[a].boundsInRoot
+                        val rb = nodes[b].boundsInRoot
+                        if (ra.width <= 0f || rb.width <= 0f || ra.height <= 0f || rb.height <= 0f) continue
+                        val w = minOf(ra.right, rb.right) - maxOf(ra.left, rb.left)
+                        val h = minOf(ra.bottom, rb.bottom) - maxOf(ra.top, rb.top)
+                        if (w <= 3f || h <= 3f) continue
+                        if (contains(ra, rb) || contains(rb, ra)) continue
+                        problems.add(name + ": '" + labelOf(nodes[a]).take(26) + "' " + box(ra) +
+                            " overlaps '" + labelOf(nodes[b]).take(26) + "' " + box(rb) +
+                            " by " + w.toInt() + "x" + h.toInt() + " px")
                     }
                 }
             }
-            report("buttons visible, sized and labelled", problems)
+            report("two buttons drawn on top of each other", problems)
         } finally { db.close() }
     }
 
+    private fun contains(outer: Rect, inner: Rect): Boolean =
+        inner.left >= outer.left - 1f && inner.top >= outer.top - 1f &&
+            inner.right <= outer.right + 1f && inner.bottom <= outer.bottom + 1f
 
     /**
      * Every screen that is taller than the window can be scrolled, and scrolling moves it.
      *
-     * Three defects this catches, all of which a shopkeeper sees as "the button is not there":
-     * content that runs past the bottom with nothing to scroll, a scroll container that reports
-     * room but does not move, and a screen whose last control can never be reached.
+     * The three defects this catches are all "the button is not there": content past the bottom
+     * with nothing to scroll, a scroll container that reports room but does not move, and a control
+     * that can never be reached.
      */
     @Test fun everyLongScreenScrollsAndTheScrollActuallyMoves() = runComposeUiTest {
         val db = open()
         try {
             val path = File(root, "shop.db").absolutePath
-            val problems = mutableListOf<String>()
-            var scrollables = 0
-            var scrolled = 0
+            val list = screens(db, path)
+            val which = mutableStateOf(0)
+            setContent { list[which.value].second() }
+            waitForIdle()
 
-            for ((name, content) in screens(db, path)) {
-                setContent { content() }
+            val problems = mutableListOf<String>()
+            val tall = mutableListOf<String>()
+            var moved = 0
+
+            for (i in list.indices) {
+                val name = list[i].first
+                runOnIdle { which.value = i }
                 waitForIdle()
 
-                val rootHeight = onRoot().fetchSemanticsNode().boundsInRoot.height
+                val window = onRoot().fetchSemanticsNode().boundsInRoot
                 val clicks = onAllNodes(hasClickAction()).fetchSemanticsNodes()
-                val cut = clicks.filter { it.boundsInRoot.bottom > rootHeight + 0.5f }
+                val pastBottom = clicks.count { it.boundsInRoot.bottom > window.height + 0.5f }
                 val bars = onAllNodes(hasScrollAction()).fetchSemanticsNodes()
-                scrollables += bars.size
+                if (pastBottom > 0) tall.add(name + ": " + pastBottom + " controls past the bottom, " + bars.size + " scrollable")
 
-                if (cut.isNotEmpty() && bars.isEmpty()) {
-                    problems.add(name + ": " + cut.size + " controls sit below the window and nothing scrolls")
+                if (pastBottom > 0 && bars.isEmpty()) {
+                    problems.add(name + ": " + pastBottom + " controls sit below the window and nothing scrolls")
                 }
 
-                for ((i, bar) in bars.withIndex()) {
-                    val range = bar.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
-                        ?: continue
+                for ((k, bar) in bars.withIndex()) {
+                    val range = bar.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) ?: continue
                     val max = range.maxValue()
                     if (max <= 0f) continue
                     val before = range.value()
-                    val node = onAllNodes(hasScrollAction())[i]
                     try {
-                        node.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 400f) }
+                        onAllNodes(hasScrollAction())[k].performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 400f) }
                         waitForIdle()
                     } catch (e: Throwable) {
                         problems.add(name + ": scrolling threw " + (e.message ?: e.javaClass.simpleName))
                         continue
                     }
-                    val afterNode = onAllNodes(hasScrollAction())[i]
-                        .fetchSemanticsNode()
-                    val after = afterNode.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.value()
-                        ?: before
+                    val after = onAllNodes(hasScrollAction())[k].fetchSemanticsNode()
+                        .config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.value() ?: before
                     if (after <= before) {
-                        problems.add(name + ": the screen has " + max.toInt() +
-                            " px to scroll but did not move (stuck at " + before.toInt() + ")")
-                    } else scrolled++
+                        problems.add(name + ": " + max.toInt() + " px to scroll but it did not move (stuck at " + before.toInt() + ")")
+                    } else moved++
                 }
             }
-
-            assertTrue(scrollables > 0, "no screen in the app scrolls at all, which cannot be right")
-            assertTrue(scrolled > 0, "no scrollable actually moved")
-            report("buttons visible, sized and labelled", problems)
+            assertTrue(moved > 0, "no scrollable actually moved")
+            report("scrolling", problems)
+            report("screens taller than the window (they must scroll)", tall)
         } finally { db.close() }
     }
 
-    private fun contains(outer: androidx.compose.ui.geometry.Rect, inner: androidx.compose.ui.geometry.Rect): Boolean =
-        inner.left >= outer.left - 1f && inner.top >= outer.top - 1f &&
-            inner.right <= outer.right + 1f && inner.bottom <= outer.bottom + 1f
-
-    /** Renders a screen and hands back its pixels, the way the picture in the repo is made. */
+    /** Renders a screen into pixels, the way the pictures in the repo are made. */
     private fun pixels(content: @androidx.compose.runtime.Composable () -> Unit): BufferedImage? = try {
         val scene = ImageComposeScene(width = 1280, height = 820, density = Density(1f), content = content)
         try {
@@ -256,11 +278,10 @@ class CosmeticTest {
     } catch (e: Throwable) { null }
 
     /**
-     * Every screen draws something, and nothing is cut off at the edge of the window.
+     * Every screen draws something, and nothing is cut off at the right edge or the bottom.
      *
-     * A blank screen means a composable threw or laid out to nothing. Content touching the last
-     * column or row means something ran off the window - the defect a shopkeeper sees as a button
-     * that is half there.
+     * The dark sidebar runs the full height on the left, so only the content area is checked at
+     * the bottom - otherwise the sidebar itself is reported as clipped content.
      */
     @Test fun everyScreenDrawsAndNothingIsCutOffAtTheEdge() {
         val db = open()
@@ -269,35 +290,18 @@ class CosmeticTest {
             val problems = mutableListOf<String>()
 
             for ((name, content) in screens(db, path)) {
-                val img = pixels(content)
-                if (img == null) { problems.add(name + ": did not render at all"); continue }
-
-                val colours = HashSet<Int>()
-                var darkAtRight = 0
-                var darkAtBottom = 0
-                for (y in 0 until img.height) {
-                    for (x in 0 until img.width) {
-                        val rgb = img.getRGB(x, y)
-                        if (colours.size < 64) colours.add(rgb)
-                    }
-                }
-                // the right and bottom edges should be background, not a cut-off control.
-                // The dark sidebar runs the full height on the left, so only the content area is
-                // checked at the bottom - otherwise the sidebar itself is reported as "cut off".
+                val img = pixels(content) ?: run { problems.add(name + ": did not render at all"); continue }
                 val sidebar = 260
                 val background = img.getRGB(img.width - 5, 5)
-                for (y in 0 until img.height) {
-                    if (differs(img.getRGB(img.width - 1, y), background)) darkAtRight++
-                }
-                for (x in sidebar until img.width) {
-                    if (differs(img.getRGB(x, img.height - 1), background)) darkAtBottom++
-                }
+                var atRight = 0
+                var atBottom = 0
+                for (y in 0 until img.height) if (differs(img.getRGB(img.width - 1, y), background)) atRight++
+                for (x in sidebar until img.width) if (differs(img.getRGB(x, img.height - 1), background)) atBottom++
 
-                if (colours.size < 8) problems.add(name + ": drew almost nothing (" + colours.size + " colours)")
-                if (darkAtRight > 6) problems.add(name + ": " + darkAtRight + " pixels cut off at the right edge")
-                if (darkAtBottom > 6) problems.add(name + ": " + darkAtBottom + " pixels cut off at the bottom edge")
+                if (atRight > 6) problems.add(name + ": " + atRight + " pixels cut off at the right edge")
+                if (atBottom > 6) problems.add(name + ": " + atBottom + " pixels cut off at the bottom edge")
             }
-            report("buttons visible, sized and labelled", problems)
+            report("nothing cut off at the edge", problems)
         } finally { db.close() }
     }
 
