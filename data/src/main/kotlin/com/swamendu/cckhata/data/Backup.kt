@@ -463,6 +463,10 @@ object Backup {
         return java.io.BufferedReader(java.io.InputStreamReader(zip, Charsets.UTF_8))
     }
 
+    /** Restores from a JSON string. Kept for the tests and for a file already in memory. */
+    fun fromJson(db: Db, json: String, progress: RestoreProgress? = null): ImportResult =
+        restoreFrom(db, java.io.BufferedReader(java.io.StringReader(json)), progress)
+
     /** The token-by-token restore. */
     private fun restoreFrom(db: Db, reader: java.io.Reader, progress: RestoreProgress?): ImportResult {
         val pull = JsonPull(reader)
