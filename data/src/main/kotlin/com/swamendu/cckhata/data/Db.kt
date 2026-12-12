@@ -61,7 +61,20 @@ class Db private constructor(val conn: Connection) : AutoCloseable {
         }
     }
 
-    override fun close() = conn.close()
+    /**
+     * Closes the book.
+     *
+     * `PRAGMA optimize` lets SQLite fold what it has learned about this book's queries into the
+     * planner's statistics, so the next open starts with good plans instead of relearning them.
+     */
+    override fun close() {
+        runCatching { conn.createStatement().use { it.execute("PRAGMA optimize") } }
+        conn.close()
+    }
+
+    /** The fast integrity check: page links and index order, not every row. */
+    fun quickCheck(): String =
+        query("PRAGMA quick_check").firstOrNull()?.values?.firstOrNull()?.toString() ?: ""
 
     companion object {
         fun open(path: String): Db {

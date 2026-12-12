@@ -110,9 +110,10 @@ class ScaleLakhTest {
 
             step("Repair: rebuild the daily totals") { Repair.salesDay(db).note }
 
-            step("Build the whole-book workbook") {
-                val sheets = Workbook.build(db)
-                String.format(Locale.ENGLISH, "%,d rows across %d sheets", sheets.sumOf { it.second.size }, sheets.size)
+            step("Write the whole-book workbook (streamed)") {
+                val f = File(root, "book.xlsx")
+                Workbook.write(db, f)
+                mb(f.length())
             }
 
             step("Write a backup") {
