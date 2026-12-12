@@ -100,16 +100,30 @@ class ChunkedBackupTest {
         } finally { db.close() }
     }
 
-    @Test fun aLargeEncryptedBackupSurvivesInOnePiece() {
+    @Test fun aPayloadBiggerThanOneChunkSurvivesInOnePiece() {
+        // the cipher, tested on its own: 3 MB of incompressible bytes crosses three chunk
+        // boundaries. Through a backup the zip would compress the JSON and hide the boundary.
+        val original = ByteArray(3 * 1024 * 1024 + 12345)
+        java.util.Random(7).nextBytes(original)
+
+        val encrypted = java.io.ByteArrayOutputStream()
+        ChunkedCipher.Encrypting(encrypted, "secret").use { it.write(original) }
+        val bytes = encrypted.toByteArray()
+        assertTrue(bytes.size > 3 * 1024 * 1024, "the ciphertext is as big as the plaintext")
+
+        val back = ChunkedCipher.Decrypting(java.io.ByteArrayInputStream(bytes), "secret").use { it.readBytes() }
+        assertEquals(original.size, back.size, "every byte came back")
+        assertTrue(original.contentEquals(back), "and they are the same bytes")
+    }
+
+    @Test fun anEncryptedBackupOfManyBillsRestoresEveryOne() {
         val db = open("e.db")
         try {
-            // enough rows to cross several 1 MB chunks: 300 bills is only about 210 KB
             val serials = (1..2500).joinToString("\n") { "3506000" + String.format("%08d", it) }
             stock(db, serials)
             serials.lines().forEachIndexed { i, s -> sell(db, s, 1_800_000_000_000L + i * 1000L) }
             val f = File(root, "e.pkh")
             Backup.writeFile(db, f, "secret")
-            assertTrue(f.length() > 1_048_576, "the file is bigger than one chunk: " + f.length())
 
             val fresh = open("e2.db")
             try {
