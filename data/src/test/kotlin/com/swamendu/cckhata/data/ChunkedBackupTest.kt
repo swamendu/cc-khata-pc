@@ -103,8 +103,8 @@ class ChunkedBackupTest {
     @Test fun aLargeEncryptedBackupSurvivesInOnePiece() {
         val db = open("e.db")
         try {
-            // enough rows to cross several 1 MB chunks
-            val serials = (1..300).joinToString("\n") { "3506000" + String.format("%08d", it) }
+            // enough rows to cross several 1 MB chunks: 300 bills is only about 210 KB
+            val serials = (1..2500).joinToString("\n") { "3506000" + String.format("%08d", it) }
             stock(db, serials)
             serials.lines().forEachIndexed { i, s -> sell(db, s, 1_800_000_000_000L + i * 1000L) }
             val f = File(root, "e.pkh")
@@ -114,7 +114,7 @@ class ChunkedBackupTest {
             val fresh = open("e2.db")
             try {
                 Backup.readFile(fresh, f, "secret")
-                assertEquals(300, (fresh.query("SELECT COUNT(*) AS n FROM bills").first()["n"] as Number).toInt())
+                assertEquals(2500, (fresh.query("SELECT COUNT(*) AS n FROM bills").first()["n"] as Number).toInt())
             } finally { fresh.close() }
         } finally { db.close() }
     }

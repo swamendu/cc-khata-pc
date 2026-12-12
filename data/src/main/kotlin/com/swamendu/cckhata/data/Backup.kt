@@ -607,9 +607,10 @@ object Backup {
 
     // ------------------------------------------------------------------ encryption, same as Android
 
+    /** True for both encrypted formats: the old single-tag one and the chunked one. */
     fun isEncrypted(data: ByteArray): Boolean =
         data.size > 32 && data[0] == 'P'.code.toByte() && data[1] == 'K'.code.toByte() &&
-            data[2] == 'H'.code.toByte() && data[3] == '1'.code.toByte()
+            data[2] == 'H'.code.toByte() && (data[3] == '1'.code.toByte() || data[3] == '2'.code.toByte())
 
     fun encrypt(data: ByteArray, password: String): ByteArray {
         val salt = ByteArray(16); SecureRandom().nextBytes(salt)
