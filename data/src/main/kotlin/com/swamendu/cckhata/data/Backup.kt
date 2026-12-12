@@ -53,6 +53,8 @@ object Backup {
         "vendors" to listOf("id", "name", "phone", "note", "active"),
         "dist_brands" to listOf("distributor", "brand", "categories"),
         "filed_months" to listOf("monthMs", "label", "filedMs"),
+        // what the e-invoice portal said is a record of the shop's compliance, not machine state
+        "einvoice" to listOf("inv", "status", "irn", "ackNo", "ackDate", "qr", "error", "payload", "atMs"),
         "purchases" to listOf("ms", "distributor", "invoiceNo", "date", "branch", "taxable", "gst", "total", "creditDays", "note"),
         "purchase_lines" to listOf("ms", "model", "brand", "category", "hsn", "qty", "cost", "gstRate", "serials"),
         "grn" to listOf("id", "no", "distributor", "brand", "date", "docType", "paperTotal", "taxable", "gst",

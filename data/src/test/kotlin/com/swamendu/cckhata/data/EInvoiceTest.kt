@@ -75,7 +75,7 @@ class EInvoiceTest {
         val db = open()
         try {
             stock(db, "350600000000301")
-            val b = sell(db, "350600000000301", 1_800_000_000_000L, gstin = "29ABCDE1234F1Z5")
+            val b = sell(db, "350600000000301", 1_800_000_000_000L, gstin = "29ABCDE1234F1Z5", state = "29")
             val (json, why) = EInvoice.payload(db, b.inv)
             assertTrue(why.isEmpty(), why)
 
@@ -98,7 +98,7 @@ class EInvoiceTest {
         try {
             db.update("UPDATE branches SET gstin = '' WHERE code = 'S01'")
             stock(db, "350600000000301")
-            val b = sell(db, "350600000000301", 1_800_000_000_000L, gstin = "29ABCDE1234F1Z5")
+            val b = sell(db, "350600000000301", 1_800_000_000_000L, gstin = "29ABCDE1234F1Z5", state = "29")
             val (json, why) = EInvoice.payload(db, b.inv)
             assertTrue(json.isEmpty())
             assertTrue(why.contains("no GSTIN"), why)
@@ -141,7 +141,7 @@ class EInvoiceTest {
         try {
             db.update("UPDATE branches SET name = 'R & D Mobiles' WHERE code = 'S01'")
             stock(db, "350600000000301")
-            val b = sell(db, "350600000000301", 1_800_000_000_000L, gstin = "29ABCDE1234F1Z5")
+            val b = sell(db, "350600000000301", 1_800_000_000_000L, gstin = "29ABCDE1234F1Z5", state = "29")
             val (json, why) = EInvoice.payload(db, b.inv)
             assertTrue(why.isEmpty(), why)
             assertEquals("R & D Mobiles", JSONObject(json).getJSONObject("SellerDtls").getString("LglNm"))
