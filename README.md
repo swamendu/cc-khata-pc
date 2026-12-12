@@ -23,22 +23,26 @@ memory phase and "PP-1" always means a port step.
 
 ## Port plan
 
-| Phase | Stage | What it does | Status |
-|---|---|---|---|
-| PP-1 Foundation | PP-1.0 | Project skeleton, domain ported, SQLite over JDBC, Compose shell, `.exe` pipeline | done - `1.0.0-PP1.0` |
-| | PP-1.1 | Domain parity: finance, schemes, ageing, price list, GSTR-1, merge, cash limit, credit note | **current** - `1.0.0-PP1.1` |
-| PP-2 The bill | PP-2.1 | Money to integer paise (the irreversible one) | pending |
-| | PP-2.2 | Billing form and the printed bill | pending |
-| | PP-2.3 | Thermal printer, ESC/POS | pending |
-| | PP-2.4 | Backup and restore of `.pkh` files | pending |
-| PP-3 The shop | PP-3.1 | GRN, purchases, stock, serials | pending |
-| | PP-3.2 | Schemes, claims, margin screen parity | pending |
-| | PP-3.3 | Trade-ins, CRM, stock audit | pending |
-| PP-4 The hub | PP-4.1 | Embedded Ktor server, pairing, connect/disconnect | pending |
-| | PP-4.2 | Android client sync | pending |
-| PP-5 The platform | PP-5.1 | Users, roles, per-user login replacing the device PIN | pending |
-| | PP-5.2 | Firewall rule at install, connection doctor | pending |
-| | PP-5.3 | Code signing, signed auto-update | pending |
+Sixteen phases, in the order they were built. Every stage was ported by reading the **Android
+source**, never a screenshot; where a rule came from `createPdf`, `computeBill`, `saveWarrantyClaim`
+or `autoBackupIfDue`, the function is named in the commit that ported it.
+
+| Phase | What it covers | Status |
+|---|---|---|
+| **PP-1** | Foundation: domain ported, SQLite over JDBC, Compose shell, `.exe` pipeline | done |
+| **PP-2** | The bill: integer paise, billing form, printing, `.pkh` backup | done |
+| **PP-3** | The shop: GRN, stock, serials, schemes, margin | done |
+| **PP-4** | The hub: embedded Ktor server, pairing | done except **PP-4.5** and **PP-4.6**, parked |
+| **PP-5** | The platform: users and roles, firewall, signing | done |
+| **PP-6 to PP-8** | Catalogue, price list, reports, ledger, finance, the 19-check self-test | done |
+| **PP-9** | The correctness pass - formulas the Android app changed after this port first read it | done |
+| **PP-10** | Multi-outlet, payment QR with a switch, scheme claims settled | done |
+| **PP-11** | `.xlsx` import, quotation to bill, PDF sharing, barcode gun, distributor coverage | done |
+| **PP-12** | Startup copy, repair tools, crash log, restore progress and safety, off-device reminder, PDF archive | done |
+| **PP-13** | Returns against the payable, whole-book workbook, filed months, the period, credit notes in the margin, segment chips | done |
+| **PP-14** | Rigorous testing: a week in the shop end to end, 200 random actions, a 27-year and a 5-lakh scale run | done |
+| **PP-15** | Performance: every wall that ran out of memory, removed | done |
+| **PP-16** | The accountant: Tally export, GSTR-9, double-entry journal, e-invoice seam | done |
 
 ## Building
 
@@ -139,11 +143,20 @@ One fork is still open and belongs to the shop: **B2B sales are usually quoted e
 has one mode. If the shop ever quotes a registered buyer in base prices, a per-bill exclusive mode
 would be needed - it has not been built.
 
-## Parked - the P1 to P4 list (do not delete)
+## The P1 to P4 list - all four complete
 
-Everything below is **known, wanted, and deliberately postponed**. None of it is dropped. Each item
-was found by reading the Android source, not by guessing, and each is listed with what it costs a
-real shop while it is missing.
+This list was kept, worked in order, and finished in PP-10 to PP-13. It is left here as the record
+of what was found by reading the Android source, and of the order it was fixed in. Nothing is
+dropped; everything below now exists.
+
+| Phase | Where it was delivered |
+|---|---|
+| **P1** | PP-10: multi-outlet, payment QR with a switch, scheme claims settled |
+| **P2** | PP-11: `.xlsx` import, quotation to bill, PDF sharing, barcode gun, distributor coverage |
+| **P3** | PP-12: startup copy, repair tools, crash log, restore progress and safety, off-device reminder, PDF archive |
+| **P4** | PP-13: returns against the payable, whole-book workbook, filed months, the period, credit notes in the margin, segment chips |
+
+The four sections below are the original list, unchanged.
 
 ### P1 - a shop cannot run without these
 
@@ -184,6 +197,87 @@ real shop while it is missing.
 | Credit notes in the margin report |
 | The nine customer segment chips drawn on the Customers screen |
 
+## PP-15 - complete
+
+The performance phase. A scale run on 5,00,000 bills found four things that did not work at all and
+one that took six minutes. All five are fixed, and the numbers below are measured, not estimated.
+
+| Operation at 5,00,000 bills | Before | After |
+|---|---|---|
+| Write a backup | **FAILED - Java heap space** | 21.2 MB in 22 s |
+| Look at a backup before restoring | **FAILED - Java heap space** | 8.7 s |
+| Restore a backup | **FAILED - Java heap space** | 59 s |
+| Build the whole-book workbook | **FAILED - Java heap space** | 81.0 MB in 19 s |
+| Rebuild customers from bills | 385 s | 1.2 s |
+| GSTR-1 for one month | 94 ms | 84 ms |
+| A page 300 deep in the bill list | grew with the page | flat |
+
+| Stage | What changed |
+|---|---|
+| **PP-15.1** | The customer rebuild is one pass, not three questions per customer |
+| **PP-15.2** | The numbering check compares within the outlet and the year, and asks the real question: no two bills share a number |
+| **PP-15.3** | The database settings a shop can rely on, and a check that holds them |
+| **PP-15.4** | A pen-drive copy made with `VACUUM INTO` - one file, no sidecars, checked before it replaces |
+| **PP-15.5** | `Db.each`: a row at a time, typed, cancellable |
+| **PP-15.6** | The backup streams JSON into the zip into the cipher into the file |
+| **PP-15.7** | The restore reads the book a row at a time, and so does the peek |
+| **PP-15.8** | Encrypted backups are chunked (PKH2), so they can be opened again at any size |
+| **PP-15.9** | The workbook streams, one sheet per financial year, IMEIs kept as text |
+| **PP-15.10** | Keyset pages, a quick check at startup, `PRAGMA optimize` on close |
+
+### Defects the scale run found
+
+- **The backup carried 10 of the 13 unit columns** - the outlet, the MRP and the count were dropped,
+  so every restored unit belonged to no outlet and counted stock collapsed to one each.
+- **Four more tables lost columns silently** - `branches` alone dropped nine, including the bank
+  details and UPI id printed on every invoice.
+- **A restore added to the book instead of replacing it.**
+- **Encrypted backups could be written but never opened** at scale: AES-GCM carries one tag for the
+  whole message, so the reader had to hold all of it.
+
+### Still open after PP-15
+
+- **An encrypted restore still buffers** for files written by the old single-tag format. New files
+  are chunked; old ones open as they always did.
+
+## PP-16 - complete
+
+The accountant phase: what a shop needs so its books are accepted, not just its invoices printed.
+
+| Stage | What was built |
+|---|---|
+| **PP-16.1** | Sales and purchase vouchers in Tally's own XML - a debit written negative, the legs netting to zero, the date in `yyyymmdd` |
+| **PP-16.2** | GSTR-9, the annual return, worked out from the same bills the monthly one uses |
+| **PP-16.3** | **Purchases carry their GST.** Until this, every challan was stored with `gst = 0` |
+| **PP-16.4** | Every bill and challan as a balanced journal entry, and a trial balance that nets to zero |
+| **PP-16.5** | The repair that puts the GST back on challans written before PP-16.3 |
+| **PP-16.6** | The e-invoice payload in NIC's schema, its four states, and an honest seam to a GSP |
+| **PP-16.7** | The trial balance on screen, the repair button, credit and debit notes in the export |
+| **PP-16.9** | A **For Tally** card: company name, sales ledger, and three buttons |
+
+### The defect that mattered most
+
+```sql
+INSERT INTO grn(no, distributor, brand, date, docType, paperTotal, taxable, gst, total, ...)
+VALUES(?,?,?,?, 'INVOICE', ?, ?, 0, ?, ?)
+                                  ^
+```
+
+**Every purchase was recorded with no GST at all**, since the first challan this app ever wrote. The
+consequence: no input tax credit, GSTR-9 section 10 always empty, and a net payable overstated by
+the whole credit. A shop paying ₹1,800 of GST on every phone it bought was claiming none of it back.
+
+It was found by chasing a failing test, not by looking for it.
+
+### What PP-16 is honest about
+
+- **The Tally XML has never been imported into TallyPrime.** It is parsed by a real XML parser in the
+  tests; that is not the same as Tally accepting it.
+- **E-invoicing cannot file.** An IRN is issued by the portal through a GSP; this app builds the
+  payload, keeps the answer, and says plainly when no account is set up.
+- **The journal is computed, not stored** - derived fresh each time, so it cannot drift, and cannot
+  be edited.
+
 ## PP-9 - complete
 
 The correctness pass. Every formula the Android app changed after the version this port first read
@@ -215,3 +309,18 @@ it was refreshed to `1d661e4` (PP-15) and all four formulas re-read before anyth
 
 - **Nothing has been printed on real paper** - not the 80 mm thermal slip, not A4, not A5.
 - **No screen has been typed into by a human.** Every screen is tested and rendered, none is used.
+
+## What is built, and what is still unproven
+
+The distinction matters more than the feature list.
+
+| Built and tested | Never proven |
+|---|---|
+| 567 automated tests, a golden corpus of 467 cases, a 19-check self-test on the packaged and the installed app | **No human has ever billed on it.** Every screen is rendered, none is used |
+| 27 screens rendered on every build | **Nothing has been printed** - not the 80 mm slip, not A4, not A5 |
+| A week in the shop end to end, and 200 random actions against five invariants | **No barcode gun has been fired at it.** The gun must be focused on the serial box; there is no global listener |
+| 5,00,000 bills through backup, restore, workbook, GSTR-1 and the journal | **No Tally file has been imported into TallyPrime** |
+| The invoice matched against the Android app's own `createPdf` | **No e-invoice has been registered** - that needs a GSP account |
+| A restore that replaces rather than adds, verified | **No real printer driver has been exercised**, only FILE: output |
+
+A shop can run this. What cannot be claimed yet is that a shop *has*.
