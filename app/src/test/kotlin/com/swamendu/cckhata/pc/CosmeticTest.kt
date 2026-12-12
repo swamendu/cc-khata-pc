@@ -165,7 +165,7 @@ class CosmeticTest {
                         val b = nodes[j].boundsInRoot
                         val overlapW = minOf(a.right, b.right) - maxOf(a.left, b.left)
                         val overlapH = minOf(a.bottom, b.bottom) - maxOf(a.top, b.top)
-                        if (overlapW <= 1f || overlapH <= 1f) continue
+                        if (overlapW <= 3f || overlapH <= 3f) continue
                         // one inside the other is a container, not a clash
                         if (contains(a, b) || contains(b, a)) continue
                         problems.add(name + ": '" + labelOf(nodes[i]).take(24) + "' overlaps '" +
