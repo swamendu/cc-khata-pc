@@ -40,6 +40,14 @@ class CosmeticTest {
 
     private val root: File = File.createTempFile("cckhata-cosmetic", "").also { it.delete(); it.mkdirs() }
 
+    /** Findings go to a file the workflow prints: Gradle hides an assertion's message. */
+    private fun report(title: String, problems: List<String>) {
+        if (problems.isEmpty()) return
+        val f = File("build/cosmetic-failures.txt")
+        f.parentFile?.mkdirs()
+        f.appendText("== " + title + " ==\n" + problems.joinToString("\n") { "  " + it } + "\n\n")
+    }
+
     @AfterTest fun cleanUp() { root.deleteRecursively() }
 
     private fun open(): Db {
@@ -131,6 +139,7 @@ class CosmeticTest {
             }
 
             assertTrue(checked > 100, "expected well over a hundred buttons across the app, found " + checked)
+            report("buttons visible, sized and labelled", problems)
             assertTrue(problems.isEmpty(), problems.joinToString("\n") { "  " + it })
         } finally { db.close() }
     }
@@ -165,6 +174,7 @@ class CosmeticTest {
                     }
                 }
             }
+            report("buttons visible, sized and labelled", problems)
             assertTrue(problems.isEmpty(), problems.joinToString("\n") { "  " + it })
         } finally { db.close() }
     }
@@ -226,6 +236,7 @@ class CosmeticTest {
 
             assertTrue(scrollables > 0, "no screen in the app scrolls at all, which cannot be right")
             assertTrue(scrolled > 0, "no scrollable actually moved")
+            report("buttons visible, sized and labelled", problems)
             assertTrue(problems.isEmpty(), problems.joinToString("\n") { "  " + it })
         } finally { db.close() }
     }
@@ -283,6 +294,7 @@ class CosmeticTest {
                 if (darkAtRight > 6) problems.add(name + ": " + darkAtRight + " pixels cut off at the right edge")
                 if (darkAtBottom > 6) problems.add(name + ": " + darkAtBottom + " pixels cut off at the bottom edge")
             }
+            report("buttons visible, sized and labelled", problems)
             assertTrue(problems.isEmpty(), problems.joinToString("\n") { "  " + it })
         } finally { db.close() }
     }

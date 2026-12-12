@@ -49,6 +49,8 @@ jobs:
           if (Test-Path $f) { Get-Content $f } else { Write-Host "golden: every case agreed" }
           $d = "data/build/data-failures.txt"
           if (Test-Path $d) { Get-Content $d }
+          $c = "app/build/cosmetic-failures.txt"
+          if (Test-Path $c) { Get-Content $c } else { Write-Host "cosmetic: nothing to report" }
 
       - name: package exe and msi
         run: gradle :app:packageExe :app:packageMsi --no-daemon --console=plain
