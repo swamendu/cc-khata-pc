@@ -87,7 +87,7 @@ object WorkbookStream {
         out.add(XlsxStream.Sheet("Purchases",
             listOf("Challan", "Date", "Distributor", "Total")) { emit ->
             db.each("SELECT IFNULL(no,'') AS n, IFNULL(date,'') AS d, IFNULL(distributor,'') AS s, " +
-                "IFNULL(total,0) AS t FROM grn ORDER BY ms") { r ->
+                "IFNULL(total,0) AS t FROM grn ORDER BY id") { r ->
                 emit(listOf(text(r.string("n")), text(r.string("d")), text(r.string("s")),
                     money(r.long("t"))))
             }
@@ -120,7 +120,7 @@ object WorkbookStream {
         out.add(XlsxStream.Sheet("Debit notes",
             listOf("Number", "Date", "Distributor", "Model", "IMEI", "Taxable", "GST", "Total", "Reason")) { emit ->
             db.each(
-                "SELECT IFNULL(dnNo,'') AS n, IFNULL(date,'') AS d, IFNULL(distributor,'') AS s, " +
+                "SELECT IFNULL(no,'') AS n, IFNULL(date,'') AS d, IFNULL(distributor,'') AS s, " +
                     "IFNULL(model,'') AS m, IFNULL(imei,'') AS i, IFNULL(taxable,0) AS tx, " +
                     "IFNULL(gst,0) AS g, IFNULL(total,0) AS t, IFNULL(reason,'') AS r FROM debit_notes ORDER BY ms"
             ) { r ->
