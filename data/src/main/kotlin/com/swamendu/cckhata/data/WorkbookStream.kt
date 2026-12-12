@@ -12,7 +12,7 @@ import java.io.File
 object WorkbookStream {
 
     private fun money(paise: Long): XlsxStream.Cell =
-        XlsxStream.Cell.Num(Math.round(paise) / 100.0)
+        XlsxStream.Cell.Num(paise / 100.0)
 
     private fun text(s: String?): XlsxStream.Cell = XlsxStream.Cell.Text(s ?: "")
 
@@ -154,7 +154,7 @@ object WorkbookStream {
             val f = File(dir, safeName(sheet.name) + ".csv")
             f.bufferedWriter(Charsets.UTF_8).use { w ->
                 w.write("\uFEFF")
-                w.write(sheet.header.joinToString(",") { csv(it) })
+                w.write(sheet.header.joinToString(",") { csvText(it) })
                 w.write("\r\n")
                 sheet.body { cells ->
                     w.write(cells.joinToString(",") { csv(it) })
@@ -167,6 +167,11 @@ object WorkbookStream {
     }
 
     private fun safeName(s: String): String = s.replace(Regex("[:\\\\/?*\\[\\]|]"), "-").trim()
+
+    /** A plain header cell, quoted the same way a value is. */
+    private fun csvText(v: String): String =
+        if (v.any { it == ',' || it == '"' || it == '\n' || it == '\r' })
+            "\"" + v.replace("\"", "\"\"") + "\"" else v
 
     private fun csv(cell: XlsxStream.Cell): String = when (cell) {
         is XlsxStream.Cell.Text -> {
