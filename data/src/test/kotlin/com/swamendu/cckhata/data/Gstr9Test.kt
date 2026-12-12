@@ -122,8 +122,13 @@ class Gstr9Test {
             sell(db, "350600000000301", now)
             val (from, to) = fy(now)
             val r = Gstr9.summary(db, from, to)
-            assertTrue(r.purchasesTaxablePaise > 0, "the challan's taxable value is counted")
-            assertTrue(r.itcPaise > 0, "the GST on the challan is a credit")
+            val grnCount = (db.query("SELECT COUNT(*) AS n FROM grn").first()["n"] as Number).toInt()
+            val grnGst = (db.query("SELECT IFNULL(SUM(gst),0) AS g FROM grn").first()["g"] as Number).toLong()
+            assertTrue(r.purchasesTaxablePaise > 0,
+                "the challan's taxable is counted - grn rows=" + grnCount +
+                    " gst=" + grnGst + " taxable=" + r.purchasesTaxablePaise)
+            assertTrue(r.itcPaise > 0, "the GST on the challan is a credit, was " + r.itcPaise +
+                " (grn gst total " + grnGst + ")")
             assertEquals(r.itcCgstPaise + r.itcSgstPaise + r.itcIgstPaise, r.itcPaise)
         } finally { db.close() }
     }
