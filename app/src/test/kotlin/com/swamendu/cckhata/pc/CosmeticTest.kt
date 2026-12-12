@@ -278,12 +278,15 @@ class CosmeticTest {
                         if (colours.size < 64) colours.add(rgb)
                     }
                 }
-                // the right and bottom edges should be background, not a cut-off control
+                // the right and bottom edges should be background, not a cut-off control.
+                // The dark sidebar runs the full height on the left, so only the content area is
+                // checked at the bottom - otherwise the sidebar itself is reported as "cut off".
+                val sidebar = 260
                 val background = img.getRGB(img.width - 5, 5)
                 for (y in 0 until img.height) {
                     if (differs(img.getRGB(img.width - 1, y), background)) darkAtRight++
                 }
-                for (x in 0 until img.width) {
+                for (x in sidebar until img.width) {
                     if (differs(img.getRGB(x, img.height - 1), background)) darkAtBottom++
                 }
 
