@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.swamendu.cckhata.data.Db
@@ -53,6 +54,10 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+
+/** Paise as a shop reads them: rupees with two decimals and a thousands separator. */
+private fun rupees(paise: Long): String =
+    String.format(java.util.Locale.ENGLISH, "%,.2f", paise / 100.0)
 
 private val ShopGreen = Color(0xFF2E7D32)
 private val Ink = Color(0xFF1A1A1A)
@@ -3140,6 +3145,79 @@ private fun LedgerScreen(db: Db, reload: Int, onChanged: () -> Unit) {
 }
 
 @Composable
+
+
+/**
+ * The book as an accountant reads it: a trial balance that must net to zero, and the journal
+ * behind it.
+ */
+@Composable
+private fun JournalCard(db: Db, reload: Int) {
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(true) }
+    val scope = rememberCoroutineScope()
+    val now = remember(reload) { System.currentTimeMillis() }
+    val from = remember(reload) { com.swamendu.cckhata.data.FiscalYear.start(
+        com.swamendu.cckhata.data.FiscalYear.of(now)) }
+    val to = remember(reload) { com.swamendu.cckhata.data.FiscalYear.end(
+        com.swamendu.cckhata.data.FiscalYear.of(now)) }
+    val tb = remember(reload) { com.swamendu.cckhata.data.Journal.trialBalance(db, from, to) }
+    val net = tb.sumOf { it.netPaise }
+    val debit = tb.sumOf { it.debitPaise }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text("Trial balance", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Every bill and challan as a balanced entry. The two sides must agree, or the book is not a book a CA will accept.",
+                fontSize = 10.sp, color = Muted)
+            Spacer(Modifier.height(8.dp))
+
+            tb.take(8).forEach { b ->
+                Row(Modifier.fillMaxWidth()) {
+                    Text(b.ledger, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                    Text(rupees(b.debitPaise), fontSize = 10.sp, modifier = Modifier.width(90.dp),
+                        textAlign = TextAlign.End)
+                    Text(rupees(b.creditPaise), fontSize = 10.sp, modifier = Modifier.width(90.dp),
+                        textAlign = TextAlign.End)
+                }
+            }
+            if (tb.size > 8) Text("and " + (tb.size - 8) + " more ledgers", fontSize = 9.sp, color = Muted)
+
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth()) {
+                Text("Total", fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(rupees(debit), fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.width(90.dp), textAlign = TextAlign.End)
+                Text(rupees(debit), fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.width(90.dp), textAlign = TextAlign.End)
+            }
+            Text(if (net == 0L) "The book balances." else "It does NOT balance: " + rupees(net),
+                fontSize = 10.sp, color = if (net == 0L) ShopGreen else Warn)
+
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = {
+                scope.launch {
+                    try {
+                        val dir = java.io.File(System.getProperty("user.home"), "cc-khata-books")
+                        if (!dir.exists()) dir.mkdirs()
+                        val f = java.io.File(dir, "journal-" + com.swamendu.cckhata.data.Billing.today()
+                            .replace("/", "-") + ".csv")
+                        withContext(Dispatchers.IO) {
+                            com.swamendu.cckhata.data.Journal.writeCsv(db, f, from, to)
+                        }
+                        msg = "Written to " + f.absolutePath; ok = true
+                    } catch (e: Exception) { msg = "Could not: " + (e.message ?: ""); ok = false }
+                }
+            }, modifier = Modifier.testTag("writeJournal")) { Text("Write the journal (CSV)", fontSize = 10.sp) }
+
+            if (msg.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(msg, fontSize = 10.sp, color = if (ok) ShopGreen else Warn)
+            }
+        }
+    }
+}
+
 private fun ReportsScreen(db: Db, reload: Int, onChanged: () -> Unit) {
     var offset by remember { mutableStateOf(0) }
     var note by remember { mutableStateOf("") }
@@ -3159,6 +3237,9 @@ private fun ReportsScreen(db: Db, reload: Int, onChanged: () -> Unit) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Heading("Reports", "The month at a glance: sales, tax, profit, expenses and the exports")
+
+        Spacer(Modifier.height(12.dp))
+        JournalCard(db, reload)
 
         WorkbookCard(db)
 
@@ -4422,6 +4503,10 @@ private fun RepairCard(db: Db, onChanged: () -> Unit) {
                     try { said = listOf(com.swamendu.cckhata.data.Repair.taxFromLines(db)); onChanged() }
                     catch (e: Exception) { msg = "Could not: " + (e.message ?: e.toString()) }
                 }, modifier = Modifier.testTag("repairTax")) { Text("Recompute tax", fontSize = 10.sp) }
+                OutlinedButton(onClick = {
+                    try { said = listOf(com.swamendu.cckhata.data.Repair.challanGst(db)); onChanged() }
+                    catch (e: Exception) { msg = "Could not: " + (e.message ?: e.toString()) }
+                }, modifier = Modifier.testTag("repairChallanGst")) { Text("GST on old challans", fontSize = 10.sp) }
                 Button(onClick = {
                     try { said = com.swamendu.cckhata.data.Repair.all(db); onChanged() }
                     catch (e: Exception) { msg = "Could not: " + (e.message ?: e.toString()) }

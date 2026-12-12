@@ -155,6 +155,68 @@ object TallyExport {
             0
         }
 
+
+    /**
+     * Credit and debit notes as vouchers, so the accountant's books show the reversals too.
+     *
+     * A credit note reduces what the customer owes and reverses the output tax; a debit note takes
+     * a purchase back from the distributor and reverses the input tax.
+     */
+    fun writeNotes(db: Db, target: File, company: String, fromMs: Long, toMs: Long,
+                   ledgers: Ledgers = Ledgers()): File =
+        writeAtomically(target) { w ->
+            open(w, company)
+            db.each(
+                """SELECT IFNULL(cnNo,'') AS n, IFNULL(date,'') AS d, IFNULL(billInv,'') AS bi,
+                          IFNULL(taxable,0) AS tx, IFNULL(cgst,0) AS c, IFNULL(sgst,0) AS sg,
+                          IFNULL(igst,0) AS ig
+                   FROM credit_notes WHERE ms >= ? AND ms < ? ORDER BY ms""", fromMs, toMs
+            ) { r ->
+                val taxable = r.long("tx")
+                val tax = r.long("c") + r.long("sg") + r.long("ig")
+                w.append("<TALLYMESSAGE xmlns:UDF=\"TallyUDF\">")
+                w.append("<VOUCHER VCHTYPE=\"Credit Note\" ACTION=\"Create\" OBJVIEW=\"Accounting Voucher View\">")
+                w.append("<DATE>").append(uniDate(r.string("d"))).append("</DATE>")
+                w.append("<VOUCHERTYPENAME>Credit Note</VOUCHERTYPENAME>")
+                w.append("<VOUCHERNUMBER>").append(esc(r.string("n"))).append("</VOUCHERNUMBER>")
+                w.append("<NARRATION>").append(esc("Against bill " + r.string("bi"))).append("</NARRATION>")
+                if (taxable != 0L) leg(w, ledgers.sales, debit = true, taxable)
+                if (r.long("c") != 0L) leg(w, ledgers.cgst, debit = true, r.long("c"))
+                if (r.long("sg") != 0L) leg(w, ledgers.sgst, debit = true, r.long("sg"))
+                if (r.long("ig") != 0L) leg(w, ledgers.igst, debit = true, r.long("ig"))
+                if (taxable + tax != 0L) {
+                    w.append("<ALLLEDGERENTRIES.LIST><LEDGERNAME>Sundry Debtors</LEDGERNAME>")
+                    w.append("<ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE><AMOUNT>")
+                    w.append(rupee(taxable + tax)).append("</AMOUNT></ALLLEDGERENTRIES.LIST>")
+                }
+                w.append("</VOUCHER></TALLYMESSAGE>")
+            }
+            db.each(
+                """SELECT IFNULL(no,'') AS n, IFNULL(date,'') AS d, IFNULL(distributor,'') AS s,
+                          IFNULL(taxable,0) AS tx, IFNULL(gst,0) AS g
+                   FROM debit_notes WHERE ms >= ? AND ms < ? ORDER BY ms""", fromMs, toMs
+            ) { r ->
+                val taxable = r.long("tx")
+                val gst = r.long("g")
+                val party = r.string("s").ifBlank { "Sundry Creditor" }
+                w.append("<TALLYMESSAGE xmlns:UDF=\"TallyUDF\">")
+                w.append("<VOUCHER VCHTYPE=\"Debit Note\" ACTION=\"Create\" OBJVIEW=\"Accounting Voucher View\">")
+                w.append("<DATE>").append(uniDate(r.string("d"))).append("</DATE>")
+                w.append("<VOUCHERTYPENAME>Debit Note</VOUCHERTYPENAME>")
+                w.append("<VOUCHERNUMBER>").append(esc(r.string("n"))).append("</VOUCHERNUMBER>")
+                w.append("<NARRATION>").append(esc("Returned to " + party)).append("</NARRATION>")
+                w.append("<ALLLEDGERENTRIES.LIST><LEDGERNAME>").append(esc(party)).append("</LEDGERNAME>")
+                w.append("<ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE><AMOUNT>-")
+                w.append(rupee(taxable + gst)).append("</AMOUNT></ALLLEDGERENTRIES.LIST>")
+                if (taxable != 0L) leg(w, ledgers.purchase, debit = false, taxable)
+                if (gst != 0L) leg(w, ledgers.inputCgst, debit = false, gst / 2)
+                if (gst != 0L) leg(w, ledgers.inputSgst, debit = false, gst - gst / 2)
+                w.append("</VOUCHER></TALLYMESSAGE>")
+            }
+            close(w)
+            0
+        }
+
     private fun open(w: Appendable, company: String, reportName: String = "Vouchers") {
         w.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>")
         w.append("<ENVELOPE><HEADER><TALLYREQUEST>Import Data</TALLYREQUEST></HEADER><BODY>")
