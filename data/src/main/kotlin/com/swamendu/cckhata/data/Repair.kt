@@ -21,6 +21,58 @@ object Repair {
      * twenty seconds, and it was all in the loop. `ORDER BY ms` keeps the earliest bill first, so
      * the name that sticks is the first name the shop ever recorded for that number.
      */
+    /**
+     * Puts the GST back on challans recorded before it was ever stored.
+     *
+     * Until PP-16.3 every receipt was written with `gst = 0` and its whole cost in `taxable`, so
+     * the book held no input credit for any purchase. This walks the old challans - the ones where
+     * the tax is zero and the taxable equals the total - and splits them at their own line rates.
+     *
+     * It only touches a challan that is **still in the old shape**. A challan that already carries
+     * tax is left alone, so running this twice changes nothing the second time.
+     */
+    fun challanGst(db: Db): Done {
+        var changed = 0
+        var taxPaise = 0L
+        db.tx {
+            val old = db.query(
+                "SELECT id, IFNULL(total,0) AS t FROM grn " +
+                    "WHERE IFNULL(gst,0) = 0 AND IFNULL(taxable,0) = IFNULL(total,0) AND IFNULL(total,0) > 0"
+            )
+            for (row in old) {
+                val id = (row["id"] as Number).toLong()
+                val total = (row["t"] as Number).toLong()
+
+                // the line rates decide the split; a challan with no lines keeps what it has
+                var taxable = 0L
+                var any = false
+                db.each(
+                    "SELECT IFNULL(units,0) AS u, IFNULL(price,0) AS p, IFNULL(gstRate,18) AS r " +
+                        "FROM grn_lines WHERE grnId = ?", id
+                ) { l ->
+                    val lineTotal = Math.round(l.double("p") * l.double("u"))
+                    if (lineTotal > 0) {
+                        val rate = l.double("r").coerceIn(0.0, 100.0)
+                        taxable += if (rate <= 0.0) lineTotal
+                        else Math.round(lineTotal * 100.0 / (100.0 + rate))
+                        any = true
+                    }
+                }
+                if (!any) continue
+
+                // the two halves must add back to the challan total, whatever the lines say
+                val gst = total - taxable
+                if (gst < 0) continue
+                db.update("UPDATE grn SET taxable = ?, gst = ? WHERE id = ?", taxable, gst, id)
+                changed++
+                taxPaise += gst
+            }
+        }
+        return Done("Challan GST", changed,
+            if (changed == 0) "every challan already carries its tax"
+            else changed.toString() + " challans now carry " + String.format(java.util.Locale.ENGLISH, "%.2f", taxPaise / 100.0) + " of input credit")
+    }
+
     fun customers(db: Db): Done {
         val before = count(db, "customers")
         db.tx {
