@@ -115,7 +115,7 @@ class TallyExportTest {
             stock(db, "350600000000301\n350600000000302")
             val keep = sell(db, "350600000000301", 1_800_000_000_000L)
             val gone = sell(db, "350600000000302", 1_800_000_001_000L)
-            Billing.cancel(db, gone.inv, "customer changed their mind", "owner")
+            Billing.cancel(db, gone.inv, "customer changed their mind")
             val f = File(root, "sales.xml")
             TallyExport.writeSales(db, f, "Mobile Mania", 0L, Long.MAX_VALUE)
             val numbers = vouchers(f).map {
