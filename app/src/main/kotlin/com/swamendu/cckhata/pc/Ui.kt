@@ -70,23 +70,25 @@ import java.util.Locale
  * the layout by a pixel. It is deliberately not green: green means the brand and a confirmation,
  * and "you are here" must never be mistaken for either.
  */
-private fun Modifier.ccFocusRing(shape: androidx.compose.foundation.shape.CornerBasedShape =
-                                     androidx.compose.foundation.shape.RoundedCornerShape(3.dp)) =
-    this.onFocusChanged { }
+@Composable
+private fun Modifier.ccFocusRing(): Modifier {
+    var focused by remember { mutableStateOf(false) }
+    return this
+        .onFocusChanged { focused = it.isFocused }
         .focusable(true)
         .drawBehind {
-            if (isFocused) {
-                val stroke = 2.dp.toPx()
+            if (focused) {
                 val gap = 2.dp.toPx()
                 drawRoundRect(
                     color = Select,
                     topLeft = androidx.compose.ui.geometry.Offset(-gap, -gap),
                     size = androidx.compose.ui.geometry.Size(size.width + gap * 2, size.height + gap * 2),
                     cornerRadius = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke)
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
                 )
             }
         }
+}
 
 /**
  * The shop's own colours, handed to Material 3.
