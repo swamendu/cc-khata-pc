@@ -163,7 +163,7 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
             }
             ShopCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
-                    Text("Buyer", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("Buyer", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(scanPath, { scanPath = it }, label = { Text("Picture of the label") },
@@ -212,7 +212,7 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             ShopCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
-                    Text("Delivery address", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("Delivery address", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(addr1, { addr1 = it }, label = { Text("Address line 1") },
@@ -250,7 +250,7 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             ShopCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
-                    Text("Items", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("Items", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
                     drafts.forEachIndexed { i, d ->
                         // the labels repeat on every row: a second item used to be unlabelled boxes
@@ -338,7 +338,7 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             ShopCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
-                    Text("Discounts and payment", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("Discounts and payment", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(billDisc, { billDisc = it }, label = { Text("Bill discount") },
@@ -373,7 +373,7 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                     androidx.compose.material3.Switch(checked = finOn, onCheckedChange = { finOn = it },
                         modifier = Modifier.semantics { contentDescription = "This bill is financed by a lender" })
                     Spacer(Modifier.width(8.dp))
-                    Text("Finance - a lender pays part of this bill", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("Finance - a lender pays part of this bill", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 }
                 if (finOn) {
                     Spacer(Modifier.height(6.dp))
