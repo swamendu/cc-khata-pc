@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -150,6 +151,15 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
             Text("$outletName  ·  $outletGstin", fontSize = 13.sp, color = Muted)
             Spacer(Modifier.height(12.dp))
 
+            // "the gun is listening" - the one thing a scanner never tells you by itself
+            Box(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                Box(Modifier.background(ScanTint, androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+                    .border(1.5.dp, ScanTeal, androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+                    .padding(horizontal = 12.dp, vertical = 5.dp)) {
+                    Text("SCAN READY  ·  type or scan the IMEI in a line, then Enter",
+                        fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = ScanTeal)
+                }
+            }
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
                     Text("Buyer", fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -278,6 +288,13 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                                     }
                                 }
                             }, singleLine = true,
+                                // the armed field is teal, never green: green is the brand and a
+                                // confirmation, and "the gun lands here" must be neither
+                                colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = ScanTeal,
+                                    focusedLabelColor = ScanTeal,
+                                    cursorColor = ScanTeal
+                                ),
                                 modifier = Modifier.weight(1.4f).testTag("serial" + i)
                                     .onPreviewKeyEvent { e ->
                                         // a USB scanner is a keyboard: it types the code, then Enter

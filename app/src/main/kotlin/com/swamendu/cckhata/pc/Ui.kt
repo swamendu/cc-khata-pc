@@ -140,6 +140,9 @@ private fun rupees(paise: Long): String =
 private val ShopGreen = Color(0xFF1B5E20)
 /** A confirmation only - "The book balances", "Up to date". Never a button. 6.32:1. */
 private val Success = Color(0xFF0D6540)
+/** The armed barcode target. 5.99:1 on its tint, and unmistakable from brand, selection and warning. */
+internal val ScanTeal = Color(0xFF006666)
+internal val ScanTint = Color(0xFFE0F5F4)
 /** Selection: the chosen outlet, the chosen row, a link. Zero green. 6.20:1 on its tint. */
 private val Select = Color(0xFF1152A8)
 private val SelectTint = Color(0xFFDCEBFC)
