@@ -591,8 +591,10 @@ private fun BillTable(bills: List<BillRow>, onPrint: ((BillRow) -> Unit)? = null
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
                 Text("Invoice", fontSize = 13.sp, color = Muted, modifier = Modifier.width(150.dp))
                 Text("Buyer", fontSize = 13.sp, color = Muted, modifier = Modifier.weight(1f))
-                Text("Total", fontSize = 13.sp, color = Muted, modifier = Modifier.width(90.dp))
-                Text("Margin", fontSize = 13.sp, color = Muted, modifier = Modifier.width(90.dp))
+                Text("Total", fontSize = 13.sp, color = Muted,
+                    modifier = Modifier.width(90.dp), textAlign = TextAlign.End)
+                Text("Margin", fontSize = 13.sp, color = Muted,
+                    modifier = Modifier.width(90.dp), textAlign = TextAlign.End)
                 if (onPrint != null) Text("", fontSize = 13.sp, modifier = Modifier.width(90.dp))
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFE6EAE6)))
@@ -604,10 +606,11 @@ private fun BillTable(bills: List<BillRow>, onPrint: ((BillRow) -> Unit)? = null
                         Text(b.inv, fontSize = 14.sp, modifier = Modifier.width(150.dp))
                         Text(if (b.buyer.isBlank()) "Walk-in" else b.buyer, fontSize = 14.sp,
                             modifier = Modifier.weight(1f))
-                        Text("\u20B9" + inr(b.total), fontSize = 14.sp, modifier = Modifier.width(90.dp))
+                        Text("\u20B9" + inr(b.total), fontSize = 14.sp,
+                            modifier = Modifier.width(90.dp), textAlign = TextAlign.End)
                         Text("\u20B9" + inr(b.total - b.cogs), fontSize = 14.sp,
                             color = if (b.cogs <= 0.004) Warn else Success,
-                            modifier = Modifier.width(90.dp))
+                            modifier = Modifier.width(90.dp), textAlign = TextAlign.End)
                         if (onPrint != null) {
                             Box(Modifier.width(90.dp)) {
                                 OutlinedButton(onClick = { onPrint(b) }) {
@@ -760,14 +763,18 @@ private fun GstScreen(db: Db, reload: Int, onChanged: () -> Unit = {}) {
                 Spacer(Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp)) {
                     Text("Section", fontSize = 13.sp, color = Muted, modifier = Modifier.weight(1f))
-                    Text("Bills", fontSize = 13.sp, color = Muted, modifier = Modifier.width(70.dp))
-                    Text("Value", fontSize = 13.sp, color = Muted, modifier = Modifier.width(130.dp))
+                    Text("Bills", fontSize = 13.sp, color = Muted,
+                        modifier = Modifier.width(70.dp), textAlign = TextAlign.End)
+                    Text("Value", fontSize = 13.sp, color = Muted,
+                        modifier = Modifier.width(130.dp), textAlign = TextAlign.End)
                 }
                 sections.forEach { s ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
                         Text(s.section, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                        Text(s.bills.toString(), fontSize = 14.sp, modifier = Modifier.width(70.dp))
-                        Text("\u20B9" + inr(s.total), fontSize = 14.sp, modifier = Modifier.width(130.dp))
+                        Text(s.bills.toString(), fontSize = 14.sp,
+                            modifier = Modifier.width(70.dp), textAlign = TextAlign.End)
+                        Text("\u20B9" + inr(s.total), fontSize = 14.sp,
+                            modifier = Modifier.width(130.dp), textAlign = TextAlign.End)
                     }
                 }
                 Text("B2C large means inter-state and over \u20B92,50,000 on one bill.",
@@ -1330,7 +1337,8 @@ private fun StockScreen(db: Db, reload: Int, onChanged: () -> Unit, who: String 
                 brands.take(12).forEach { b ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
                         Text(b.brand + "  (" + b.qty + ")", fontSize = 14.sp, modifier = Modifier.weight(1f))
-                        Text(inr(b.costPaise), fontSize = 14.sp)
+                        Text(inr(b.costPaise), fontSize = 14.sp, textAlign = TextAlign.End,
+                            modifier = Modifier.width(120.dp))
                     }
                 }
                 if (brands.isEmpty()) Text("Nothing in stock.", fontSize = 13.sp, color = Muted)
@@ -1345,7 +1353,8 @@ private fun StockScreen(db: Db, reload: Int, onChanged: () -> Unit, who: String 
                             Text(a.label + " days in shop  (" + a.units + " units)", fontSize = 14.sp,
                                 modifier = Modifier.weight(1f))
                             Text(inr(a.costPaise), fontSize = 14.sp,
-                                color = if (a.label == "90+") Bad else Ink)
+                                color = if (a.label == "90+") Bad else Ink,
+                                textAlign = TextAlign.End, modifier = Modifier.width(120.dp))
                         }
                     }
                 }
