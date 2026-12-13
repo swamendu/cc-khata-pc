@@ -6,6 +6,10 @@ import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.isFocused
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Arrangement
@@ -57,6 +61,32 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+
+/**
+ * Where the keyboard is, drawn as a ring.
+ *
+ * A counter is driven by Tab and by a barcode gun, and neither shows a mouse pointer. This draws a
+ * 2 dp cobalt ring outside the control - outside, in `drawBehind`, so gaining focus never nudges
+ * the layout by a pixel. It is deliberately not green: green means the brand and a confirmation,
+ * and "you are here" must never be mistaken for either.
+ */
+private fun Modifier.ccFocusRing(shape: androidx.compose.foundation.shape.CornerBasedShape =
+                                     androidx.compose.foundation.shape.RoundedCornerShape(3.dp)) =
+    this.onFocusChanged { }
+        .focusable(true)
+        .drawBehind {
+            if (isFocused) {
+                val stroke = 2.dp.toPx()
+                val gap = 2.dp.toPx()
+                drawRoundRect(
+                    color = Select,
+                    topLeft = androidx.compose.ui.geometry.Offset(-gap, -gap),
+                    size = androidx.compose.ui.geometry.Size(size.width + gap * 2, size.height + gap * 2),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke)
+                )
+            }
+        }
 
 /**
  * The shop's own colours, handed to Material 3.
@@ -244,6 +274,7 @@ private fun Sidebar(current: Screen, user: UserRow, onLogout: () -> Unit, onPick
             val on = s == current
             Box(
                 Modifier.fillMaxWidth().padding(vertical = 3.dp)
+                    .ccFocusRing()
                     .background(if (on) Select else Color.Transparent)
                     .clickable { onPick(s) }
                     .padding(horizontal = 10.dp, vertical = 9.dp)
