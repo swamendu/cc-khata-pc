@@ -165,14 +165,14 @@ fun RestoreOverlay() {
             Column(Modifier.padding(18.dp)) {
                 Text("Restoring", fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
-                Text(st.step, fontSize = 12.sp, color = Muted)
+                Text(st.step, fontSize = 14.sp, color = Muted)
                 Spacer(Modifier.height(12.dp))
                 androidx.compose.material3.LinearProgressIndicator(
                     progress = { st.fraction },
                     modifier = Modifier.fillMaxWidth().testTag("restoreBar"))
                 Spacer(Modifier.height(8.dp))
                 Text((st.fraction * 100).toInt().toString() + "%  ·  do not close the window",
-                    fontSize = 10.sp, color = Muted)
+                    fontSize = 12.sp, color = Muted)
             }
         }
     }
@@ -235,10 +235,10 @@ fun App(db: Db, dbPath: String, user: UserRow, onLogout: () -> Unit, initialScre
 private fun Sidebar(current: Screen, user: UserRow, onLogout: () -> Unit, onPick: (Screen) -> Unit) {
     Column(Modifier.width(210.dp).fillMaxHeight().background(Rail).padding(14.dp)) {
         Text("cc khata", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Text("Windows till  " + APP_VERSION, color = Color(0xFF8FA396), fontSize = 10.sp)
+        Text("Windows till  " + APP_VERSION, color = Color(0xFF8FA396), fontSize = 12.sp)
         Spacer(Modifier.height(10.dp))
-        Text(user.name, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        Text(user.role.label, color = Color(0xFF8FA396), fontSize = 10.sp)
+        Text(user.name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text(user.role.label, color = Color(0xFF8FA396), fontSize = 12.sp)
         Spacer(Modifier.height(16.dp))
         Screen.entries.forEach { s ->
             val on = s == current
@@ -248,13 +248,13 @@ private fun Sidebar(current: Screen, user: UserRow, onLogout: () -> Unit, onPick
                     .clickable { onPick(s) }
                     .padding(horizontal = 10.dp, vertical = 9.dp)
             ) {
-                Text(s.label, color = Color.White, fontSize = 13.sp,
+                Text(s.label, color = Color.White, fontSize = 14.sp,
                     fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
             }
         }
         Spacer(Modifier.weight(1f))
         Box(Modifier.fillMaxWidth().clickable { onLogout() }.padding(vertical = 8.dp)) {
-            Text("Sign out", color = Color(0xFFB8C4BB), fontSize = 11.sp)
+            Text("Sign out", color = Color(0xFFB8C4BB), fontSize = 13.sp)
         }
     }
 }
@@ -263,9 +263,9 @@ private fun Sidebar(current: Screen, user: UserRow, onLogout: () -> Unit, onPick
 private fun Tile(modifier: Modifier, label: String, value: String, colour: Color = Ink, note: String? = null) {
     Card(modifier) {
         Column(Modifier.padding(14.dp)) {
-            Text(label.uppercase(), fontSize = 10.sp, color = Muted)
+            Text(label.uppercase(), fontSize = 12.sp, color = Muted)
             Text(value, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = colour)
-            if (note != null) Text(note, fontSize = 10.sp, color = Muted)
+            if (note != null) Text(note, fontSize = 12.sp, color = Muted)
         }
     }
 }
@@ -273,7 +273,7 @@ private fun Tile(modifier: Modifier, label: String, value: String, colour: Color
 @Composable
 private fun Heading(title: String, sub: String) {
     Text(title, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
-    Text(sub, fontSize = 11.sp, color = Muted)
+    Text(sub, fontSize = 13.sp, color = Muted)
 }
 
 @Composable
@@ -289,16 +289,16 @@ private fun Dashboard(db: Db, reload: Int, root: java.io.File, onSeed: () -> Uni
         Heading("Today", SimpleDateFormat("EEEE d MMMM yyyy", Locale.ENGLISH).format(Date()))
         Spacer(Modifier.height(6.dp))
         Text(com.swamendu.cckhata.data.StartupBackup.lastLine(db, root),
-            fontSize = 11.sp,
+            fontSize = 13.sp,
             color = if (com.swamendu.cckhata.data.StartupBackup.isStale(db)) Warn else Muted,
             modifier = Modifier.testTag("lastCopy"))
         if (remember(nudged, reload) { com.swamendu.cckhata.data.OffDevice.isDue(db) }) {
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text(com.swamendu.cckhata.data.OffDevice.line(db), fontSize = 11.sp,
+                Text(com.swamendu.cckhata.data.OffDevice.line(db), fontSize = 13.sp,
                     color = Warn, modifier = Modifier.weight(1f).testTag("offDevice"))
                 OutlinedButton(onClick = { com.swamendu.cckhata.data.OffDevice.snooze(db); nudged++ },
-                    modifier = Modifier.testTag("offDeviceLater")) { Text("Later", fontSize = 10.sp) }
+                    modifier = Modifier.testTag("offDeviceLater")) { Text("Later", fontSize = 12.sp) }
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -328,11 +328,11 @@ private fun Dashboard(db: Db, reload: Int, root: java.io.File, onSeed: () -> Uni
                     Text(
                         if (guard.level == 2) "Cash of \u20B9" + inr(guard.total) + " today breaches section 186"
                         else "Cash of \u20B9" + inr(guard.total) + " today is close to the section 186 limit",
-                        fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold, fontSize = 14.sp,
                         color = if (guard.level == 2) Bad else Warn
                     )
                     Text("The app warns and never blocks the bill. Two lakh or more in cash from one person is barred.",
-                        fontSize = 11.sp, color = Muted)
+                        fontSize = 13.sp, color = Muted)
                 }
             }
         }
@@ -342,13 +342,13 @@ private fun Dashboard(db: Db, reload: Int, root: java.io.File, onSeed: () -> Uni
                 Column(Modifier.padding(18.dp)) {
                     Text("No bills yet", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     Text("This is a fresh database. Load sample bills to see the screens work, or restore a PenKhata backup.",
-                        fontSize = 11.sp, color = Muted)
+                        fontSize = 13.sp, color = Muted)
                     Spacer(Modifier.height(10.dp))
                     OutlinedButton(onClick = onSeed) { Text("Load sample bills") }
                 }
             }
         } else {
-            Text("Recent bills", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("Recent bills", fontWeight = FontWeight.Bold, fontSize = 14.sp)
             Spacer(Modifier.height(6.dp))
             BillTable(bills)
         }
@@ -391,19 +391,19 @@ private fun Bills(db: Db, reload: Int) {
                     Row(Modifier.fillMaxWidth()) {
                         Column(Modifier.weight(1f)) {
                             Text(d.inv, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Ink)
-                            Text(d.date + (if (d.phone.isBlank()) "" else "  ·  " + d.phone), fontSize = 10.sp, color = Muted)
+                            Text(d.date + (if (d.phone.isBlank()) "" else "  ·  " + d.phone), fontSize = 12.sp, color = Muted)
                             Text(if (d.buyer.isBlank()) "Walk-in customer" else d.buyer,
-                                fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         }
                         if (d.quote) {
                             Text(if (d.convertedTo.isBlank()) "QUOTATION" else "QUOTATION - billed as " + d.convertedTo,
-                                fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Warn)
+                                fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Warn)
                             if (d.convertedTo.isBlank() && !d.cancelled) {
                                 Button(onClick = {
                                     val r = com.swamendu.cckhata.data.Quotations.convert(db, d.inv)
                                     if (r.contains("/")) selected = r
                                     local++
-                                }, modifier = Modifier.testTag("convertQuote")) { Text("Make this a bill", fontSize = 10.sp) }
+                                }, modifier = Modifier.testTag("convertQuote")) { Text("Make this a bill", fontSize = 12.sp) }
                             }
                         }
                         OutlinedButton(onClick = {
@@ -418,44 +418,44 @@ private fun Bills(db: Db, reload: Int) {
                             } catch (e: Exception) {
                                 shareMsg = "Could not write the PDF: " + (e.message ?: e.toString())
                             }
-                        }, modifier = Modifier.testTag("sharePdf")) { Text("Send the PDF", fontSize = 10.sp) }
+                        }, modifier = Modifier.testTag("sharePdf")) { Text("Send the PDF", fontSize = 12.sp) }
                         if (com.swamendu.cckhata.data.PdfArchive.has(db, d.inv)) {
-                            Text("copy kept", fontSize = 9.sp, color = Success)
+                            Text("copy kept", fontSize = 12.sp, color = Success)
                         }
-                        OutlinedButton(onClick = { selected = null }) { Text("close", fontSize = 10.sp) }
+                        OutlinedButton(onClick = { selected = null }) { Text("close", fontSize = 12.sp) }
                     }
                     Spacer(Modifier.height(8.dp))
                     if (d.cancelled) {
-                        Text("CANCELLED  ·  " + d.cancelReason, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Bad)
+                        Text("CANCELLED  ·  " + d.cancelReason, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Bad)
                         Spacer(Modifier.height(6.dp))
                     }
                     d.lines.forEach { l ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                            Text(l.model, fontSize = 12.sp, modifier = Modifier.weight(2f))
-                            Text(l.serial, fontSize = 11.sp, color = Muted, modifier = Modifier.weight(1.4f))
-                            Text(com.swamendu.cckhata.domain.Paise(l.amountPaise).format(), fontSize = 12.sp,
+                            Text(l.model, fontSize = 14.sp, modifier = Modifier.weight(2f))
+                            Text(l.serial, fontSize = 13.sp, color = Muted, modifier = Modifier.weight(1.4f))
+                            Text(com.swamendu.cckhata.domain.Paise(l.amountPaise).format(), fontSize = 14.sp,
                                 modifier = Modifier.width(120.dp))
                         }
                     }
                     Spacer(Modifier.height(8.dp))
                     Row(Modifier.fillMaxWidth()) {
-                        Text("Taxable", fontSize = 11.sp, color = Muted, modifier = Modifier.width(120.dp))
-                        Text(com.swamendu.cckhata.domain.Paise(d.taxablePaise).format(), fontSize = 11.sp)
+                        Text("Taxable", fontSize = 13.sp, color = Muted, modifier = Modifier.width(120.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(d.taxablePaise).format(), fontSize = 13.sp)
                     }
                     Row(Modifier.fillMaxWidth()) {
-                        Text(if (d.interState) "IGST" else "CGST + SGST", fontSize = 11.sp, color = Muted,
+                        Text(if (d.interState) "IGST" else "CGST + SGST", fontSize = 13.sp, color = Muted,
                             modifier = Modifier.width(120.dp))
                         Text(com.swamendu.cckhata.domain.Paise(d.cgstPaise + d.sgstPaise + d.igstPaise).format(),
-                            fontSize = 11.sp)
+                            fontSize = 13.sp)
                     }
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                        Text("Total", fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(120.dp))
-                        Text(com.swamendu.cckhata.domain.Paise(d.totalPaise).format(), fontSize = 13.sp,
+                        Text("Total", fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(120.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(d.totalPaise).format(), fontSize = 14.sp,
                             fontWeight = FontWeight.Bold)
                     }
                     Text("Paid " + com.swamendu.cckhata.domain.Paise(d.paidPaise).format() +
                         "  ·  balance " + com.swamendu.cckhata.domain.Paise(d.balancePaise).format(),
-                        fontSize = 11.sp, color = if (d.balancePaise != 0L) Warn else Success)
+                        fontSize = 13.sp, color = if (d.balancePaise != 0L) Warn else Success)
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { printRow(d.inv) }) { Text("Slip") }
@@ -471,7 +471,7 @@ private fun Bills(db: Db, reload: Int) {
                             if (shop != null) {
                                 Printing.open(InvoiceA4.render(d, shop, paper = "A5"), d.inv + "-A5")
                             }
-                        }) { Text("A5 invoice", fontSize = 11.sp) }
+                        }) { Text("A5 invoice", fontSize = 13.sp) }
                         Button(onClick = {
                             val shop = com.swamendu.cckhata.data.ShopSettings.load(db)
                             if (shop != null) {
@@ -479,7 +479,7 @@ private fun Bills(db: Db, reload: Int) {
                                 msg = err ?: ("Sent " + d.inv + " to the printer on A4")
                                 ok = err == null
                             }
-                        }) { Text("Print A4 \u2192", fontSize = 11.sp) }
+                        }) { Text("Print A4 \u2192", fontSize = 13.sp) }
                         OutlinedButton(onClick = {
                             val shop = com.swamendu.cckhata.data.ShopSettings.load(db)
                             if (shop != null) {
@@ -487,14 +487,14 @@ private fun Bills(db: Db, reload: Int) {
                                 msg = err ?: ("Sent " + d.inv + " to the printer on A5")
                                 ok = err == null
                             }
-                        }) { Text("Print A5 \u2192", fontSize = 11.sp) }
+                        }) { Text("Print A5 \u2192", fontSize = 13.sp) }
                         OutlinedButton(onClick = {
                             val shop = com.swamendu.cckhata.data.ShopSettings.load(db)
                             if (shop != null) {
                                 val html = InvoiceA4.render(d, shop, quotation = true)
                                 Printing.open(html, d.inv + "-QUOTE")
                             }
-                        }) { Text("Quotation", fontSize = 11.sp) }
+                        }) { Text("Quotation", fontSize = 13.sp) }
                         if (!d.cancelled) {
                             OutlinedTextField(reason, { reason = it }, label = { Text("Reason for cancelling") },
                                 singleLine = true, modifier = Modifier.weight(1f))
@@ -507,12 +507,12 @@ private fun Bills(db: Db, reload: Int) {
                                 } catch (e: Exception) {
                                     ok = false; msg = "Could not cancel: " + (e.message ?: e.toString())
                                 }
-                            }) { Text("Cancel bill", fontSize = 11.sp) }
+                            }) { Text("Cancel bill", fontSize = 13.sp) }
                         }
                     }
                     if (msg.isNotBlank()) {
                         Spacer(Modifier.height(6.dp))
-                        Text(msg, fontSize = 11.sp, color = if (ok) Success else Bad)
+                        Text(msg, fontSize = 13.sp, color = if (ok) Success else Bad)
                     }
                 }
             }
@@ -528,11 +528,11 @@ private fun BillTable(bills: List<BillRow>, onPrint: ((BillRow) -> Unit)? = null
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(6.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
-                Text("Invoice", fontSize = 10.sp, color = Muted, modifier = Modifier.width(150.dp))
-                Text("Buyer", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f))
-                Text("Total", fontSize = 10.sp, color = Muted, modifier = Modifier.width(90.dp))
-                Text("Margin", fontSize = 10.sp, color = Muted, modifier = Modifier.width(90.dp))
-                if (onPrint != null) Text("", fontSize = 10.sp, modifier = Modifier.width(90.dp))
+                Text("Invoice", fontSize = 12.sp, color = Muted, modifier = Modifier.width(150.dp))
+                Text("Buyer", fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1f))
+                Text("Total", fontSize = 12.sp, color = Muted, modifier = Modifier.width(90.dp))
+                Text("Margin", fontSize = 12.sp, color = Muted, modifier = Modifier.width(90.dp))
+                if (onPrint != null) Text("", fontSize = 12.sp, modifier = Modifier.width(90.dp))
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFE6EAE6)))
             LazyColumn(Modifier.fillMaxWidth().height(400.dp)) {
@@ -540,17 +540,17 @@ private fun BillTable(bills: List<BillRow>, onPrint: ((BillRow) -> Unit)? = null
                     Row(Modifier.fillMaxWidth()
                         .then(if (onSelect != null) Modifier.clickable { onSelect(b) } else Modifier)
                         .padding(horizontal = 8.dp, vertical = 7.dp)) {
-                        Text(b.inv, fontSize = 12.sp, modifier = Modifier.width(150.dp))
-                        Text(if (b.buyer.isBlank()) "Walk-in" else b.buyer, fontSize = 12.sp,
+                        Text(b.inv, fontSize = 14.sp, modifier = Modifier.width(150.dp))
+                        Text(if (b.buyer.isBlank()) "Walk-in" else b.buyer, fontSize = 14.sp,
                             modifier = Modifier.weight(1f))
-                        Text("\u20B9" + inr(b.total), fontSize = 12.sp, modifier = Modifier.width(90.dp))
-                        Text("\u20B9" + inr(b.total - b.cogs), fontSize = 12.sp,
+                        Text("\u20B9" + inr(b.total), fontSize = 14.sp, modifier = Modifier.width(90.dp))
+                        Text("\u20B9" + inr(b.total - b.cogs), fontSize = 14.sp,
                             color = if (b.cogs <= 0.004) Warn else Success,
                             modifier = Modifier.width(90.dp))
                         if (onPrint != null) {
                             Box(Modifier.width(90.dp)) {
                                 OutlinedButton(onClick = { onPrint(b) }) {
-                                    Text("print", fontSize = 10.sp, maxLines = 1)
+                                    Text("print", fontSize = 12.sp, maxLines = 1)
                                 }
                             }
                         }
@@ -577,7 +577,7 @@ private fun MarginScreen(db: Db, reload: Int) {
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp)) {
-                Text("The honest line", fontSize = 10.sp, color = Muted)
+                Text("The honest line", fontSize = 12.sp, color = Muted)
                 Spacer(Modifier.height(6.dp))
                 ReconRow("Sales (before GST)", m.sales, false, Ink)
                 ReconRow("Cost of goods (before GST)", -m.cogs, false, Ink)
@@ -588,13 +588,13 @@ private fun MarginScreen(db: Db, reload: Int) {
                 ReconRow("True margin", m.net, true, if (m.net < 0) Bad else ShopGreen)
                 if (m.outTax > 0.5 || m.inTax > 0.5) {
                     Spacer(Modifier.height(8.dp))
-                    Text("GST for the month", fontSize = 10.sp, color = Muted)
+                    Text("GST for the month", fontSize = 12.sp, color = Muted)
                     ReconRow("GST collected on these sales", m.outTax, false, Ink)
                     ReconRow("GST paid to distributors (credit)", -m.inTax, false, Ink)
                     ReconRow("GST to pay", m.netGst, true, if (m.netGst < 0) ShopGreen else Ink)
                     Text("The distributor's GST is a credit you claim back, so it is not a cost - " +
                         "a phone that reads as a loss here is not one.",
-                        fontSize = 9.sp, color = Muted)
+                        fontSize = 12.sp, color = Muted)
                 }
             }
         }
@@ -604,29 +604,29 @@ private fun MarginScreen(db: Db, reload: Int) {
         if (brandLines.isNotEmpty()) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp)) {
-                    Text("By brand", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("By brand", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     if (monthExpenses > 0.5) {
                         Text("Expenses for the month " + com.swamendu.cckhata.domain.Paise((monthExpenses * 100).toLong()).format() +
                             " are shared across the brands below by what each sold. Rent is not caused by a brand, " +
                             "so read this as a fair share, not a cost.",
-                            fontSize = 9.sp, color = Muted)
+                            fontSize = 12.sp, color = Muted)
                     }
                     Spacer(Modifier.height(6.dp))
                     brandLines.forEach { l ->
                         val share = com.swamendu.cckhata.data.expenseShare(monthExpenses, l.sales, m.sales)
                         val contributes = l.net - share
                         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                            Text(l.brand, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(130.dp))
+                            Text(l.brand, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(130.dp))
                             Text("sales " + com.swamendu.cckhata.domain.Paise((l.sales * 100).toLong()).format(),
-                                fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f))
+                                fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1f))
                             Text("net " + com.swamendu.cckhata.domain.Paise((l.net * 100).toLong()).format(),
-                                fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp, fontWeight = FontWeight.Bold,
                                 color = if (l.net < 0) Bad else ShopGreen, modifier = Modifier.width(120.dp))
                             if (monthExpenses > 0.5) {
                                 Text("expenses \u2212" + com.swamendu.cckhata.domain.Paise((share * 100).toLong()).format(),
-                                    fontSize = 10.sp, color = Muted, modifier = Modifier.width(140.dp))
+                                    fontSize = 12.sp, color = Muted, modifier = Modifier.width(140.dp))
                                 Text("contributes " + com.swamendu.cckhata.domain.Paise((contributes * 100).toLong()).format(),
-                                    fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp, fontWeight = FontWeight.Bold,
                                     color = if (contributes < 0) Bad else Blue)
                             }
                         }
@@ -640,9 +640,9 @@ private fun MarginScreen(db: Db, reload: Int) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp)) {
                     Text(m.noCost.toString() + " bill(s) in this period carry no cost", fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp, color = Warn)
+                        fontSize = 14.sp, color = Warn)
                     Text("Those bills report 100% margin. Enter the purchase cost before trusting this number.",
-                        fontSize = 11.sp, color = Muted)
+                        fontSize = 13.sp, color = Muted)
                 }
             }
         }
@@ -685,32 +685,32 @@ private fun GstScreen(db: Db, reload: Int, onChanged: () -> Unit = {}) {
 
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            OutlinedButton(onClick = { offset -= 1 }) { Text("\u2039  Prev", fontSize = 11.sp) }
+            OutlinedButton(onClick = { offset -= 1 }) { Text("\u2039  Prev", fontSize = 13.sp) }
             Text("   " + com.swamendu.cckhata.data.Reports.monthLabel(start) + "   ",
                 fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            OutlinedButton(onClick = { if (offset < 0) offset += 1 }) { Text("Next  \u203a", fontSize = 11.sp) }
-            Text("      cancelled this month: " + cancelled, fontSize = 11.sp, color = Muted)
+            OutlinedButton(onClick = { if (offset < 0) offset += 1 }) { Text("Next  \u203a", fontSize = 13.sp) }
+            Text("      cancelled this month: " + cancelled, fontSize = 13.sp, color = Muted)
         }
 
         Spacer(Modifier.height(10.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp)) {
-                Text("B2B / B2C", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("B2B / B2C", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp)) {
-                    Text("Section", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f))
-                    Text("Bills", fontSize = 10.sp, color = Muted, modifier = Modifier.width(70.dp))
-                    Text("Value", fontSize = 10.sp, color = Muted, modifier = Modifier.width(130.dp))
+                    Text("Section", fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1f))
+                    Text("Bills", fontSize = 12.sp, color = Muted, modifier = Modifier.width(70.dp))
+                    Text("Value", fontSize = 12.sp, color = Muted, modifier = Modifier.width(130.dp))
                 }
                 sections.forEach { s ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
-                        Text(s.section, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                        Text(s.bills.toString(), fontSize = 12.sp, modifier = Modifier.width(70.dp))
-                        Text("\u20B9" + inr(s.total), fontSize = 12.sp, modifier = Modifier.width(130.dp))
+                        Text(s.section, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        Text(s.bills.toString(), fontSize = 14.sp, modifier = Modifier.width(70.dp))
+                        Text("\u20B9" + inr(s.total), fontSize = 14.sp, modifier = Modifier.width(130.dp))
                     }
                 }
                 Text("B2C large means inter-state and over \u20B92,50,000 on one bill.",
-                    fontSize = 10.sp, color = Muted)
+                    fontSize = 12.sp, color = Muted)
             }
         }
 
@@ -720,26 +720,26 @@ private fun GstScreen(db: Db, reload: Int, onChanged: () -> Unit = {}) {
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp)) {
-                Text("Table 12 - HSN summary", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Table 12 - HSN summary", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp)) {
-                    Text("HSN", fontSize = 10.sp, color = Muted, modifier = Modifier.width(110.dp))
-                    Text("Qty", fontSize = 10.sp, color = Muted, modifier = Modifier.width(70.dp))
-                    Text("Taxable", fontSize = 10.sp, color = Muted, modifier = Modifier.width(130.dp))
-                    Text("Tax", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f))
+                    Text("HSN", fontSize = 12.sp, color = Muted, modifier = Modifier.width(110.dp))
+                    Text("Qty", fontSize = 12.sp, color = Muted, modifier = Modifier.width(70.dp))
+                    Text("Taxable", fontSize = 12.sp, color = Muted, modifier = Modifier.width(130.dp))
+                    Text("Tax", fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1f))
                 }
                 if (hsn.isEmpty()) {
-                    Text("Nothing filed this month.", fontSize = 11.sp, color = Muted,
+                    Text("Nothing filed this month.", fontSize = 13.sp, color = Muted,
                         modifier = Modifier.padding(8.dp))
                 }
                 hsn.forEach { h ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
-                        Text(h.hsn, fontSize = 12.sp, modifier = Modifier.width(110.dp))
+                        Text(h.hsn, fontSize = 14.sp, modifier = Modifier.width(110.dp))
                         Text(if (h.qty % 1.0 == 0.0) h.qty.toInt().toString() else h.qty.toString(),
-                            fontSize = 12.sp, modifier = Modifier.width(70.dp))
-                        Text(com.swamendu.cckhata.domain.Paise(h.taxablePaise).format(), fontSize = 12.sp,
+                            fontSize = 14.sp, modifier = Modifier.width(70.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(h.taxablePaise).format(), fontSize = 14.sp,
                             modifier = Modifier.width(130.dp))
-                        Text(com.swamendu.cckhata.domain.Paise(h.taxPaise).format(), fontSize = 12.sp,
+                        Text(com.swamendu.cckhata.domain.Paise(h.taxPaise).format(), fontSize = 14.sp,
                             modifier = Modifier.weight(1f))
                     }
                 }
@@ -749,26 +749,26 @@ private fun GstScreen(db: Db, reload: Int, onChanged: () -> Unit = {}) {
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp)) {
-                Text("Table 13 - documents issued, series by series", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Table 13 - documents issued, series by series", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp)) {
-                    Text("Series", fontSize = 10.sp, color = Muted, modifier = Modifier.width(120.dp))
-                    Text("From", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f))
-                    Text("To", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f))
-                    Text("Total", fontSize = 10.sp, color = Muted, modifier = Modifier.width(60.dp))
-                    Text("Cancelled", fontSize = 10.sp, color = Muted, modifier = Modifier.width(70.dp))
+                    Text("Series", fontSize = 12.sp, color = Muted, modifier = Modifier.width(120.dp))
+                    Text("From", fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1f))
+                    Text("To", fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1f))
+                    Text("Total", fontSize = 12.sp, color = Muted, modifier = Modifier.width(60.dp))
+                    Text("Cancelled", fontSize = 12.sp, color = Muted, modifier = Modifier.width(70.dp))
                 }
                 if (series.isEmpty()) {
-                    Text("No documents in this period", fontSize = 11.sp, color = Muted,
+                    Text("No documents in this period", fontSize = 13.sp, color = Muted,
                         modifier = Modifier.padding(8.dp))
                 }
                 series.forEach { r ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
-                        Text(r.series, fontSize = 12.sp, modifier = Modifier.width(120.dp))
-                        Text(r.first.substringAfterLast('/'), fontSize = 12.sp, modifier = Modifier.weight(1f))
-                        Text(r.last.substringAfterLast('/'), fontSize = 12.sp, modifier = Modifier.weight(1f))
-                        Text(r.total.toString(), fontSize = 12.sp, modifier = Modifier.width(60.dp))
-                        Text(r.cancelled.toString(), fontSize = 12.sp, modifier = Modifier.width(70.dp))
+                        Text(r.series, fontSize = 14.sp, modifier = Modifier.width(120.dp))
+                        Text(r.first.substringAfterLast('/'), fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        Text(r.last.substringAfterLast('/'), fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        Text(r.total.toString(), fontSize = 14.sp, modifier = Modifier.width(60.dp))
+                        Text(r.cancelled.toString(), fontSize = 14.sp, modifier = Modifier.width(70.dp))
                     }
                 }
             }
@@ -777,9 +777,9 @@ private fun GstScreen(db: Db, reload: Int, onChanged: () -> Unit = {}) {
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
-                Text("Export", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Export", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Text("One row per bill with its section, so the portal can be keyed without arithmetic.",
-                    fontSize = 10.sp, color = Muted)
+                    fontSize = 12.sp, color = Muted)
                 Spacer(Modifier.height(6.dp))
                 Button(onClick = {
                     try {
@@ -795,9 +795,9 @@ private fun GstScreen(db: Db, reload: Int, onChanged: () -> Unit = {}) {
                 }) { Text("Export GSTR-1 CSV") }
                 if (msg.isNotBlank()) {
                     Spacer(Modifier.height(6.dp))
-                    Text(msg, fontSize = 11.sp, color = Success)
+                    Text(msg, fontSize = 13.sp, color = Success)
                 }
-                if (csvPath.isNotBlank()) Text(csvPath, fontSize = 10.sp, color = Muted)
+                if (csvPath.isNotBlank()) Text(csvPath, fontSize = 12.sp, color = Muted)
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -849,7 +849,7 @@ private fun CustomersScreen(db: Db, reload: Int) {
                     onClick = { segment = if (on) "" else seg.key },
                     modifier = Modifier.testTag("seg" + seg.key)
                 ) {
-                    Text(seg.label + "  " + seg.count, fontSize = 10.sp,
+                    Text(seg.label + "  " + seg.count, fontSize = 12.sp,
                         color = if (on) ShopGreen else Ink,
                         fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
                 }
@@ -864,9 +864,9 @@ private fun CustomersScreen(db: Db, reload: Int) {
                     Row(Modifier.fillMaxWidth()) {
                         Column(Modifier.weight(1f)) {
                             Text(pr.name.ifBlank { "Walk-in" }, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Ink)
-                            if (pr.phone.isNotBlank()) Text(pr.phone, fontSize = 11.sp, color = Muted)
+                            if (pr.phone.isNotBlank()) Text(pr.phone, fontSize = 13.sp, color = Muted)
                         }
-                        OutlinedButton(onClick = { pickedPhone = ""; pickedName = "" }) { Text("close", fontSize = 10.sp) }
+                        OutlinedButton(onClick = { pickedPhone = ""; pickedName = "" }) { Text("close", fontSize = 12.sp) }
                     }
                     Spacer(Modifier.height(10.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -877,21 +877,21 @@ private fun CustomersScreen(db: Db, reload: Int) {
                         Tile(Modifier.weight(1f), "Since", pr.since, Color(0xFF1565C0))
                     }
                     Spacer(Modifier.height(10.dp))
-                    Text("THE PATTERN", fontSize = 9.sp, color = Muted, fontWeight = FontWeight.Bold)
-                    Text(pr.pattern, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("THE PATTERN", fontSize = 12.sp, color = Muted, fontWeight = FontWeight.Bold)
+                    Text(pr.pattern, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(10.dp))
-                    Text("BILL HISTORY", fontSize = 9.sp, color = Muted, fontWeight = FontWeight.Bold)
+                    Text("BILL HISTORY", fontSize = 12.sp, color = Muted, fontWeight = FontWeight.Bold)
                     pr.history.forEach { b ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
                             Column(Modifier.weight(1f)) {
-                                Text(b.inv, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                                Text(b.inv, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                                     color = if (b.cancelled) Muted else Color(0xFF1565C0))
                                 Text(b.date + (if (b.models.isBlank()) "" else "  ·  " + b.models),
-                                    fontSize = 10.sp, color = Muted)
+                                    fontSize = 12.sp, color = Muted)
                             }
-                            Text(if (b.cancelled) "cancelled" else b.payMode, fontSize = 10.sp,
+                            Text(if (b.cancelled) "cancelled" else b.payMode, fontSize = 12.sp,
                                 color = if (b.cancelled) Bad else Muted, modifier = Modifier.width(90.dp))
-                            Text(inr(b.totalPaise), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                            Text(inr(b.totalPaise), fontSize = 14.sp, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.width(130.dp))
                         }
                     }
@@ -904,25 +904,25 @@ private fun CustomersScreen(db: Db, reload: Int) {
             Column(Modifier.padding(12.dp)) {
                 Row(Modifier.fillMaxWidth()) {
                     Column(Modifier.weight(1f)) {
-                        Text("Spend against recency", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("Spend against recency", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         Text(if (showMoney) "Each cell holds the money spent this financial year."
                              else "Each cell counts customers. A cell with a big number and an old column is money walking away.",
-                            fontSize = 10.sp, color = Muted)
+                            fontSize = 12.sp, color = Muted)
                     }
                     OutlinedButton(onClick = { showMoney = !showMoney }) {
-                        Text(if (showMoney) "COUNTS" else "MONEY", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(if (showMoney) "COUNTS" else "MONEY", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth()) {
                     Text("", modifier = Modifier.width(110.dp))
                     com.swamendu.cckhata.domain.RECENCY_BAND_LABELS.forEach { h ->
-                        Text(h, fontSize = 9.sp, color = Muted, modifier = Modifier.weight(1f))
+                        Text(h, fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1f))
                     }
                 }
                 com.swamendu.cckhata.domain.SPEND_BAND_LABELS.forEachIndexed { si, label ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                        Text(label, fontSize = 10.sp, color = Muted, modifier = Modifier.width(110.dp))
+                        Text(label, fontSize = 12.sp, color = Muted, modifier = Modifier.width(110.dp))
                         for (ri in 0..4) {
                             val n = matrix[si * 5 + ri]
                             val m = money[si * 5 + ri]
@@ -954,11 +954,11 @@ private fun CustomersScreen(db: Db, reload: Int) {
             OutlinedTextField(query, { query = it }, label = { Text("Name or phone") },
                 singleLine = true, modifier = Modifier.width(320.dp))
             OutlinedButton(onClick = { letter = "" }) {
-                Text(if (letter.isBlank()) "\u25CF All" else "\u25CB All", fontSize = 10.sp)
+                Text(if (letter.isBlank()) "\u25CF All" else "\u25CB All", fontSize = 12.sp)
             }
             listOf("A", "B", "C", "M", "R", "S", "V").forEach { l ->
                 OutlinedButton(onClick = { letter = if (letter == l) "" else l }) {
-                    Text((if (letter == l) "\u25CF " else "") + l, fontSize = 10.sp)
+                    Text((if (letter == l) "\u25CF " else "") + l, fontSize = 12.sp)
                 }
             }
         }
@@ -967,25 +967,25 @@ private fun CustomersScreen(db: Db, reload: Int) {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
-                    Text("Name", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(2f))
-                    Text("Phone", fontSize = 10.sp, color = Muted, modifier = Modifier.width(140.dp))
-                    Text("Bills", fontSize = 10.sp, color = Muted, modifier = Modifier.width(70.dp))
-                    Text("Spend", fontSize = 10.sp, color = Muted, modifier = Modifier.width(130.dp))
-                    Text("Last seen", fontSize = 10.sp, color = Muted, modifier = Modifier.width(120.dp))
+                    Text("Name", fontSize = 12.sp, color = Muted, modifier = Modifier.weight(2f))
+                    Text("Phone", fontSize = 12.sp, color = Muted, modifier = Modifier.width(140.dp))
+                    Text("Bills", fontSize = 12.sp, color = Muted, modifier = Modifier.width(70.dp))
+                    Text("Spend", fontSize = 12.sp, color = Muted, modifier = Modifier.width(130.dp))
+                    Text("Last seen", fontSize = 12.sp, color = Muted, modifier = Modifier.width(120.dp))
                 }
                 if (rows.isEmpty()) {
-                    Text("No customers match.", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                    Text("No customers match.", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(8.dp))
                 }
                 rows.forEach { c ->
                     Row(Modifier.fillMaxWidth()
                         .clickable { pickedPhone = c.phone; pickedName = c.name }
                         .padding(horizontal = 6.dp, vertical = 6.dp)) {
-                        Text(c.name, fontSize = 12.sp, modifier = Modifier.weight(2f))
-                        Text(c.phone, fontSize = 12.sp, color = Muted, modifier = Modifier.width(140.dp))
-                        Text(c.bills.toString(), fontSize = 12.sp, modifier = Modifier.width(70.dp))
+                        Text(c.name, fontSize = 14.sp, modifier = Modifier.weight(2f))
+                        Text(c.phone, fontSize = 14.sp, color = Muted, modifier = Modifier.width(140.dp))
+                        Text(c.bills.toString(), fontSize = 14.sp, modifier = Modifier.width(70.dp))
                         Text(com.swamendu.cckhata.domain.shortMoney(com.swamendu.cckhata.domain.Paise(c.spendPaise)),
-                            fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(130.dp))
-                        Text(if (c.days >= 9999) "-" else c.days.toString() + " days", fontSize = 12.sp,
+                            fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(130.dp))
+                        Text(if (c.days >= 9999) "-" else c.days.toString() + " days", fontSize = 14.sp,
                             color = if (c.days > 180) Warn else Muted, modifier = Modifier.width(120.dp))
                     }
                 }
@@ -1012,7 +1012,7 @@ private fun About(db: Db, dbPath: String) {
         Spacer(Modifier.height(14.dp))
         UpdateCard(db)
         Spacer(Modifier.height(14.dp))
-        Text("What this build still does not do", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Text("What this build still does not do", fontWeight = FontWeight.Bold, fontSize = 14.sp)
         Spacer(Modifier.height(6.dp))
         listOf(
             "The hub certificate is regenerated each launch (PP-4.5, parked)",
@@ -1021,15 +1021,15 @@ private fun About(db: Db, dbPath: String) {
             "Bills are not e-invoiced; no IRP connection yet",
             "The build is unsigned until a certificate is added to CI",
             "Permissions are checked in the screen, not in the database"
-        ).forEach { Text("- " + it, fontSize = 11.sp, color = Muted) }
+        ).forEach { Text("- " + it, fontSize = 13.sp, color = Muted) }
     }
 }
 
 @Composable
 private fun Line(k: String, v: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-        Text(k, fontSize = 11.sp, color = Muted, modifier = Modifier.width(110.dp))
-        Text(v, fontSize = 11.sp, color = Ink)
+        Text(k, fontSize = 13.sp, color = Muted, modifier = Modifier.width(110.dp))
+        Text(v, fontSize = 13.sp, color = Ink)
     }
 }
 
@@ -1043,12 +1043,12 @@ private fun SettingsScreen(db: Db) {
         Spacer(Modifier.height(14.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp)) {
-                Text("Mode", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Mode", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 PrinterMode.entries.forEach { m ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                         OutlinedButton(onClick = { cfg = cfg.copy(mode = m) }) {
-                            Text((if (cfg.mode == m) "\u25CF  " else "\u25CB  ") + m.label, fontSize = 11.sp)
+                            Text((if (cfg.mode == m) "\u25CF  " else "\u25CB  ") + m.label, fontSize = 13.sp)
                         }
                     }
                 }
@@ -1057,13 +1057,13 @@ private fun SettingsScreen(db: Db) {
                     label = { Text(if (cfg.mode == PrinterMode.WINDOWS_SHARE) "Shared printer name (as in \\\\localhost\\NAME)" else "Address, e.g. 192.168.1.50:9100") },
                     singleLine = true, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(10.dp))
-                Text("Paper width", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Paper width", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { cfg = cfg.copy(width = 48) }) {
-                        Text(if (cfg.width == 48) "\u25CF  80 mm (48 cols)" else "\u25CB  80 mm (48 cols)", fontSize = 11.sp)
+                        Text(if (cfg.width == 48) "\u25CF  80 mm (48 cols)" else "\u25CB  80 mm (48 cols)", fontSize = 13.sp)
                     }
                     OutlinedButton(onClick = { cfg = cfg.copy(width = 32) }) {
-                        Text(if (cfg.width == 32) "\u25CF  58 mm (32 cols)" else "\u25CB  58 mm (32 cols)", fontSize = 11.sp)
+                        Text(if (cfg.width == 32) "\u25CF  58 mm (32 cols)" else "\u25CB  58 mm (32 cols)", fontSize = 13.sp)
                     }
                 }
                 Spacer(Modifier.height(12.dp))
@@ -1104,14 +1104,14 @@ private fun SettingsScreen(db: Db) {
                 }
                 if (msg.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
-                    Text(msg, fontSize = 11.sp,
+                    Text(msg, fontSize = 13.sp,
                         color = if (msg.startsWith("Failed")) Bad else ShopGreen)
                 }
             }
         }
         Spacer(Modifier.height(14.dp))
         Text("A network printer answers on port 9100 unless you give another. A shared printer is " +
-             "printed through Windows, so it must already be shared from this PC.", fontSize = 11.sp, color = Muted)
+             "printed through Windows, so it must already be shared from this PC.", fontSize = 13.sp, color = Muted)
     }
 }
 
@@ -1140,7 +1140,7 @@ private fun BackupScreen(db: Db) {
                 OutlinedTextField(password, { password = it }, label = { Text("Password (optional)") },
                     singleLine = true, modifier = Modifier.fillMaxWidth())
                 Text("A password encrypts the file with AES-GCM. There is no recovery if it is forgotten.",
-                    fontSize = 10.sp, color = Muted)
+                    fontSize = 12.sp, color = Muted)
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(onClick = {
@@ -1166,7 +1166,7 @@ private fun BackupScreen(db: Db) {
                             msg = if (p.ok) com.swamendu.cckhata.data.Backup.describe(p) +
                                 "  -  restoring will replace everything here" else p.note
                         } catch (e: Exception) { ok = false; msg = "Could not read it: " + (e.message ?: e.toString()) }
-                    }, modifier = Modifier.testTag("peekBackup")) { Text("Look at the file first", fontSize = 10.sp) }
+                    }, modifier = Modifier.testTag("peekBackup")) { Text("Look at the file first", fontSize = 12.sp) }
 
                     OutlinedButton(onClick = {
                         // a restore of five thousand bills must not look like a freeze
@@ -1203,13 +1203,13 @@ private fun BackupScreen(db: Db) {
                 }
                 if (msg.isNotBlank()) {
                     Spacer(Modifier.height(10.dp))
-                    Text(msg, fontSize = 11.sp, color = if (ok) Success else Bad)
+                    Text(msg, fontSize = 13.sp, color = if (ok) Success else Bad)
                 }
             }
         }
         Spacer(Modifier.height(14.dp))
         Text("Restore replaces matching rows and adds the rest. Take a backup of the current data first - " +
-             "a restore into a shop that already has bills will merge, not clear.", fontSize = 11.sp, color = Muted)
+             "a restore into a shop that already has bills will merge, not clear.", fontSize = 13.sp, color = Muted)
         Spacer(Modifier.height(12.dp))
         AutoBackupCard(db)
     }
@@ -1264,26 +1264,26 @@ private fun StockScreen(db: Db, reload: Int, onChanged: () -> Unit, who: String 
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
-                Text("Brand wise", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Brand wise", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 brands.take(12).forEach { b ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                        Text(b.brand + "  (" + b.qty + ")", fontSize = 12.sp, modifier = Modifier.weight(1f))
-                        Text(inr(b.costPaise), fontSize = 12.sp)
+                        Text(b.brand + "  (" + b.qty + ")", fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        Text(inr(b.costPaise), fontSize = 14.sp)
                     }
                 }
-                if (brands.isEmpty()) Text("Nothing in stock.", fontSize = 11.sp, color = Muted)
+                if (brands.isEmpty()) Text("Nothing in stock.", fontSize = 13.sp, color = Muted)
                 Spacer(Modifier.height(10.dp))
-                Text("Stock ageing - days since received", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Stock ageing - days since received", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Text("How long each unit has sat on your shelf. This is not the distributor's credit period.",
-                    fontSize = 10.sp, color = Muted)
+                    fontSize = 12.sp, color = Muted)
                 Spacer(Modifier.height(4.dp))
                 ageing.forEach { a ->
                     if (a.units > 0) {
                         Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                            Text(a.label + " days in shop  (" + a.units + " units)", fontSize = 12.sp,
+                            Text(a.label + " days in shop  (" + a.units + " units)", fontSize = 14.sp,
                                 modifier = Modifier.weight(1f))
-                            Text(inr(a.costPaise), fontSize = 12.sp,
+                            Text(inr(a.costPaise), fontSize = 14.sp,
                                 color = if (a.label == "90+") Bad else Ink)
                         }
                     }
@@ -1294,11 +1294,11 @@ private fun StockScreen(db: Db, reload: Int, onChanged: () -> Unit, who: String 
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedButton(onClick = { brandFilter = "" }) {
-                Text((if (brandFilter.isBlank()) "\u25CF " else "") + "ALL " + summary.units, fontSize = 10.sp)
+                Text((if (brandFilter.isBlank()) "\u25CF " else "") + "ALL " + summary.units, fontSize = 12.sp)
             }
             brands.take(6).forEach { b ->
                 OutlinedButton(onClick = { brandFilter = if (brandFilter == b.brand) "" else b.brand }) {
-                    Text((if (brandFilter == b.brand) "\u25CF " else "") + b.brand + " " + b.qty, fontSize = 10.sp)
+                    Text((if (brandFilter == b.brand) "\u25CF " else "") + b.brand + " " + b.qty, fontSize = 12.sp)
                 }
             }
         }
@@ -1310,23 +1310,23 @@ private fun StockScreen(db: Db, reload: Int, onChanged: () -> Unit, who: String 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
-                    Text("Model", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(2f))
-                    Text("Brand", fontSize = 10.sp, color = Muted, modifier = Modifier.width(140.dp))
-                    Text("Qty", fontSize = 10.sp, color = Muted, modifier = Modifier.width(70.dp))
-                    Text("Cost value", fontSize = 10.sp, color = Muted, modifier = Modifier.width(140.dp))
-                    Text("MRP value", fontSize = 10.sp, color = Muted, modifier = Modifier.width(140.dp))
+                    Text("Model", fontSize = 12.sp, color = Muted, modifier = Modifier.weight(2f))
+                    Text("Brand", fontSize = 12.sp, color = Muted, modifier = Modifier.width(140.dp))
+                    Text("Qty", fontSize = 12.sp, color = Muted, modifier = Modifier.width(70.dp))
+                    Text("Cost value", fontSize = 12.sp, color = Muted, modifier = Modifier.width(140.dp))
+                    Text("MRP value", fontSize = 12.sp, color = Muted, modifier = Modifier.width(140.dp))
                 }
                 if (shown.isEmpty()) {
-                    Text("Nothing matches.", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                    Text("Nothing matches.", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(8.dp))
                 }
                 shown.forEach { m ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
-                        Text(m.model, fontSize = 12.sp, modifier = Modifier.weight(2f))
-                        Text(m.brand, fontSize = 12.sp, color = Muted, modifier = Modifier.width(140.dp))
-                        Text(m.qty.toString(), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                        Text(m.model, fontSize = 14.sp, modifier = Modifier.weight(2f))
+                        Text(m.brand, fontSize = 14.sp, color = Muted, modifier = Modifier.width(140.dp))
+                        Text(m.qty.toString(), fontSize = 14.sp, fontWeight = FontWeight.Bold,
                             color = if (m.qty <= 1) Bad else Ink, modifier = Modifier.width(70.dp))
-                        Text(inr(m.costPaise), fontSize = 12.sp, modifier = Modifier.width(140.dp))
-                        Text(inr(m.mrpPaise), fontSize = 12.sp, color = Muted, modifier = Modifier.width(140.dp))
+                        Text(inr(m.costPaise), fontSize = 14.sp, modifier = Modifier.width(140.dp))
+                        Text(inr(m.mrpPaise), fontSize = 14.sp, color = Muted, modifier = Modifier.width(140.dp))
                     }
                 }
             }
@@ -1338,7 +1338,7 @@ private fun StockScreen(db: Db, reload: Int, onChanged: () -> Unit, who: String 
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
-                Text("Receive one unit", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Receive one unit", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(model, { model = it }, label = { Text("Model") }, singleLine = true, modifier = Modifier.weight(1.6f))
@@ -1359,11 +1359,11 @@ private fun StockScreen(db: Db, reload: Int, onChanged: () -> Unit, who: String 
                 }
                 if (msg.isNotBlank()) {
                     Spacer(Modifier.height(6.dp))
-                    Text(msg, fontSize = 11.sp, color = if (ok) Success else Bad)
+                    Text(msg, fontSize = 13.sp, color = if (ok) Success else Bad)
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(units.count { it.status != "SOLD" }.toString() + " units on the shelf, " + units.size + " rows in total",
-                    fontSize = 10.sp, color = Muted)
+                    fontSize = 12.sp, color = Muted)
             }
         }
     }
@@ -1405,7 +1405,7 @@ private fun GrnScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                         singleLine = true, modifier = Modifier.width(130.dp))
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("Lines", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Lines", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 lines.forEachIndexed { i, l ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         OutlinedTextField(l.model, { l.model = it }, label = { Text("Model") },
@@ -1452,25 +1452,25 @@ private fun GrnScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 }
                 if (msg.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
-                    Text(msg, fontSize = 11.sp, color = if (ok) Success else Bad)
+                    Text(msg, fontSize = 13.sp, color = if (ok) Success else Bad)
                 }
             }
         }
         Spacer(Modifier.height(14.dp))
-        Text("Recent receipts", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Text("Recent receipts", fontWeight = FontWeight.Bold, fontSize = 14.sp)
         Spacer(Modifier.height(6.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp)) {
                 if (recent.isEmpty()) {
-                    Text("Nothing received yet", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                    Text("Nothing received yet", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(8.dp))
                 }
                 recent.forEach { r ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
-                        Text(r["no"] as? String ?: "", fontSize = 12.sp, modifier = Modifier.width(160.dp))
-                        Text(r["distributor"] as? String ?: "", fontSize = 12.sp, modifier = Modifier.weight(1f))
-                        Text(r["date"] as? String ?: "", fontSize = 12.sp, color = Muted, modifier = Modifier.width(110.dp))
+                        Text(r["no"] as? String ?: "", fontSize = 14.sp, modifier = Modifier.width(160.dp))
+                        Text(r["distributor"] as? String ?: "", fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        Text(r["date"] as? String ?: "", fontSize = 14.sp, color = Muted, modifier = Modifier.width(110.dp))
                         Text(com.swamendu.cckhata.domain.Paise((r["total"] as? Number)?.toLong() ?: 0L).format(),
-                            fontSize = 12.sp, modifier = Modifier.width(110.dp))
+                            fontSize = 14.sp, modifier = Modifier.width(110.dp))
                     }
                 }
             }
@@ -1502,7 +1502,7 @@ private fun SchemesScreen(db: Db, reload: Int, onChanged: () -> Unit) {
         ClaimsCard(db) { onChanged() }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
-                Text("New per-unit scheme", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("New per-unit scheme", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.weight(1.5f))
@@ -1532,42 +1532,42 @@ private fun SchemesScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 }
                 if (msg.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
-                    Text(msg, fontSize = 11.sp, color = if (ok) Success else Bad)
+                    Text(msg, fontSize = 13.sp, color = if (ok) Success else Bad)
                 }
             }
         }
         Spacer(Modifier.height(14.dp))
-        Text("Schemes", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Text("Schemes", fontWeight = FontWeight.Bold, fontSize = 14.sp)
         Spacer(Modifier.height(6.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp)) {
-                if (schemes.isEmpty()) Text("No schemes yet", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                if (schemes.isEmpty()) Text("No schemes yet", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(8.dp))
                 schemes.forEach { s ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
-                        Text(s.name, fontSize = 12.sp, modifier = Modifier.weight(1.5f))
-                        Text(if (s.brand.isBlank()) "all brands" else s.brand, fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1f))
-                        Text(com.swamendu.cckhata.domain.Paise(s.perUnitPaise).format() + " / unit", fontSize = 12.sp, modifier = Modifier.width(150.dp))
-                        Text(s.kind, fontSize = 12.sp, color = Muted, modifier = Modifier.width(90.dp))
-                        Text(s.status, fontSize = 12.sp, color = Success, modifier = Modifier.width(80.dp))
+                        Text(s.name, fontSize = 14.sp, modifier = Modifier.weight(1.5f))
+                        Text(if (s.brand.isBlank()) "all brands" else s.brand, fontSize = 14.sp, color = Muted, modifier = Modifier.weight(1f))
+                        Text(com.swamendu.cckhata.domain.Paise(s.perUnitPaise).format() + " / unit", fontSize = 14.sp, modifier = Modifier.width(150.dp))
+                        Text(s.kind, fontSize = 14.sp, color = Muted, modifier = Modifier.width(90.dp))
+                        Text(s.status, fontSize = 14.sp, color = Success, modifier = Modifier.width(80.dp))
                     }
                 }
             }
         }
         Spacer(Modifier.height(14.dp))
-        Text("Claims earned", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Text("Claims earned", fontWeight = FontWeight.Bold, fontSize = 14.sp)
         Spacer(Modifier.height(6.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp)) {
                 if (claims.isEmpty()) Text("Nothing claimed yet - a claim is recorded when a matching bill is saved.",
-                    fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                    fontSize = 13.sp, color = Muted, modifier = Modifier.padding(8.dp))
                 claims.forEach { c ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
-                        Text(c.inv, fontSize = 12.sp, modifier = Modifier.width(160.dp))
-                        Text("scheme " + c.schemeId, fontSize = 12.sp, color = Muted, modifier = Modifier.width(100.dp))
-                        Text(c.qty.toInt().toString() + " unit(s)", fontSize = 12.sp, modifier = Modifier.width(90.dp))
-                        Text(com.swamendu.cckhata.domain.Paise(c.amountPaise).format(), fontSize = 12.sp,
+                        Text(c.inv, fontSize = 14.sp, modifier = Modifier.width(160.dp))
+                        Text("scheme " + c.schemeId, fontSize = 14.sp, color = Muted, modifier = Modifier.width(100.dp))
+                        Text(c.qty.toInt().toString() + " unit(s)", fontSize = 14.sp, modifier = Modifier.width(90.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(c.amountPaise).format(), fontSize = 14.sp,
                             color = Success, modifier = Modifier.width(120.dp))
-                        Text(c.status, fontSize = 12.sp, color = Muted, modifier = Modifier.width(90.dp))
+                        Text(c.status, fontSize = 14.sp, color = Muted, modifier = Modifier.width(90.dp))
                     }
                 }
             }
@@ -1619,21 +1619,21 @@ private fun TradeInScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 }
                 if (msg.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
-                    Text(msg, fontSize = 11.sp, color = if (ok) Success else Bad)
+                    Text(msg, fontSize = 13.sp, color = if (ok) Success else Bad)
                 }
             }
         }
         Spacer(Modifier.height(14.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp)) {
-                if (rows.isEmpty()) Text("No trade-ins yet", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                if (rows.isEmpty()) Text("No trade-ins yet", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(8.dp))
                 rows.forEach { t ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
-                        Text(t.model, fontSize = 12.sp, modifier = Modifier.weight(1.4f))
-                        Text(t.imei, fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1.6f))
-                        Text(com.swamendu.cckhata.domain.Paise(t.buybackPaise).format(), fontSize = 12.sp, modifier = Modifier.width(110.dp))
-                        Text(t.condition, fontSize = 12.sp, color = Muted, modifier = Modifier.width(90.dp))
-                        Text(t.sellerName, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        Text(t.model, fontSize = 14.sp, modifier = Modifier.weight(1.4f))
+                        Text(t.imei, fontSize = 14.sp, color = Muted, modifier = Modifier.weight(1.6f))
+                        Text(com.swamendu.cckhata.domain.Paise(t.buybackPaise).format(), fontSize = 14.sp, modifier = Modifier.width(110.dp))
+                        Text(t.condition, fontSize = 14.sp, color = Muted, modifier = Modifier.width(90.dp))
+                        Text(t.sellerName, fontSize = 14.sp, modifier = Modifier.weight(1f))
                     }
                 }
             }
@@ -1685,39 +1685,39 @@ private fun AuditScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 }
                 if (msg.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
-                    Text(msg, fontSize = 11.sp, color = Muted)
+                    Text(msg, fontSize = 13.sp, color = Muted)
                 }
             }
         }
         Spacer(Modifier.height(14.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp)) {
-                if (lines.isEmpty()) Text("No counts yet for this audit", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                if (lines.isEmpty()) Text("No counts yet for this audit", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(8.dp))
                 lines.forEach { l ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
-                        Text(l.model, fontSize = 12.sp, modifier = Modifier.weight(2f))
-                        Text("book " + l.bookQty.toInt(), fontSize = 12.sp, color = Muted, modifier = Modifier.width(100.dp))
-                        Text("counted " + l.countedQty.toInt(), fontSize = 12.sp, modifier = Modifier.width(120.dp))
+                        Text(l.model, fontSize = 14.sp, modifier = Modifier.weight(2f))
+                        Text("book " + l.bookQty.toInt(), fontSize = 14.sp, color = Muted, modifier = Modifier.width(100.dp))
+                        Text("counted " + l.countedQty.toInt(), fontSize = 14.sp, modifier = Modifier.width(120.dp))
                         Text(if (l.variance == 0.0) "ok" else "variance " + l.variance.toInt(),
-                            fontSize = 12.sp, color = if (l.variance == 0.0) ShopGreen else Bad,
+                            fontSize = 14.sp, color = if (l.variance == 0.0) ShopGreen else Bad,
                             modifier = Modifier.width(130.dp))
                     }
                 }
             }
         }
         Spacer(Modifier.height(14.dp))
-        Text("Past audits", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Text("Past audits", fontWeight = FontWeight.Bold, fontSize = 14.sp)
         Spacer(Modifier.height(6.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp)) {
-                if (audits.isEmpty()) Text("None yet", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                if (audits.isEmpty()) Text("None yet", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(8.dp))
                 audits.forEach { a ->
                     Row(Modifier.fillMaxWidth().clickable { auditId = a.id; onChanged() }
                         .padding(horizontal = 6.dp, vertical = 6.dp)) {
-                        Text("#" + a.id, fontSize = 12.sp, modifier = Modifier.width(60.dp))
-                        Text(a.date, fontSize = 12.sp, color = Muted, modifier = Modifier.width(110.dp))
-                        Text(a.countedBy, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                        Text(a.note, fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1f))
+                        Text("#" + a.id, fontSize = 14.sp, modifier = Modifier.width(60.dp))
+                        Text(a.date, fontSize = 14.sp, color = Muted, modifier = Modifier.width(110.dp))
+                        Text(a.countedBy, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        Text(a.note, fontSize = 14.sp, color = Muted, modifier = Modifier.weight(1f))
                     }
                 }
             }
@@ -1762,43 +1762,43 @@ private fun ServerScreen(db: Db) {
                     OutlinedButton(onClick = { code = hub.newCode() }) { Text("New pairing code") }
                 }
                 Spacer(Modifier.height(12.dp))
-                Text(if (running) "RUNNING" else "STOPPED", fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                Text(if (running) "RUNNING" else "STOPPED", fontWeight = FontWeight.Bold, fontSize = 14.sp,
                     color = if (running) ShopGreen else Muted)
                 Spacer(Modifier.height(8.dp))
-                Text("Pairing code", fontSize = 10.sp, color = Muted)
+                Text("Pairing code", fontSize = 12.sp, color = Muted)
                 Text(code.chunked(3).joinToString(" "), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Ink)
                 Spacer(Modifier.height(10.dp))
-                Text("Port", fontSize = 10.sp, color = Muted)
-                Text(port.toString(), fontSize = 13.sp)
+                Text("Port", fontSize = 12.sp, color = Muted)
+                Text(port.toString(), fontSize = 14.sp)
                 Spacer(Modifier.height(8.dp))
-                Text("This PC answers on", fontSize = 10.sp, color = Muted)
-                if (addresses.isEmpty()) Text("no network address found", fontSize = 12.sp, color = Warn)
-                addresses.forEach { Text("http://" + it + ":" + port, fontSize = 13.sp) }
+                Text("This PC answers on", fontSize = 12.sp, color = Muted)
+                if (addresses.isEmpty()) Text("no network address found", fontSize = 14.sp, color = Warn)
+                addresses.forEach { Text("http://" + it + ":" + port, fontSize = 14.sp) }
                 Spacer(Modifier.height(8.dp))
-                Text("Devices paired: " + hub.devices, fontSize = 12.sp)
+                Text("Devices paired: " + hub.devices, fontSize = 14.sp)
                 Text("The pairing code expires in " + (hub.pairing.remainingMs() / 60000) + " minute(s) " +
-                     "and locks after five wrong tries.", fontSize = 10.sp, color = Muted)
+                     "and locks after five wrong tries.", fontSize = 12.sp, color = Muted)
                 if (msg.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
-                    Text(msg, fontSize = 11.sp, color = Muted)
+                    Text(msg, fontSize = 13.sp, color = Muted)
                 }
             }
         }
         Spacer(Modifier.height(14.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp)) {
-                Text("What a phone can ask for", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text("What a phone can ask for", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 Spacer(Modifier.height(6.dp))
                 listOf(
                     "GET /health - open, no pairing, so a phone can find the hub",
                     "POST /pair with {\"code\":\"123456\"} - returns a token, once",
                     "GET /summary - needs the token; sales, cost, scheme, true margin",
                     "GET /bills - needs the token; the last fifty bills"
-                ).forEach { Text("- " + it, fontSize = 11.sp, color = Muted) }
+                ).forEach { Text("- " + it, fontSize = 13.sp, color = Muted) }
                 Spacer(Modifier.height(8.dp))
                 Text("Windows will ask whether to allow this app through the firewall the first time it " +
                      "listens. That prompt is expected. Nothing here is reachable from the internet.",
-                    fontSize = 10.sp, color = Warn)
+                    fontSize = 12.sp, color = Warn)
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -1816,9 +1816,9 @@ private fun DoctorCard(hub: Hub, port: Int, running: Boolean) {
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp)) {
-            Text("Connection doctor", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text("Connection doctor", fontWeight = FontWeight.Bold, fontSize = 14.sp)
             Text("When a phone cannot see this PC, press this before anything else.",
-                fontSize = 10.sp, color = Muted)
+                fontSize = 12.sp, color = Muted)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(onClick = {
@@ -1835,18 +1835,18 @@ private fun DoctorCard(hub: Hub, port: Int, running: Boolean) {
                 Spacer(Modifier.height(10.dp))
                 findings.forEach { f ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                        Text(if (f.ok) "OK" else "NO", fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                        Text(if (f.ok) "OK" else "NO", fontSize = 12.sp, fontWeight = FontWeight.Bold,
                             color = if (f.ok) ShopGreen else Bad, modifier = Modifier.width(40.dp))
-                        Text(f.name, fontSize = 11.sp, modifier = Modifier.width(230.dp))
-                        Text(f.advice, fontSize = 11.sp, color = Muted, modifier = Modifier.weight(1f))
+                        Text(f.name, fontSize = 13.sp, modifier = Modifier.width(230.dp))
+                        Text(f.advice, fontSize = 13.sp, color = Muted, modifier = Modifier.weight(1f))
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Text(advice, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Ink)
+                Text(advice, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Ink)
             }
             if (fwMsg.isNotBlank()) {
                 Spacer(Modifier.height(8.dp))
-                Text(fwMsg, fontSize = 11.sp, color = Muted)
+                Text(fwMsg, fontSize = 13.sp, color = Muted)
             }
         }
     }
@@ -1859,23 +1859,23 @@ private fun DevicesCard(db: Db, running: Boolean) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Paired devices", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text("Paired devices", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 OutlinedButton(onClick = { tick++ }) { Text("Refresh") }
             }
             Spacer(Modifier.height(6.dp))
             if (devices.isEmpty()) {
                 Text("No phone has paired yet. A phone reads the code above and posts it to /pair.",
-                    fontSize = 11.sp, color = Muted)
+                    fontSize = 13.sp, color = Muted)
             }
             devices.forEach { d ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                    Text(d.name, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                    Text(if (d.revoked) "revoked" else "paired", fontSize = 11.sp,
+                    Text(d.name, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    Text(if (d.revoked) "revoked" else "paired", fontSize = 13.sp,
                         color = if (d.revoked) Muted else ShopGreen, modifier = Modifier.width(80.dp))
                     if (!d.revoked) {
                         OutlinedButton(onClick = {
                             com.swamendu.cckhata.data.Devices.revoke(db, d.id); tick++
-                        }) { Text("revoke", fontSize = 10.sp) }
+                        }) { Text("revoke", fontSize = 12.sp) }
                     }
                 }
             }
@@ -1903,7 +1903,7 @@ fun LoginScreen(db: Db, dbPath: String = "", onLogin: (UserRow) -> Unit) {
                 Text(
                     if (firstRun) "First run - create the owner of this shop"
                     else "Sign in",
-                    fontSize = 11.sp, color = Muted
+                    fontSize = 13.sp, color = Muted
                 )
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(name, { name = it; err = "" }, label = { Text("Name") },
@@ -1929,19 +1929,19 @@ fun LoginScreen(db: Db, dbPath: String = "", onLogin: (UserRow) -> Unit) {
                 }
                 if (err.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
-                    Text(err, fontSize = 11.sp, color = Bad)
+                    Text(err, fontSize = 13.sp, color = Bad)
                 }
                 if (firstRun) {
                     Spacer(Modifier.height(8.dp))
                     Text("The PIN is at least four digits. It is stored hashed, never as typed.",
-                        fontSize = 10.sp, color = Muted)
+                        fontSize = 12.sp, color = Muted)
                 }
                 Spacer(Modifier.height(12.dp))
                 OutlinedButton(onClick = { showHealth = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Something wrong? Run diagnostics", fontSize = 11.sp)
+                    Text("Something wrong? Run diagnostics", fontSize = 13.sp)
                 }
                 Text("Checks the database, the money arithmetic, invoice numbering and the pincode file - without signing in.",
-                    fontSize = 9.sp, color = Muted)
+                    fontSize = 12.sp, color = Muted)
             }
         }
     }
@@ -1966,15 +1966,15 @@ private fun HealthScreen(db: Db, dbPath: String, onClose: () -> Unit) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Diagnostics", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Ink)
-                Text("Everything this install can check about itself", fontSize = 11.sp, color = Muted)
+                Text("Everything this install can check about itself", fontSize = 13.sp, color = Muted)
             }
-            OutlinedButton(onClick = onClose) { Text("Back to sign in", fontSize = 11.sp) }
+            OutlinedButton(onClick = onClose) { Text("Back to sign in", fontSize = 13.sp) }
         }
         Spacer(Modifier.height(12.dp))
 
         val r = report
         if (running || r == null) {
-            Text("Running the checks...", fontSize = 12.sp, color = Muted)
+            Text("Running the checks...", fontSize = 14.sp, color = Muted)
             return@Column
         }
 
@@ -1986,7 +1986,7 @@ private fun HealthScreen(db: Db, dbPath: String, onClose: () -> Unit) {
                     color = if (r.healthy) ShopGreen else Bad
                 )
                 Text(r.passed.toString() + " passed  ·  " + r.warned + " warning(s)  ·  " + r.checks.size + " checks run",
-                    fontSize = 11.sp, color = Muted)
+                    fontSize = 13.sp, color = Muted)
             }
         }
 
@@ -1994,7 +1994,7 @@ private fun HealthScreen(db: Db, dbPath: String, onClose: () -> Unit) {
         r.checks.groupBy { it.group }.forEach { (group, checks) ->
             Card(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
                 Column(Modifier.padding(12.dp)) {
-                    Text(group, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(group, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
                     checks.forEach { c ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
@@ -2004,7 +2004,7 @@ private fun HealthScreen(db: Db, dbPath: String, onClose: () -> Unit) {
                                     c.warnOnly -> "!"
                                     else -> "\u2717"
                                 },
-                                fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp, fontWeight = FontWeight.Bold,
                                 color = when {
                                     c.ok -> ShopGreen
                                     c.warnOnly -> Warn
@@ -2013,10 +2013,10 @@ private fun HealthScreen(db: Db, dbPath: String, onClose: () -> Unit) {
                                 modifier = Modifier.width(28.dp)
                             )
                             Column(Modifier.weight(1f)) {
-                                Text(c.name, fontSize = 12.sp)
-                                Text(c.detail, fontSize = 10.sp, color = Muted)
+                                Text(c.name, fontSize = 14.sp)
+                                Text(c.detail, fontSize = 12.sp, color = Muted)
                                 if (!c.ok && c.fix.isNotBlank()) {
-                                    Text("What to do: " + c.fix, fontSize = 10.sp, color = Warn)
+                                    Text("What to do: " + c.fix, fontSize = 12.sp, color = Warn)
                                 }
                             }
                         }
@@ -2062,13 +2062,13 @@ private fun UsersScreen(db: Db, reload: Int, me: UserRow, onChanged: () -> Unit)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Role.entries.forEach { r ->
                             OutlinedButton(onClick = { role = r }) {
-                                Text((if (role == r) "\u25CF " else "\u25CB ") + r.label, fontSize = 10.sp)
+                                Text((if (role == r) "\u25CF " else "\u25CB ") + r.label, fontSize = 12.sp)
                             }
                         }
                     }
                     if (msg.isNotBlank()) {
                         Spacer(Modifier.height(8.dp))
-                        Text(msg, fontSize = 11.sp, color = if (ok) Success else Bad)
+                        Text(msg, fontSize = 13.sp, color = if (ok) Success else Bad)
                     }
                 }
             }
@@ -2076,7 +2076,7 @@ private fun UsersScreen(db: Db, reload: Int, me: UserRow, onChanged: () -> Unit)
         } else {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp)) {
-                    Text("Only the owner can add or remove people.", fontSize = 12.sp, color = Muted)
+                    Text("Only the owner can add or remove people.", fontSize = 14.sp, color = Muted)
                 }
             }
             Spacer(Modifier.height(14.dp))
@@ -2085,13 +2085,13 @@ private fun UsersScreen(db: Db, reload: Int, me: UserRow, onChanged: () -> Unit)
             Column(Modifier.padding(10.dp)) {
                 people.forEach { p ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
-                        Text(p.name, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                        Text(p.role.label, fontSize = 12.sp, color = Muted, modifier = Modifier.width(180.dp))
-                        Text(if (p.active) "active" else "left", fontSize = 11.sp,
+                        Text(p.name, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        Text(p.role.label, fontSize = 14.sp, color = Muted, modifier = Modifier.width(180.dp))
+                        Text(if (p.active) "active" else "left", fontSize = 13.sp,
                             color = if (p.active) ShopGreen else Muted, modifier = Modifier.width(80.dp))
                         if (mayManage && p.active && p.id != me.id) {
                             OutlinedButton(onClick = { Users.deactivate(db, p.id); onChanged() }) {
-                                Text("deactivate", fontSize = 10.sp)
+                                Text("deactivate", fontSize = 12.sp)
                             }
                         }
                     }
@@ -2108,8 +2108,8 @@ private fun UpdateCard(db: Db) {
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp)) {
-            Text("Updates", fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            Text("This build is " + APP_VERSION + ".", fontSize = 11.sp, color = Muted)
+            Text("Updates", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text("This build is " + APP_VERSION + ".", fontSize = 13.sp, color = Muted)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(url, { url = it }, label = { Text("Manifest address") },
@@ -2136,7 +2136,7 @@ private fun UpdateCard(db: Db) {
             }
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(8.dp))
-                Text(msg, fontSize = 11.sp, color = Ink)
+                Text(msg, fontSize = 13.sp, color = Ink)
             }
         }
     }
@@ -2166,7 +2166,7 @@ private fun PriceListScreen(db: Db, reload: Int, onChanged: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
-                Text("Add or replace a model", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Add or replace a model", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(model, { model = it }, label = { Text("Model") },
@@ -2204,7 +2204,7 @@ private fun PriceListScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 }) { Text("Save price") }
                 if (msg.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
-                    Text(msg, fontSize = 11.sp, color = if (ok) Success else Bad)
+                    Text(msg, fontSize = 13.sp, color = if (ok) Success else Bad)
                 }
             }
         }
@@ -2213,9 +2213,9 @@ private fun PriceListScreen(db: Db, reload: Int, onChanged: () -> Unit) {
         var report by remember { mutableStateOf("") }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
-                Text("Import a price list", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Import a price list", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Text("Paste rows as: model,brand,hsn,gst,mrp,dp,mop,cash,card,finance",
-                    fontSize = 10.sp, color = Muted)
+                    fontSize = 12.sp, color = Muted)
                 Spacer(Modifier.height(6.dp))
                 OutlinedTextField(csv, { csv = it }, label = { Text("Rows") },
                     modifier = Modifier.fillMaxWidth().height(120.dp))
@@ -2228,7 +2228,7 @@ private fun PriceListScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 }) { Text("Import") }
                 if (report.isNotBlank()) {
                     Spacer(Modifier.height(6.dp))
-                    Text(report, fontSize = 11.sp, color = Ink)
+                    Text(report, fontSize = 13.sp, color = Ink)
                 }
             }
         }
@@ -2237,29 +2237,29 @@ private fun PriceListScreen(db: Db, reload: Int, onChanged: () -> Unit) {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp)) {
-                    Text("Model", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(2f))
-                    Text("Brand", fontSize = 10.sp, color = Muted, modifier = Modifier.width(110.dp))
-                    Text("MRP", fontSize = 10.sp, color = Muted, modifier = Modifier.width(100.dp))
-                    Text("DP", fontSize = 10.sp, color = Muted, modifier = Modifier.width(100.dp))
-                    Text("MOP", fontSize = 10.sp, color = Muted, modifier = Modifier.width(100.dp))
-                    Text("Cash", fontSize = 10.sp, color = Muted, modifier = Modifier.width(100.dp))
-                    Text("Card", fontSize = 10.sp, color = Muted, modifier = Modifier.width(100.dp))
-                    Text("Finance", fontSize = 10.sp, color = Muted, modifier = Modifier.width(100.dp))
+                    Text("Model", fontSize = 12.sp, color = Muted, modifier = Modifier.weight(2f))
+                    Text("Brand", fontSize = 12.sp, color = Muted, modifier = Modifier.width(110.dp))
+                    Text("MRP", fontSize = 12.sp, color = Muted, modifier = Modifier.width(100.dp))
+                    Text("DP", fontSize = 12.sp, color = Muted, modifier = Modifier.width(100.dp))
+                    Text("MOP", fontSize = 12.sp, color = Muted, modifier = Modifier.width(100.dp))
+                    Text("Cash", fontSize = 12.sp, color = Muted, modifier = Modifier.width(100.dp))
+                    Text("Card", fontSize = 12.sp, color = Muted, modifier = Modifier.width(100.dp))
+                    Text("Finance", fontSize = 12.sp, color = Muted, modifier = Modifier.width(100.dp))
                 }
                 if (rows.isEmpty()) {
                     Text("No prices yet. Add one above, or import a price list later.",
-                        fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                        fontSize = 13.sp, color = Muted, modifier = Modifier.padding(8.dp))
                 }
                 rows.forEach { r ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
-                        Text(r.label, fontSize = 12.sp, modifier = Modifier.weight(2f))
-                        Text(r.brand, fontSize = 12.sp, color = Muted, modifier = Modifier.width(110.dp))
-                        Text(com.swamendu.cckhata.domain.Paise(r.mrpPaise).format(), fontSize = 12.sp, modifier = Modifier.width(100.dp))
-                        Text(com.swamendu.cckhata.domain.Paise(r.dpPaise).format(), fontSize = 12.sp, modifier = Modifier.width(100.dp))
-                        Text(com.swamendu.cckhata.domain.Paise(r.mopPaise).format(), fontSize = 12.sp, modifier = Modifier.width(100.dp))
-                        Text(com.swamendu.cckhata.domain.Paise(r.cashPaise).format(), fontSize = 12.sp, modifier = Modifier.width(100.dp))
-                        Text(com.swamendu.cckhata.domain.Paise(r.cardPaise).format(), fontSize = 12.sp, modifier = Modifier.width(100.dp))
-                        Text(com.swamendu.cckhata.domain.Paise(r.financePaise).format(), fontSize = 12.sp, modifier = Modifier.width(100.dp))
+                        Text(r.label, fontSize = 14.sp, modifier = Modifier.weight(2f))
+                        Text(r.brand, fontSize = 14.sp, color = Muted, modifier = Modifier.width(110.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(r.mrpPaise).format(), fontSize = 14.sp, modifier = Modifier.width(100.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(r.dpPaise).format(), fontSize = 14.sp, modifier = Modifier.width(100.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(r.mopPaise).format(), fontSize = 14.sp, modifier = Modifier.width(100.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(r.cashPaise).format(), fontSize = 14.sp, modifier = Modifier.width(100.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(r.cardPaise).format(), fontSize = 14.sp, modifier = Modifier.width(100.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(r.financePaise).format(), fontSize = 14.sp, modifier = Modifier.width(100.dp))
                     }
                 }
             }
@@ -2292,29 +2292,29 @@ private fun PurchasesScreen(db: Db, reload: Int, onChanged: () -> Unit) {
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
-                Text("Owed to distributors", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Owed to distributors", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
-                    Text("Distributor", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(2f))
-                    Text("Received", fontSize = 10.sp, color = Muted, modifier = Modifier.width(120.dp))
-                    Text("Paid", fontSize = 10.sp, color = Muted, modifier = Modifier.width(120.dp))
-                    Text("Balance", fontSize = 10.sp, color = Muted, modifier = Modifier.width(130.dp))
-                    Text("Age", fontSize = 10.sp, color = Muted, modifier = Modifier.width(90.dp))
+                    Text("Distributor", fontSize = 12.sp, color = Muted, modifier = Modifier.weight(2f))
+                    Text("Received", fontSize = 12.sp, color = Muted, modifier = Modifier.width(120.dp))
+                    Text("Paid", fontSize = 12.sp, color = Muted, modifier = Modifier.width(120.dp))
+                    Text("Balance", fontSize = 12.sp, color = Muted, modifier = Modifier.width(130.dp))
+                    Text("Age", fontSize = 12.sp, color = Muted, modifier = Modifier.width(90.dp))
                 }
                 if (owed.isEmpty()) {
                     Text("Nothing received yet. Receive a distributor invoice first.",
-                        fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                        fontSize = 13.sp, color = Muted, modifier = Modifier.padding(8.dp))
                 }
                 owed.forEach { d ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
-                        Text(d.distributor, fontSize = 12.sp, modifier = Modifier.weight(2f))
-                        Text(com.swamendu.cckhata.domain.Paise(d.billedPaise).format(), fontSize = 12.sp, modifier = Modifier.width(120.dp))
-                        Text(com.swamendu.cckhata.domain.Paise(d.paidPaise).format(), fontSize = 12.sp, modifier = Modifier.width(120.dp))
-                        Text(com.swamendu.cckhata.domain.Paise(d.balancePaise).format(), fontSize = 12.sp,
+                        Text(d.distributor, fontSize = 14.sp, modifier = Modifier.weight(2f))
+                        Text(com.swamendu.cckhata.domain.Paise(d.billedPaise).format(), fontSize = 14.sp, modifier = Modifier.width(120.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(d.paidPaise).format(), fontSize = 14.sp, modifier = Modifier.width(120.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(d.balancePaise).format(), fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (d.balancePaise > 0) Warn else Success,
                             modifier = Modifier.width(130.dp))
-                        Text(d.bucket, fontSize = 12.sp, color = Muted, modifier = Modifier.width(90.dp))
+                        Text(d.bucket, fontSize = 14.sp, color = Muted, modifier = Modifier.width(90.dp))
                     }
                 }
             }
@@ -2326,7 +2326,7 @@ private fun PurchasesScreen(db: Db, reload: Int, onChanged: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
-                Text("Record a payment", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Record a payment", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(distributor, { distributor = it }, label = { Text("Distributor") },
@@ -2351,7 +2351,7 @@ private fun PurchasesScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 }
                 if (msg.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
-                    Text(msg, fontSize = 11.sp, color = if (ok) Success else Bad)
+                    Text(msg, fontSize = 13.sp, color = if (ok) Success else Bad)
                 }
             }
         }
@@ -2359,23 +2359,23 @@ private fun PurchasesScreen(db: Db, reload: Int, onChanged: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp)) {
-                Text("Purchase register", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Purchase register", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
-                    Text("Invoice", fontSize = 10.sp, color = Muted, modifier = Modifier.width(160.dp))
-                    Text("Distributor", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(2f))
-                    Text("Date", fontSize = 10.sp, color = Muted, modifier = Modifier.width(110.dp))
-                    Text("Total", fontSize = 10.sp, color = Muted, modifier = Modifier.width(130.dp))
+                    Text("Invoice", fontSize = 12.sp, color = Muted, modifier = Modifier.width(160.dp))
+                    Text("Distributor", fontSize = 12.sp, color = Muted, modifier = Modifier.weight(2f))
+                    Text("Date", fontSize = 12.sp, color = Muted, modifier = Modifier.width(110.dp))
+                    Text("Total", fontSize = 12.sp, color = Muted, modifier = Modifier.width(130.dp))
                 }
                 if (register.isEmpty()) {
-                    Text("No receipts yet", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                    Text("No receipts yet", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(8.dp))
                 }
                 register.forEach { g ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
-                        Text(g.no, fontSize = 12.sp, modifier = Modifier.width(160.dp))
-                        Text(g.distributor, fontSize = 12.sp, modifier = Modifier.weight(2f))
-                        Text(g.date, fontSize = 12.sp, color = Muted, modifier = Modifier.width(110.dp))
-                        Text(com.swamendu.cckhata.domain.Paise(g.totalPaise).format(), fontSize = 12.sp, modifier = Modifier.width(130.dp))
+                        Text(g.no, fontSize = 14.sp, modifier = Modifier.width(160.dp))
+                        Text(g.distributor, fontSize = 14.sp, modifier = Modifier.weight(2f))
+                        Text(g.date, fontSize = 14.sp, color = Muted, modifier = Modifier.width(110.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(g.totalPaise).format(), fontSize = 14.sp, modifier = Modifier.width(130.dp))
                     }
                 }
             }
@@ -2384,17 +2384,17 @@ private fun PurchasesScreen(db: Db, reload: Int, onChanged: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp)) {
-                Text("Payments made", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Payments made", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 if (payments.isEmpty()) {
-                    Text("None yet", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                    Text("None yet", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(8.dp))
                 }
                 payments.forEach { p ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
-                        Text(p.distributor, fontSize = 12.sp, modifier = Modifier.weight(2f))
-                        Text(p.mode, fontSize = 12.sp, color = Muted, modifier = Modifier.width(90.dp))
-                        Text(p.ref, fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1f))
-                        Text(com.swamendu.cckhata.domain.Paise(p.amountPaise).format(), fontSize = 12.sp, modifier = Modifier.width(130.dp))
+                        Text(p.distributor, fontSize = 14.sp, modifier = Modifier.weight(2f))
+                        Text(p.mode, fontSize = 14.sp, color = Muted, modifier = Modifier.width(90.dp))
+                        Text(p.ref, fontSize = 14.sp, color = Muted, modifier = Modifier.weight(1f))
+                        Text(com.swamendu.cckhata.domain.Paise(p.amountPaise).format(), fontSize = 14.sp, modifier = Modifier.width(130.dp))
                     }
                 }
             }
@@ -2433,7 +2433,7 @@ private fun FinanceScreen(db: Db, reload: Int, onChanged: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
-                Text("Add a finance line", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Add a finance line", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(inv, { inv = it }, label = { Text("Invoice") }, singleLine = true, modifier = Modifier.weight(1.6f))
@@ -2460,7 +2460,7 @@ private fun FinanceScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 }
                 if (msg.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
-                    Text(msg, fontSize = 11.sp, color = if (ok) Success else Bad)
+                    Text(msg, fontSize = 13.sp, color = if (ok) Success else Bad)
                 }
             }
         }
@@ -2468,9 +2468,9 @@ private fun FinanceScreen(db: Db, reload: Int, onChanged: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
-                Text("Settle a line", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Settle a line", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Text("The lender has paid. Enter what actually arrived; anything short is the shop's cost.",
-                    fontSize = 10.sp, color = Muted)
+                    fontSize = 12.sp, color = Muted)
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(settleInv, { settleInv = it }, label = { Text("Invoice") },
@@ -2505,24 +2505,24 @@ private fun FinanceScreen(db: Db, reload: Int, onChanged: () -> Unit) {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
-                    Text("Invoice", fontSize = 10.sp, color = Muted, modifier = Modifier.width(160.dp))
-                    Text("Buyer", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1.4f))
-                    Text("Lender", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f))
-                    Text("Financed", fontSize = 10.sp, color = Muted, modifier = Modifier.width(120.dp))
-                    Text("Received", fontSize = 10.sp, color = Muted, modifier = Modifier.width(120.dp))
-                    Text("Status", fontSize = 10.sp, color = Muted, modifier = Modifier.width(100.dp))
+                    Text("Invoice", fontSize = 12.sp, color = Muted, modifier = Modifier.width(160.dp))
+                    Text("Buyer", fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1.4f))
+                    Text("Lender", fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1f))
+                    Text("Financed", fontSize = 12.sp, color = Muted, modifier = Modifier.width(120.dp))
+                    Text("Received", fontSize = 12.sp, color = Muted, modifier = Modifier.width(120.dp))
+                    Text("Status", fontSize = 12.sp, color = Muted, modifier = Modifier.width(100.dp))
                 }
                 if (rows.isEmpty()) {
-                    Text("No finance lines yet", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                    Text("No finance lines yet", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(8.dp))
                 }
                 rows.forEach { f ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
-                        Text(f.inv, fontSize = 12.sp, modifier = Modifier.width(160.dp))
-                        Text(f.buyer, fontSize = 12.sp, modifier = Modifier.weight(1.4f))
-                        Text(f.lender, fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1f))
-                        Text(com.swamendu.cckhata.domain.Paise(f.financedPaise).format(), fontSize = 12.sp, modifier = Modifier.width(120.dp))
-                        Text(com.swamendu.cckhata.domain.Paise(f.receivedPaise).format(), fontSize = 12.sp, modifier = Modifier.width(120.dp))
-                        Text(f.status, fontSize = 12.sp,
+                        Text(f.inv, fontSize = 14.sp, modifier = Modifier.width(160.dp))
+                        Text(f.buyer, fontSize = 14.sp, modifier = Modifier.weight(1.4f))
+                        Text(f.lender, fontSize = 14.sp, color = Muted, modifier = Modifier.weight(1f))
+                        Text(com.swamendu.cckhata.domain.Paise(f.financedPaise).format(), fontSize = 14.sp, modifier = Modifier.width(120.dp))
+                        Text(com.swamendu.cckhata.domain.Paise(f.receivedPaise).format(), fontSize = 14.sp, modifier = Modifier.width(120.dp))
+                        Text(f.status, fontSize = 14.sp,
                             color = if (f.settled) Success else Warn,
                             modifier = Modifier.width(100.dp))
                     }
@@ -2571,13 +2571,13 @@ private fun MasterScreen(db: Db, reload: Int, onChanged: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Models", "Brands", "Distributors", "Vendors").forEachIndexed { i, label ->
                 OutlinedButton(onClick = { tab = i }) {
-                    Text((if (tab == i) "\u25CF " else "\u25CB ") + label, fontSize = 11.sp)
+                    Text((if (tab == i) "\u25CF " else "\u25CB ") + label, fontSize = 13.sp)
                 }
             }
         }
         Spacer(Modifier.height(10.dp))
         if (msg.isNotBlank()) {
-            Text(msg, fontSize = 11.sp, color = if (ok) Success else Bad)
+            Text(msg, fontSize = 13.sp, color = if (ok) Success else Bad)
             Spacer(Modifier.height(6.dp))
         }
 
@@ -2585,7 +2585,7 @@ private fun MasterScreen(db: Db, reload: Int, onChanged: () -> Unit) {
             0 -> {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp)) {
-                        Text("Add or replace a model", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("Add or replace a model", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(6.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(mBrand, { mBrand = it }, label = { Text("Brand") },
@@ -2616,14 +2616,14 @@ private fun MasterScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 Spacer(Modifier.height(12.dp))
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(10.dp)) {
-                        Text("Product matrix - models per brand and category", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("Product matrix - models per brand and category", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(6.dp))
-                        if (matrix.isEmpty()) Text("No models yet.", fontSize = 11.sp, color = Muted)
+                        if (matrix.isEmpty()) Text("No models yet.", fontSize = 13.sp, color = Muted)
                         matrix.forEach { (b, cats) ->
                             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                                Text(b, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(180.dp))
+                                Text(b, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(180.dp))
                                 Text(cats.entries.joinToString("  ·  ") { it.key + " " + it.value },
-                                    fontSize = 12.sp, color = Muted)
+                                    fontSize = 14.sp, color = Muted)
                             }
                         }
                     }
@@ -2632,25 +2632,25 @@ private fun MasterScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(10.dp)) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
-                            Text("Brand", fontSize = 10.sp, color = Muted, modifier = Modifier.width(140.dp))
-                            Text("Model", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(2f))
-                            Text("Category", fontSize = 10.sp, color = Muted, modifier = Modifier.width(120.dp))
-                            Text("HSN", fontSize = 10.sp, color = Muted, modifier = Modifier.width(100.dp))
-                            Text("GST", fontSize = 10.sp, color = Muted, modifier = Modifier.width(70.dp))
-                            Text("Warranty", fontSize = 10.sp, color = Muted, modifier = Modifier.width(100.dp))
+                            Text("Brand", fontSize = 12.sp, color = Muted, modifier = Modifier.width(140.dp))
+                            Text("Model", fontSize = 12.sp, color = Muted, modifier = Modifier.weight(2f))
+                            Text("Category", fontSize = 12.sp, color = Muted, modifier = Modifier.width(120.dp))
+                            Text("HSN", fontSize = 12.sp, color = Muted, modifier = Modifier.width(100.dp))
+                            Text("GST", fontSize = 12.sp, color = Muted, modifier = Modifier.width(70.dp))
+                            Text("Warranty", fontSize = 12.sp, color = Muted, modifier = Modifier.width(100.dp))
                         }
                         if (models.isEmpty()) {
-                            Text("No models yet. Add a brand, then a model.", fontSize = 11.sp, color = Muted,
+                            Text("No models yet. Add a brand, then a model.", fontSize = 13.sp, color = Muted,
                                 modifier = Modifier.padding(8.dp))
                         }
                         models.forEach { m ->
                             Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
-                                Text(m.brand, fontSize = 12.sp, modifier = Modifier.width(140.dp))
-                                Text(m.name, fontSize = 12.sp, modifier = Modifier.weight(2f))
-                                Text(m.category, fontSize = 12.sp, color = Muted, modifier = Modifier.width(120.dp))
-                                Text(m.hsn, fontSize = 12.sp, color = Muted, modifier = Modifier.width(100.dp))
-                                Text(m.gstRate.toInt().toString() + "%", fontSize = 12.sp, modifier = Modifier.width(70.dp))
-                                Text(m.warrantyMonths.toString() + " months", fontSize = 12.sp, color = Muted,
+                                Text(m.brand, fontSize = 14.sp, modifier = Modifier.width(140.dp))
+                                Text(m.name, fontSize = 14.sp, modifier = Modifier.weight(2f))
+                                Text(m.category, fontSize = 14.sp, color = Muted, modifier = Modifier.width(120.dp))
+                                Text(m.hsn, fontSize = 14.sp, color = Muted, modifier = Modifier.width(100.dp))
+                                Text(m.gstRate.toInt().toString() + "%", fontSize = 14.sp, modifier = Modifier.width(70.dp))
+                                Text(m.warrantyMonths.toString() + " months", fontSize = 14.sp, color = Muted,
                                     modifier = Modifier.width(100.dp))
                             }
                         }
@@ -2661,7 +2661,7 @@ private fun MasterScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Card(Modifier.weight(1f)) {
                         Column(Modifier.padding(12.dp)) {
-                            Text("Brands", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("Brands", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(6.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 OutlinedTextField(brand, { brand = it }, label = { Text("Brand") },
@@ -2674,12 +2674,12 @@ private fun MasterScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                                 }) { Text("Add") }
                             }
                             Spacer(Modifier.height(6.dp))
-                            brands.forEach { Text("- " + it, fontSize = 12.sp) }
+                            brands.forEach { Text("- " + it, fontSize = 14.sp) }
                         }
                     }
                     Card(Modifier.weight(1f)) {
                         Column(Modifier.padding(12.dp)) {
-                            Text("Categories", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("Categories", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(6.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 OutlinedTextField(category, { category = it }, label = { Text("Category") },
@@ -2692,7 +2692,7 @@ private fun MasterScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                                 }) { Text("Add") }
                             }
                             Spacer(Modifier.height(6.dp))
-                            categories.forEach { Text("- " + it, fontSize = 12.sp) }
+                            categories.forEach { Text("- " + it, fontSize = 14.sp) }
                         }
                     }
                 }
@@ -2700,9 +2700,9 @@ private fun MasterScreen(db: Db, reload: Int, onChanged: () -> Unit) {
             2 -> {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp)) {
-                        Text("Add a distributor", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("Add a distributor", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         Text("Credit days default to what you already work on.",
-                            fontSize = 10.sp, color = Muted)
+                            fontSize = 12.sp, color = Muted)
                         Spacer(Modifier.height(6.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(dName, { dName = it }, label = { Text("Name") },
@@ -2737,22 +2737,22 @@ private fun MasterScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(10.dp)) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
-                            Text("Name", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(2f))
-                            Text("GSTIN", fontSize = 10.sp, color = Muted, modifier = Modifier.width(200.dp))
-                            Text("Phone", fontSize = 10.sp, color = Muted, modifier = Modifier.width(160.dp))
-                            Text("Credit limit", fontSize = 10.sp, color = Muted, modifier = Modifier.width(150.dp))
-                            Text("Days", fontSize = 10.sp, color = Muted, modifier = Modifier.width(80.dp))
+                            Text("Name", fontSize = 12.sp, color = Muted, modifier = Modifier.weight(2f))
+                            Text("GSTIN", fontSize = 12.sp, color = Muted, modifier = Modifier.width(200.dp))
+                            Text("Phone", fontSize = 12.sp, color = Muted, modifier = Modifier.width(160.dp))
+                            Text("Credit limit", fontSize = 12.sp, color = Muted, modifier = Modifier.width(150.dp))
+                            Text("Days", fontSize = 12.sp, color = Muted, modifier = Modifier.width(80.dp))
                         }
                         if (dists.isEmpty()) {
-                            Text("No distributors yet.", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                            Text("No distributors yet.", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(8.dp))
                         }
                         dists.forEach { d ->
                             Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
-                                Text(d.name, fontSize = 12.sp, modifier = Modifier.weight(2f))
-                                Text(d.gstin, fontSize = 11.sp, color = Muted, modifier = Modifier.width(200.dp))
-                                Text(d.phone, fontSize = 12.sp, color = Muted, modifier = Modifier.width(160.dp))
-                                Text(inr(d.creditLimitPaise), fontSize = 12.sp, modifier = Modifier.width(150.dp))
-                                Text(d.creditDays.toString(), fontSize = 12.sp, modifier = Modifier.width(80.dp))
+                                Text(d.name, fontSize = 14.sp, modifier = Modifier.weight(2f))
+                                Text(d.gstin, fontSize = 13.sp, color = Muted, modifier = Modifier.width(200.dp))
+                                Text(d.phone, fontSize = 14.sp, color = Muted, modifier = Modifier.width(160.dp))
+                                Text(inr(d.creditLimitPaise), fontSize = 14.sp, modifier = Modifier.width(150.dp))
+                                Text(d.creditDays.toString(), fontSize = 14.sp, modifier = Modifier.width(80.dp))
                             }
                         }
                     }
@@ -2761,9 +2761,9 @@ private fun MasterScreen(db: Db, reload: Int, onChanged: () -> Unit) {
             else -> {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp)) {
-                        Text("Add a vendor", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("Add a vendor", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         Text("They take the phones you trade in. Not distributors - they supply no new stock.",
-                            fontSize = 10.sp, color = Muted)
+                            fontSize = 12.sp, color = Muted)
                         Spacer(Modifier.height(6.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(vName, { vName = it }, label = { Text("Name") },
@@ -2789,13 +2789,13 @@ private fun MasterScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(10.dp)) {
                         if (vendors.isEmpty()) {
-                            Text("No vendors yet.", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                            Text("No vendors yet.", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(8.dp))
                         }
                         vendors.forEach { v ->
                             Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
-                                Text(v.name, fontSize = 12.sp, modifier = Modifier.weight(2f))
-                                Text(v.phone, fontSize = 12.sp, color = Muted, modifier = Modifier.width(180.dp))
-                                Text(v.note, fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1f))
+                                Text(v.name, fontSize = 14.sp, modifier = Modifier.weight(2f))
+                                Text(v.phone, fontSize = 14.sp, color = Muted, modifier = Modifier.width(180.dp))
+                                Text(v.note, fontSize = 14.sp, color = Muted, modifier = Modifier.weight(1f))
                             }
                         }
                     }
@@ -2834,29 +2834,29 @@ private fun SerialScreen(db: Db, reload: Int) {
                 val h = hit
                 if (h != null) {
                     Text(h.model, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Ink)
-                    Text(h.serial, fontSize = 11.sp, color = Muted)
+                    Text(h.serial, fontSize = 13.sp, color = Muted)
                     Spacer(Modifier.height(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(30.dp)) {
                         Column {
-                            Text("STATUS", fontSize = 10.sp, color = Muted)
+                            Text("STATUS", fontSize = 12.sp, color = Muted)
                             Text(if (h.sold) "Sold" else "In stock", fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (h.sold) Warn else Success)
                         }
                         Column {
-                            Text("BILL", fontSize = 10.sp, color = Muted)
+                            Text("BILL", fontSize = 12.sp, color = Muted)
                             Text(if (h.inv.isBlank()) "-" else h.inv, fontSize = 14.sp)
                         }
                         Column {
-                            Text("BUYER", fontSize = 10.sp, color = Muted)
+                            Text("BUYER", fontSize = 12.sp, color = Muted)
                             Text(if (h.buyer.isBlank()) "-" else h.buyer + (if (h.phone.isBlank()) "" else "  " + h.phone), fontSize = 14.sp)
                         }
                         Column {
-                            Text("COST", fontSize = 10.sp, color = Muted)
+                            Text("COST", fontSize = 12.sp, color = Muted)
                             Text(com.swamendu.cckhata.domain.Paise(h.costPaise).format(), fontSize = 14.sp)
                         }
                         Column {
-                            Text("WARRANTY TO", fontSize = 10.sp, color = Muted)
+                            Text("WARRANTY TO", fontSize = 12.sp, color = Muted)
                             Text(warranty ?: "-", fontSize = 14.sp)
                         }
                     }
@@ -2864,10 +2864,10 @@ private fun SerialScreen(db: Db, reload: Int) {
                     Text(
                         if (loose.isEmpty()) "No handset with that serial."
                         else loose.size.toString() + " possible matches - type more digits.",
-                        fontSize = 12.sp, color = Warn
+                        fontSize = 14.sp, color = Warn
                     )
                     loose.take(5).forEach { l ->
-                        Text("- " + l.serial + "  " + l.model + "  " + l.status, fontSize = 11.sp, color = Muted)
+                        Text("- " + l.serial + "  " + l.model + "  " + l.status, fontSize = 13.sp, color = Muted)
                     }
                 }
             }
@@ -2876,28 +2876,28 @@ private fun SerialScreen(db: Db, reload: Int) {
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp)) {
-                Text("Recently handled", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Recently handled", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
-                    Text("Serial", fontSize = 10.sp, color = Muted, modifier = Modifier.width(180.dp))
-                    Text("Model", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1.6f))
-                    Text("Status", fontSize = 10.sp, color = Muted, modifier = Modifier.width(100.dp))
-                    Text("Bill", fontSize = 10.sp, color = Muted, modifier = Modifier.width(170.dp))
-                    Text("Buyer", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f))
+                    Text("Serial", fontSize = 12.sp, color = Muted, modifier = Modifier.width(180.dp))
+                    Text("Model", fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1.6f))
+                    Text("Status", fontSize = 12.sp, color = Muted, modifier = Modifier.width(100.dp))
+                    Text("Bill", fontSize = 12.sp, color = Muted, modifier = Modifier.width(170.dp))
+                    Text("Buyer", fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1f))
                 }
                 if (recent.isEmpty()) {
-                    Text("No handsets yet. Receive stock first.", fontSize = 11.sp, color = Muted,
+                    Text("No handsets yet. Receive stock first.", fontSize = 13.sp, color = Muted,
                         modifier = Modifier.padding(8.dp))
                 }
                 recent.forEach { r ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
-                        Text(r.serial, fontSize = 12.sp, modifier = Modifier.width(180.dp))
-                        Text(r.model, fontSize = 12.sp, modifier = Modifier.weight(1.6f))
-                        Text(if (r.sold) "Sold" else "In stock", fontSize = 12.sp,
+                        Text(r.serial, fontSize = 14.sp, modifier = Modifier.width(180.dp))
+                        Text(r.model, fontSize = 14.sp, modifier = Modifier.weight(1.6f))
+                        Text(if (r.sold) "Sold" else "In stock", fontSize = 14.sp,
                             color = if (r.sold) Warn else Success, modifier = Modifier.width(100.dp))
-                        Text(if (r.inv.isBlank()) "-" else r.inv, fontSize = 12.sp, color = Muted,
+                        Text(if (r.inv.isBlank()) "-" else r.inv, fontSize = 14.sp, color = Muted,
                             modifier = Modifier.width(170.dp))
-                        Text(if (r.buyer.isBlank()) "-" else r.buyer, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        Text(if (r.buyer.isBlank()) "-" else r.buyer, fontSize = 14.sp, modifier = Modifier.weight(1f))
                     }
                 }
             }
@@ -2928,7 +2928,7 @@ private fun ReportScreen(db: Db, reload: Int) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Today", "Last 7 days", "Last 30 days").forEachIndexed { i, label ->
                 OutlinedButton(onClick = { period = i }) {
-                    Text((if (period == i) "\u25CF " else "\u25CB ") + label, fontSize = 11.sp)
+                    Text((if (period == i) "\u25CF " else "\u25CB ") + label, fontSize = 13.sp)
                 }
             }
         }
@@ -2951,12 +2951,12 @@ private fun ReportScreen(db: Db, reload: Int) {
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
-                Text("How it was paid", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("How it was paid", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 mix.forEach { (label, amount) ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                        Text(label, fontSize = 12.sp, modifier = Modifier.width(120.dp))
-                        Text(inr(amount), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(label, fontSize = 14.sp, modifier = Modifier.width(120.dp))
+                        Text(inr(amount), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -2965,24 +2965,24 @@ private fun ReportScreen(db: Db, reload: Int) {
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp)) {
-                Text("Day by day", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Day by day", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
-                    Text("Day", fontSize = 10.sp, color = Muted, modifier = Modifier.width(160.dp))
-                    Text("Bills", fontSize = 10.sp, color = Muted, modifier = Modifier.width(90.dp))
-                    Text("Tax", fontSize = 10.sp, color = Muted, modifier = Modifier.width(140.dp))
-                    Text("Sales", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f))
+                    Text("Day", fontSize = 12.sp, color = Muted, modifier = Modifier.width(160.dp))
+                    Text("Bills", fontSize = 12.sp, color = Muted, modifier = Modifier.width(90.dp))
+                    Text("Tax", fontSize = 12.sp, color = Muted, modifier = Modifier.width(140.dp))
+                    Text("Sales", fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1f))
                 }
                 if (days.isEmpty()) {
-                    Text("Nothing sold in this period.", fontSize = 11.sp, color = Muted,
+                    Text("Nothing sold in this period.", fontSize = 13.sp, color = Muted,
                         modifier = Modifier.padding(8.dp))
                 }
                 days.forEach { d ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
-                        Text(d.day, fontSize = 12.sp, modifier = Modifier.width(160.dp))
-                        Text(d.bills.toString(), fontSize = 12.sp, modifier = Modifier.width(90.dp))
-                        Text(inr(d.taxPaise), fontSize = 12.sp, color = Muted, modifier = Modifier.width(140.dp))
-                        Text(inr(d.salesPaise), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                        Text(d.day, fontSize = 14.sp, modifier = Modifier.width(160.dp))
+                        Text(d.bills.toString(), fontSize = 14.sp, modifier = Modifier.width(90.dp))
+                        Text(inr(d.taxPaise), fontSize = 14.sp, color = Muted, modifier = Modifier.width(140.dp))
+                        Text(inr(d.salesPaise), fontSize = 14.sp, fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f))
                     }
                 }
@@ -3006,7 +3006,7 @@ fun OnboardingScreen(db: Db, onDone: () -> Unit) {
             Column(Modifier.padding(20.dp)) {
                 Text("Set up this shop", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Ink)
                 Text("The GSTIN decides the State, and the State decides the tax on every bill.",
-                    fontSize = 11.sp, color = Muted)
+                    fontSize = 13.sp, color = Muted)
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(name, { name = it; err = "" }, label = { Text("Shop name") },
                     singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -3026,7 +3026,7 @@ fun OnboardingScreen(db: Db, onDone: () -> Unit) {
                 Text(
                     if (state == null) "Enter the 15-character GSTIN"
                     else "State " + state + " - " + com.swamendu.cckhata.domain.stateName(state),
-                    fontSize = 11.sp,
+                    fontSize = 13.sp,
                     color = if (state == null) Muted else ShopGreen
                 )
                 Spacer(Modifier.height(12.dp))
@@ -3043,7 +3043,7 @@ fun OnboardingScreen(db: Db, onDone: () -> Unit) {
                 }, modifier = Modifier.fillMaxWidth()) { Text("Save and start") }
                 if (err.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
-                    Text(err, fontSize = 11.sp, color = Bad)
+                    Text(err, fontSize = 13.sp, color = Bad)
                 }
             }
         }
@@ -3072,7 +3072,7 @@ private fun LedgerScreen(db: Db, reload: Int, onChanged: () -> Unit) {
         Spacer(Modifier.height(10.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp)) {
-                Text("Outstanding", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Outstanding", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
                 Row(Modifier.fillMaxWidth()) {
                     Text("Total receivable", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Ink,
@@ -3081,7 +3081,7 @@ private fun LedgerScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                         color = if (total >= 0) ShopGreen else Bad)
                 }
                 Text("Manual khata entries, plus any bill that was not paid in full",
-                    fontSize = 10.sp, color = Muted)
+                    fontSize = 12.sp, color = Muted)
             }
         }
 
@@ -3089,7 +3089,7 @@ private fun LedgerScreen(db: Db, reload: Int, onChanged: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Accounts", "Matrix", "Day book").forEachIndexed { i, label ->
                 OutlinedButton(onClick = { tab = i }) {
-                    Text((if (tab == i) "\u25CF " else "\u25CB ") + label, fontSize = 11.sp)
+                    Text((if (tab == i) "\u25CF " else "\u25CB ") + label, fontSize = 13.sp)
                 }
             }
         }
@@ -3098,26 +3098,26 @@ private fun LedgerScreen(db: Db, reload: Int, onChanged: () -> Unit) {
         if (tab == 2) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(10.dp)) {
-                    Text("Day book - " + entries.size + " entries", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("Day book - " + entries.size + " entries", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
                     if (entries.isEmpty()) {
-                        Text("Nothing has moved yet.", fontSize = 11.sp, color = Muted,
+                        Text("Nothing has moved yet.", fontSize = 13.sp, color = Muted,
                             modifier = Modifier.padding(8.dp))
                     }
                     entries.forEach { e ->
                         Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
                             Column(Modifier.weight(1f)) {
-                                Text(e.party, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(e.party, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                                 Text(e.date + (if (e.note.isBlank()) "" else "  ·  " + e.note),
-                                    fontSize = 10.sp, color = Muted)
+                                    fontSize = 12.sp, color = Muted)
                             }
-                            Text(if (e.debit) "OWES" else "PAID", fontSize = 10.sp,
+                            Text(if (e.debit) "OWES" else "PAID", fontSize = 12.sp,
                                 color = if (e.debit) Bad else ShopGreen, modifier = Modifier.width(70.dp))
-                            Text(inr(e.amtPaise), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                            Text(inr(e.amtPaise), fontSize = 14.sp, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.width(140.dp))
                             OutlinedButton(onClick = {
                                 com.swamendu.cckhata.data.Ledger.remove(db, e.id); onChanged()
-                            }) { Text("x", fontSize = 10.sp) }
+                            }) { Text("x", fontSize = 12.sp) }
                         }
                     }
                 }
@@ -3125,34 +3125,34 @@ private fun LedgerScreen(db: Db, reload: Int, onChanged: () -> Unit) {
         } else {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(10.dp)) {
-                    Text("Parties", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("Parties", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
                     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
-                        Text("Party", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(2f))
+                        Text("Party", fontSize = 12.sp, color = Muted, modifier = Modifier.weight(2f))
                         if (tab == 1) {
-                            Text("Bills", fontSize = 10.sp, color = Muted, modifier = Modifier.width(130.dp))
-                            Text("Khata", fontSize = 10.sp, color = Muted, modifier = Modifier.width(130.dp))
+                            Text("Bills", fontSize = 12.sp, color = Muted, modifier = Modifier.width(130.dp))
+                            Text("Khata", fontSize = 12.sp, color = Muted, modifier = Modifier.width(130.dp))
                         }
-                        Text("Net", fontSize = 10.sp, color = Muted, modifier = Modifier.width(150.dp))
+                        Text("Net", fontSize = 12.sp, color = Muted, modifier = Modifier.width(150.dp))
                     }
                     if (accounts.isEmpty()) {
-                        Text("No party owes anything.", fontSize = 11.sp, color = Muted,
+                        Text("No party owes anything.", fontSize = 13.sp, color = Muted,
                             modifier = Modifier.padding(8.dp))
                     }
                     accounts.forEach { a ->
                         Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
                             Column(Modifier.weight(2f)) {
-                                Text(a.party, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(a.party, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                                 if (tab == 0) {
                                     Text("bills " + inr(a.billsPaise) + "  ·  khata " + inr(a.khataPaise),
-                                        fontSize = 10.sp, color = Muted)
+                                        fontSize = 12.sp, color = Muted)
                                 }
                             }
                             if (tab == 1) {
-                                Text(inr(a.billsPaise), fontSize = 12.sp, modifier = Modifier.width(130.dp))
-                                Text(inr(a.khataPaise), fontSize = 12.sp, modifier = Modifier.width(130.dp))
+                                Text(inr(a.billsPaise), fontSize = 14.sp, modifier = Modifier.width(130.dp))
+                                Text(inr(a.khataPaise), fontSize = 14.sp, modifier = Modifier.width(130.dp))
                             }
-                            Text(inr(a.netPaise), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                            Text(inr(a.netPaise), fontSize = 14.sp, fontWeight = FontWeight.Bold,
                                 color = if (a.netPaise >= 0) ShopGreen else Bad,
                                 modifier = Modifier.width(150.dp))
                         }
@@ -3164,7 +3164,7 @@ private fun LedgerScreen(db: Db, reload: Int, onChanged: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
-                Text("Add entry", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Add entry", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(party, { party = it }, label = { Text("Party") },
@@ -3177,10 +3177,10 @@ private fun LedgerScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { debit = true }) {
-                        Text((if (debit) "\u25CF " else "") + "OWES (DEBIT)", fontSize = 11.sp)
+                        Text((if (debit) "\u25CF " else "") + "OWES (DEBIT)", fontSize = 13.sp)
                     }
                     OutlinedButton(onClick = { debit = false }) {
-                        Text((if (!debit) "\u25CF " else "") + "PAID (CREDIT)", fontSize = 11.sp)
+                        Text((if (!debit) "\u25CF " else "") + "PAID (CREDIT)", fontSize = 13.sp)
                     }
                     Button(onClick = {
                         try {
@@ -3195,7 +3195,7 @@ private fun LedgerScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 }
                 if (msg.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
-                    Text(msg, fontSize = 11.sp, color = if (ok) Success else Bad)
+                    Text(msg, fontSize = 13.sp, color = if (ok) Success else Bad)
                 }
             }
         }
@@ -3228,26 +3228,26 @@ private fun TallyCard(db: Db, reload: Int) {
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
-            Text("For Tally", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("For Tally", fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text("Sales and purchase vouchers this year, in Tally's own import format. " +
-                "Import in Tally with Gateway of Tally, Import Data.", fontSize = 10.sp, color = Muted)
+                "Import in Tally with Gateway of Tally, Import Data.", fontSize = 12.sp, color = Muted)
             Spacer(Modifier.height(8.dp))
 
             OutlinedTextField(
                 value = company,
                 onValueChange = { company = it; com.swamendu.cckhata.data.TallyPrefs.setCompany(db, it) },
-                label = { Text("Company name, exactly as Tally shows it", fontSize = 9.sp) },
+                label = { Text("Company name, exactly as Tally shows it", fontSize = 12.sp) },
                 singleLine = true,
-                textStyle = TextStyle(fontSize = 10.sp),
+                textStyle = TextStyle(fontSize = 12.sp),
                 modifier = Modifier.fillMaxWidth().testTag("tallyCompany")
             )
             Spacer(Modifier.height(6.dp))
             OutlinedTextField(
                 value = salesLedger,
                 onValueChange = { salesLedger = it; com.swamendu.cckhata.data.TallyPrefs.setSalesLedger(db, it) },
-                label = { Text("Sales ledger name", fontSize = 9.sp) },
+                label = { Text("Sales ledger name", fontSize = 12.sp) },
                 singleLine = true,
-                textStyle = TextStyle(fontSize = 10.sp),
+                textStyle = TextStyle(fontSize = 12.sp),
                 modifier = Modifier.fillMaxWidth().testTag("tallySales")
             )
 
@@ -3268,7 +3268,7 @@ private fun TallyCard(db: Db, reload: Int) {
                             msg = "Written to " + f.absolutePath; ok = true
                         } catch (e: Exception) { msg = "Could not: " + (e.message ?: ""); ok = false }
                     }
-                }, modifier = Modifier.testTag("tallySalesExport")) { Text("Sales vouchers", fontSize = 10.sp) }
+                }, modifier = Modifier.testTag("tallySalesExport")) { Text("Sales vouchers", fontSize = 12.sp) }
 
                 OutlinedButton(onClick = {
                     scope.launch {
@@ -3285,7 +3285,7 @@ private fun TallyCard(db: Db, reload: Int) {
                             msg = "Written to " + f.absolutePath; ok = true
                         } catch (e: Exception) { msg = "Could not: " + (e.message ?: ""); ok = false }
                     }
-                }, modifier = Modifier.testTag("tallyPurchaseExport")) { Text("Purchase vouchers", fontSize = 10.sp) }
+                }, modifier = Modifier.testTag("tallyPurchaseExport")) { Text("Purchase vouchers", fontSize = 12.sp) }
 
                 OutlinedButton(onClick = {
                     scope.launch {
@@ -3302,12 +3302,12 @@ private fun TallyCard(db: Db, reload: Int) {
                             msg = "Written to " + f.absolutePath; ok = true
                         } catch (e: Exception) { msg = "Could not: " + (e.message ?: ""); ok = false }
                     }
-                }, modifier = Modifier.testTag("tallyNotesExport")) { Text("Credit and debit notes", fontSize = 10.sp) }
+                }, modifier = Modifier.testTag("tallyNotesExport")) { Text("Credit and debit notes", fontSize = 12.sp) }
             }
 
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(msg, fontSize = 10.sp, color = if (ok) Success else Warn)
+                Text(msg, fontSize = 12.sp, color = if (ok) Success else Warn)
             }
         }
     }
@@ -3333,32 +3333,32 @@ private fun JournalCard(db: Db, reload: Int) {
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
-            Text("Trial balance", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Trial balance", fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text("Every bill and challan as a balanced entry. The two sides must agree, or the book is not a book a CA will accept.",
-                fontSize = 10.sp, color = Muted)
+                fontSize = 12.sp, color = Muted)
             Spacer(Modifier.height(8.dp))
 
             tb.take(8).forEach { b ->
                 Row(Modifier.fillMaxWidth()) {
-                    Text(b.ledger, fontSize = 10.sp, modifier = Modifier.weight(1f))
-                    Text(rupees(b.debitPaise), fontSize = 10.sp, modifier = Modifier.width(90.dp),
+                    Text(b.ledger, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    Text(rupees(b.debitPaise), fontSize = 12.sp, modifier = Modifier.width(90.dp),
                         textAlign = TextAlign.End)
-                    Text(rupees(b.creditPaise), fontSize = 10.sp, modifier = Modifier.width(90.dp),
+                    Text(rupees(b.creditPaise), fontSize = 12.sp, modifier = Modifier.width(90.dp),
                         textAlign = TextAlign.End)
                 }
             }
-            if (tb.size > 8) Text("and " + (tb.size - 8) + " more ledgers", fontSize = 9.sp, color = Muted)
+            if (tb.size > 8) Text("and " + (tb.size - 8) + " more ledgers", fontSize = 12.sp, color = Muted)
 
             Spacer(Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth()) {
-                Text("Total", fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text(rupees(debit), fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                Text("Total", fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(rupees(debit), fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.width(90.dp), textAlign = TextAlign.End)
-                Text(rupees(debit), fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                Text(rupees(debit), fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.width(90.dp), textAlign = TextAlign.End)
             }
             Text(if (net == 0L) "The book balances." else "It does NOT balance: " + rupees(net),
-                fontSize = 10.sp, color = if (net == 0L) Success else Warn)
+                fontSize = 12.sp, color = if (net == 0L) Success else Warn)
 
             Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = {
@@ -3374,11 +3374,11 @@ private fun JournalCard(db: Db, reload: Int) {
                         msg = "Written to " + f.absolutePath; ok = true
                     } catch (e: Exception) { msg = "Could not: " + (e.message ?: ""); ok = false }
                 }
-            }, modifier = Modifier.testTag("writeJournal")) { Text("Write the journal (CSV)", fontSize = 10.sp) }
+            }, modifier = Modifier.testTag("writeJournal")) { Text("Write the journal (CSV)", fontSize = 12.sp) }
 
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(msg, fontSize = 10.sp, color = if (ok) Success else Warn)
+                Text(msg, fontSize = 12.sp, color = if (ok) Success else Warn)
             }
         }
     }
@@ -3415,10 +3415,10 @@ private fun ReportsScreen(db: Db, reload: Int, onChanged: () -> Unit) {
 
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            OutlinedButton(onClick = { offset -= 1 }) { Text("\u2039  Prev", fontSize = 11.sp) }
+            OutlinedButton(onClick = { offset -= 1 }) { Text("\u2039  Prev", fontSize = 13.sp) }
             Text("   " + com.swamendu.cckhata.data.Reports.monthLabel(start) + "   ",
                 fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            OutlinedButton(onClick = { if (offset < 0) offset += 1 }) { Text("Next  \u203a", fontSize = 11.sp) }
+            OutlinedButton(onClick = { if (offset < 0) offset += 1 }) { Text("Next  \u203a", fontSize = 13.sp) }
         }
 
         Spacer(Modifier.height(10.dp))
@@ -3449,15 +3449,15 @@ private fun ReportsScreen(db: Db, reload: Int, onChanged: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
-                Text("B2B / B2C", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("B2B / B2C", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                    Text("B2B (buyer GSTIN)", fontSize = 12.sp, modifier = Modifier.weight(1f))
-                    Text(r.b2bCount.toString() + " bills  " + inr(r.b2bPaise), fontSize = 12.sp)
+                    Text("B2B (buyer GSTIN)", fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    Text(r.b2bCount.toString() + " bills  " + inr(r.b2bPaise), fontSize = 14.sp)
                 }
                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                    Text("B2C", fontSize = 12.sp, modifier = Modifier.weight(1f))
-                    Text(r.b2cCount.toString() + " bills  " + inr(r.b2cPaise), fontSize = 12.sp)
+                    Text("B2C", fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    Text(r.b2cCount.toString() + " bills  " + inr(r.b2cPaise), fontSize = 14.sp)
                 }
             }
         }
@@ -3466,12 +3466,12 @@ private fun ReportsScreen(db: Db, reload: Int, onChanged: () -> Unit) {
             Spacer(Modifier.height(12.dp))
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
-                    Text("Rate-wise", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("Rate-wise", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
                     r.rates.forEach { b ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                            Text("GST " + b.rate.toInt() + "%", fontSize = 12.sp, modifier = Modifier.width(110.dp))
-                            Text(inr(b.taxablePaise) + "  tax " + inr(b.taxPaise), fontSize = 12.sp)
+                            Text("GST " + b.rate.toInt() + "%", fontSize = 14.sp, modifier = Modifier.width(110.dp))
+                            Text(inr(b.taxablePaise) + "  tax " + inr(b.taxPaise), fontSize = 14.sp)
                         }
                     }
                 }
@@ -3481,19 +3481,19 @@ private fun ReportsScreen(db: Db, reload: Int, onChanged: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
-                Text("Profit and expenses", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Profit and expenses", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                    Text("Gross profit (taxable - cost)", fontSize = 12.sp, modifier = Modifier.weight(1f))
-                    Text(inr(r.profitPaise), fontSize = 12.sp)
+                    Text("Gross profit (taxable - cost)", fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    Text(inr(r.profitPaise), fontSize = 14.sp)
                 }
                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                    Text("Expenses", fontSize = 12.sp, modifier = Modifier.weight(1f))
-                    Text(inr(r.expensePaise), fontSize = 12.sp)
+                    Text("Expenses", fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    Text(inr(r.expensePaise), fontSize = 14.sp)
                 }
                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                    Text("Net", fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Text(inr(r.netPaise), fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    Text("Net", fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text(inr(r.netPaise), fontSize = 14.sp, fontWeight = FontWeight.Bold,
                         color = if (r.netPaise >= 0) ShopGreen else Bad)
                 }
                 Spacer(Modifier.height(8.dp))
@@ -3513,7 +3513,7 @@ private fun ReportsScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 }
                 if (msg.isNotBlank()) {
                     Spacer(Modifier.height(6.dp))
-                    Text(msg, fontSize = 11.sp, color = if (ok) Success else Bad)
+                    Text(msg, fontSize = 13.sp, color = if (ok) Success else Bad)
                 }
             }
         }
@@ -3521,9 +3521,9 @@ private fun ReportsScreen(db: Db, reload: Int, onChanged: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
-                Text("Export", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Export", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Text("CSV carries this month's bills: invoice, date, buyer, taxable, tax, total, profit.",
-                    fontSize = 10.sp, color = Muted)
+                    fontSize = 12.sp, color = Muted)
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = {
@@ -3539,14 +3539,14 @@ private fun ReportsScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                         }
                     }) { Text("Export CSV (this month)") }
                 }
-                if (csvOut.isNotBlank()) Text(csvOut, fontSize = 10.sp, color = Muted)
+                if (csvOut.isNotBlank()) Text(csvOut, fontSize = 12.sp, color = Muted)
             }
         }
 
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
-                Text("Sales trend - last 6 months", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Sales trend - last 6 months", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth().height(90.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -3556,7 +3556,7 @@ private fun ReportsScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                             val h = if (peak <= 0) 2 else ((v.toDouble() / peak) * 60).toInt().coerceAtLeast(2)
                             Box(Modifier.fillMaxWidth().height(h.dp).background(ShopGreen.copy(alpha = 0.75f)))
                             Spacer(Modifier.height(3.dp))
-                            Text(label.take(3), fontSize = 9.sp, color = Muted)
+                            Text(label.take(3), fontSize = 12.sp, color = Muted)
                         }
                     }
                 }
@@ -3599,7 +3599,7 @@ fun ShopSettingsScreen(db: Db, reload: Int, who: String, onChanged: () -> Unit) 
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp)) {
-                Text("Business", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Business", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(name, { name = it }, label = { Text("Firm name") },
@@ -3658,7 +3658,7 @@ fun ShopSettingsScreen(db: Db, reload: Int, who: String, onChanged: () -> Unit) 
                         }
                     }, modifier = Modifier.testTag("shopSave")) { Text("Save") }
                     if (msg.isNotBlank()) {
-                        Text(msg, fontSize = 11.sp, color = if (ok) Success else Bad)
+                        Text(msg, fontSize = 13.sp, color = if (ok) Success else Bad)
                     }
                 }
             }
@@ -3667,15 +3667,15 @@ fun ShopSettingsScreen(db: Db, reload: Int, who: String, onChanged: () -> Unit) 
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
-                Text("What is in this database", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("What is in this database", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 counts.chunked(5).forEach { row ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp),
                         horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         row.forEach { (t, n) ->
                             Column(Modifier.weight(1f)) {
-                                Text(t, fontSize = 10.sp, color = Muted)
-                                Text(n.toString(), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                Text(t, fontSize = 12.sp, color = Muted)
+                                Text(n.toString(), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                         repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
@@ -3687,18 +3687,18 @@ fun ShopSettingsScreen(db: Db, reload: Int, who: String, onChanged: () -> Unit) 
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
-                Text("Change log", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Change log", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Text("Append-only: nothing here is ever edited or deleted.",
-                    fontSize = 10.sp, color = Muted)
+                    fontSize = 12.sp, color = Muted)
                 Spacer(Modifier.height(6.dp))
                 if (changes.isEmpty()) {
-                    Text("Nothing recorded yet.", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(6.dp))
+                    Text("Nothing recorded yet.", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(6.dp))
                 }
                 changes.forEach { c ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                        Text(c.who.ifBlank { "-" }, fontSize = 12.sp, modifier = Modifier.width(140.dp))
-                        Text(c.action, fontSize = 12.sp, color = Muted, modifier = Modifier.width(120.dp))
-                        Text(c.detail, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        Text(c.who.ifBlank { "-" }, fontSize = 14.sp, modifier = Modifier.width(140.dp))
+                        Text(c.action, fontSize = 14.sp, color = Muted, modifier = Modifier.width(120.dp))
+                        Text(c.detail, fontSize = 14.sp, modifier = Modifier.weight(1f))
                     }
                 }
             }
@@ -3730,7 +3730,7 @@ private fun DeveloperScreen(db: Db, reload: Int, who: String, dbPath: String, on
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp)) {
-                Text("This install", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("This install", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 listOf(
                     "Version" to d.version,
@@ -3742,8 +3742,8 @@ private fun DeveloperScreen(db: Db, reload: Int, who: String, dbPath: String, on
                     "Machine" to d.os
                 ).forEach { (k, v) ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                        Text(k, fontSize = 11.sp, color = Muted, modifier = Modifier.width(160.dp))
-                        Text(v, fontSize = 11.sp)
+                        Text(k, fontSize = 13.sp, color = Muted, modifier = Modifier.width(160.dp))
+                        Text(v, fontSize = 13.sp)
                     }
                 }
             }
@@ -3752,15 +3752,15 @@ private fun DeveloperScreen(db: Db, reload: Int, who: String, dbPath: String, on
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
-                Text("Row counts", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Row counts", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 d.counts.chunked(5).forEach { row ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp),
                         horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         row.forEach { (t, n) ->
                             Column(Modifier.weight(1f)) {
-                                Text(t, fontSize = 10.sp, color = Muted)
-                                Text(n.toString(), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                Text(t, fontSize = 12.sp, color = Muted)
+                                Text(n.toString(), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                         repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
@@ -3772,10 +3772,10 @@ private fun DeveloperScreen(db: Db, reload: Int, who: String, dbPath: String, on
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
-                Text("Clear transactions", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Clear transactions", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Text("Deletes bills, stock, purchases, ledger, expenses, claims, trade-ins and loans. " +
                     "The shop, its people, its catalogue and its parties stay. The invoice series is never reset.",
-                    fontSize = 10.sp, color = Muted)
+                    fontSize = 12.sp, color = Muted)
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(confirmTxn, { confirmTxn = it }, label = { Text("Type DELETE") },
@@ -3795,9 +3795,9 @@ private fun DeveloperScreen(db: Db, reload: Int, who: String, dbPath: String, on
         Spacer(Modifier.height(10.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
-                Text("Total reset", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Total reset", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Text("Deletes everything, including the shop, its people and the PIN. The app goes back to a fresh install.",
-                    fontSize = 10.sp, color = Bad)
+                    fontSize = 12.sp, color = Bad)
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(confirmAll, { confirmAll = it }, label = { Text("Type DELETE EVERYTHING") },
@@ -3813,7 +3813,7 @@ private fun DeveloperScreen(db: Db, reload: Int, who: String, dbPath: String, on
                 }
                 if (msg.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
-                    Text(msg, fontSize = 11.sp, color = if (ok) Success else Bad)
+                    Text(msg, fontSize = 13.sp, color = if (ok) Success else Bad)
                 }
             }
         }
@@ -3821,16 +3821,16 @@ private fun DeveloperScreen(db: Db, reload: Int, who: String, dbPath: String, on
         Spacer(Modifier.height(12.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
-                Text("Change log", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Change log", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 if (changes.isEmpty()) {
-                    Text("Nothing recorded yet.", fontSize = 11.sp, color = Muted, modifier = Modifier.padding(6.dp))
+                    Text("Nothing recorded yet.", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(6.dp))
                 }
                 changes.forEach { c ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                        Text(c.who.ifBlank { "-" }, fontSize = 12.sp, modifier = Modifier.width(140.dp))
-                        Text(c.action, fontSize = 12.sp, color = Muted, modifier = Modifier.width(180.dp))
-                        Text(c.detail, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        Text(c.who.ifBlank { "-" }, fontSize = 14.sp, modifier = Modifier.width(140.dp))
+                        Text(c.action, fontSize = 14.sp, color = Muted, modifier = Modifier.width(180.dp))
+                        Text(c.detail, fontSize = 14.sp, modifier = Modifier.weight(1f))
                     }
                 }
             }
@@ -3859,35 +3859,35 @@ private fun StockAdjustCard(db: Db, who: String, reload: Int, onChanged: () -> U
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
-            Text("Adjust the count", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Adjust the count", fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text("A miscount is corrected here, never by editing a number. Every change carries a reason and your name.",
-                fontSize = 10.sp, color = Muted)
+                fontSize = 12.sp, color = Muted)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(model, { model = it }, label = { Text("Model") },
                     singleLine = true, modifier = Modifier.width(260.dp))
                 com.swamendu.cckhata.data.StockAdjust.REASONS.forEach { r ->
                     OutlinedButton(onClick = { reason = r }) {
-                        Text((if (reason == r) "\u25CF " else "") + r, fontSize = 10.sp)
+                        Text((if (reason == r) "\u25CF " else "") + r, fontSize = 12.sp)
                     }
                 }
             }
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { apply(-1) }) { Text("\u2212 1", fontSize = 12.sp) }
-                Button(onClick = { apply(+1) }) { Text("+ 1", fontSize = 12.sp) }
-                if (msg.isNotBlank()) Text(msg, fontSize = 11.sp, color = if (ok) Success else Bad)
+                OutlinedButton(onClick = { apply(-1) }) { Text("\u2212 1", fontSize = 14.sp) }
+                Button(onClick = { apply(+1) }) { Text("+ 1", fontSize = 14.sp) }
+                if (msg.isNotBlank()) Text(msg, fontSize = 13.sp, color = if (ok) Success else Bad)
             }
             if (history.isNotEmpty()) {
                 Spacer(Modifier.height(10.dp))
-                Text("Recent adjustments", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Muted)
+                Text("Recent adjustments", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Muted)
                 history.forEach { h ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                        Text(h.model, fontSize = 11.sp, modifier = Modifier.width(220.dp))
-                        Text((if (h.delta > 0) "+" else "") + h.delta, fontSize = 11.sp,
+                        Text(h.model, fontSize = 13.sp, modifier = Modifier.width(220.dp))
+                        Text((if (h.delta > 0) "+" else "") + h.delta, fontSize = 13.sp,
                             color = if (h.delta > 0) ShopGreen else Bad, modifier = Modifier.width(50.dp))
-                        Text(h.reason, fontSize = 11.sp, color = Muted, modifier = Modifier.weight(1f))
-                        Text(h.by.ifBlank { "-" }, fontSize = 11.sp, color = Muted, modifier = Modifier.width(120.dp))
+                        Text(h.reason, fontSize = 13.sp, color = Muted, modifier = Modifier.weight(1f))
+                        Text(h.by.ifBlank { "-" }, fontSize = 13.sp, color = Muted, modifier = Modifier.width(120.dp))
                     }
                 }
             }
@@ -3910,9 +3910,9 @@ private fun PriceHistoryCard(db: Db, reload: Int) {
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
-            Text("Price history", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Price history", fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text("A new price closes the old one the day before. Nothing is overwritten, so an old bill can always be explained.",
-                fontSize = 10.sp, color = Muted)
+                fontSize = 12.sp, color = Muted)
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(sku, { sku = it }, label = { Text("Model") },
@@ -3923,21 +3923,21 @@ private fun PriceHistoryCard(db: Db, reload: Int) {
             if (shown.isNotBlank()) {
                 Spacer(Modifier.height(8.dp))
                 if (p == null) {
-                    Text("No dated price for $shown.", fontSize = 11.sp, color = Muted)
+                    Text("No dated price for $shown.", fontSize = 13.sp, color = Muted)
                 } else {
                     Text("In force now:  MOP " + inr(p.mopPaise) + "   Cash " + inr(p.cashPaise) +
                         "   Card " + inr(p.cardPaise) + "   Finance " + inr(p.financePaise),
-                        fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Success)
+                        fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Success)
                 }
                 periods.forEach { h ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                        Text(if (h.open) "open" else "closed", fontSize = 10.sp,
+                        Text(if (h.open) "open" else "closed", fontSize = 12.sp,
                             color = if (h.open) ShopGreen else Muted, modifier = Modifier.width(60.dp))
                         Text(java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.ENGLISH)
-                            .format(java.util.Date(h.validFrom)), fontSize = 11.sp, modifier = Modifier.width(100.dp))
-                        Text(inr(h.mopPaise), fontSize = 11.sp, modifier = Modifier.width(110.dp))
-                        Text(inr(h.cashPaise), fontSize = 11.sp, modifier = Modifier.width(110.dp))
-                        Text(h.source, fontSize = 10.sp, color = Muted)
+                            .format(java.util.Date(h.validFrom)), fontSize = 13.sp, modifier = Modifier.width(100.dp))
+                        Text(inr(h.mopPaise), fontSize = 13.sp, modifier = Modifier.width(110.dp))
+                        Text(inr(h.cashPaise), fontSize = 13.sp, modifier = Modifier.width(110.dp))
+                        Text(h.source, fontSize = 12.sp, color = Muted)
                     }
                 }
             }
@@ -3962,10 +3962,10 @@ private fun HsnRateCard(db: Db, reload: Int, onChanged: () -> Unit) {
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
-            Text("HSN rates", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("HSN rates", fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text("A rate change closes the old one the day before. A code with no rate on record is listed below - " +
                 "those are the ones a return would quietly take the default for.",
-                fontSize = 10.sp, color = Muted)
+                fontSize = 12.sp, color = Muted)
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(hsn, { hsn = it }, label = { Text("HSN") },
@@ -3988,20 +3988,20 @@ private fun HsnRateCard(db: Db, reload: Int, onChanged: () -> Unit) {
             }
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(msg, fontSize = 11.sp, color = if (ok) Success else Bad)
+                Text(msg, fontSize = 13.sp, color = if (ok) Success else Bad)
             }
             if (unrated.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
-                Text("No rate on record: " + unrated.joinToString(", "), fontSize = 11.sp, color = Warn)
+                Text("No rate on record: " + unrated.joinToString(", "), fontSize = 13.sp, color = Warn)
             }
             if (current.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 current.take(12).forEach { r ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                        Text(r.hsn, fontSize = 11.sp, modifier = Modifier.width(140.dp))
-                        Text(r.rate.toInt().toString() + "%", fontSize = 11.sp,
+                        Text(r.hsn, fontSize = 13.sp, modifier = Modifier.width(140.dp))
+                        Text(r.rate.toInt().toString() + "%", fontSize = 13.sp,
                             fontWeight = FontWeight.Bold, modifier = Modifier.width(70.dp))
-                        Text(r.note, fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f))
+                        Text(r.note, fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1f))
                     }
                 }
             }
@@ -4024,9 +4024,9 @@ private fun PurchaseEntryCard(db: Db, reload: Int, onChanged: () -> Unit) {
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
-            Text("Purchase without a challan", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Purchase without a challan", fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text("Stock bought off another dealer, with only a bill. The goods still go on the shelf and the money is still owed.",
-                fontSize = 10.sp, color = Muted)
+                fontSize = 12.sp, color = Muted)
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(distributor, { distributor = it }, label = { Text("Bought from") },
@@ -4071,7 +4071,7 @@ private fun PurchaseEntryCard(db: Db, reload: Int, onChanged: () -> Unit) {
             }
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(msg, fontSize = 11.sp, color = if (ok) Success else Bad)
+                Text(msg, fontSize = 13.sp, color = if (ok) Success else Bad)
             }
         }
     }
@@ -4092,9 +4092,9 @@ private fun WarrantyCard(db: Db, reload: Int, onChanged: () -> Unit) {
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
-            Text("Warranty replacement", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Warranty replacement", fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text("A defective unit goes back and a replacement comes in. No bill is raised: stock moves, no revenue, no tax.",
-                fontSize = 10.sp, color = Muted)
+                fontSize = 12.sp, color = Muted)
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(outSerial, { outSerial = it }, label = { Text("Defective serial") },
@@ -4129,17 +4129,17 @@ private fun WarrantyCard(db: Db, reload: Int, onChanged: () -> Unit) {
             }
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(msg, fontSize = 11.sp, color = if (ok) Success else Bad)
+                Text(msg, fontSize = 13.sp, color = if (ok) Success else Bad)
             }
             if (claims.isNotEmpty()) {
                 Spacer(Modifier.height(10.dp))
                 claims.forEach { c ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                        Text(c.outSerial, fontSize = 11.sp, modifier = Modifier.width(190.dp))
-                        Text(if (c.inSerial.isBlank()) "awaiting" else c.inSerial, fontSize = 11.sp,
+                        Text(c.outSerial, fontSize = 13.sp, modifier = Modifier.width(190.dp))
+                        Text(if (c.inSerial.isBlank()) "awaiting" else c.inSerial, fontSize = 13.sp,
                             color = if (c.inSerial.isBlank()) Warn else Success, modifier = Modifier.width(190.dp))
-                        Text(c.customerName, fontSize = 11.sp, color = Muted, modifier = Modifier.weight(1f))
-                        Text(c.claimNo, fontSize = 11.sp, color = Muted, modifier = Modifier.width(120.dp))
+                        Text(c.customerName, fontSize = 13.sp, color = Muted, modifier = Modifier.weight(1f))
+                        Text(c.claimNo, fontSize = 13.sp, color = Muted, modifier = Modifier.width(120.dp))
                     }
                 }
             }
@@ -4156,10 +4156,10 @@ private fun ImportCard(db: Db, onChanged: () -> Unit) {
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
-            Text("Import a sales register", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Import a sales register", fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text("Paste a register from another billing system (CSV or tab separated). " +
                 "Nothing is written until you press Import.",
-                fontSize = 10.sp, color = Muted)
+                fontSize = 12.sp, color = Muted)
             Spacer(Modifier.height(6.dp))
             OutlinedTextField(text, { text = it; plan = null },
                 label = { Text("Bill Number, Date, Product Name, Product Value, ...") },
@@ -4188,28 +4188,28 @@ private fun ImportCard(db: Db, onChanged: () -> Unit) {
             if (p != null) {
                 Spacer(Modifier.height(8.dp))
                 if (!p.ok) {
-                    Text(p.error, fontSize = 11.sp, color = Bad)
+                    Text(p.error, fontSize = 13.sp, color = Bad)
                     Text("A sales register needs a header row with Bill Number, Product Name and Product Value.",
-                        fontSize = 10.sp, color = Muted)
+                        fontSize = 12.sp, color = Muted)
                 } else {
                     Text("Found: " + p.bills.size + " bills, " + p.products + " products, " + p.phones + " customers",
-                        fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Success)
-                    if (p.zeroValue > 0) Text(p.zeroValue.toString() + " row(s) with no value", fontSize = 10.sp, color = Warn)
-                    if (p.noBrand > 0) Text(p.noBrand.toString() + " row(s) with no brand - filed as OTHER", fontSize = 10.sp, color = Warn)
-                    if (p.duplicateSerials > 0) Text(p.duplicateSerials.toString() + " serial(s) used twice", fontSize = 10.sp, color = Warn)
+                        fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Success)
+                    if (p.zeroValue > 0) Text(p.zeroValue.toString() + " row(s) with no value", fontSize = 12.sp, color = Warn)
+                    if (p.noBrand > 0) Text(p.noBrand.toString() + " row(s) with no brand - filed as OTHER", fontSize = 12.sp, color = Warn)
+                    if (p.duplicateSerials > 0) Text(p.duplicateSerials.toString() + " serial(s) used twice", fontSize = 12.sp, color = Warn)
                     p.bills.take(6).forEach { b ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 1.dp)) {
-                            Text(b.inv, fontSize = 11.sp, modifier = Modifier.width(140.dp))
-                            Text(b.date, fontSize = 11.sp, modifier = Modifier.width(100.dp))
-                            Text(b.name, fontSize = 11.sp, color = Muted, modifier = Modifier.weight(1f))
-                            Text(b.lines.size.toString() + " line(s)", fontSize = 11.sp, color = Muted)
+                            Text(b.inv, fontSize = 13.sp, modifier = Modifier.width(140.dp))
+                            Text(b.date, fontSize = 13.sp, modifier = Modifier.width(100.dp))
+                            Text(b.name, fontSize = 13.sp, color = Muted, modifier = Modifier.weight(1f))
+                            Text(b.lines.size.toString() + " line(s)", fontSize = 13.sp, color = Muted)
                         }
                     }
                 }
             }
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(msg, fontSize = 11.sp, color = if (ok) Success else Bad)
+                Text(msg, fontSize = 13.sp, color = if (ok) Success else Bad)
             }
         }
     }
@@ -4229,10 +4229,10 @@ private fun AutoBackupCard(db: Db) {
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
-            Text("Automatic backups", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Automatic backups", fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text("A copy is taken once every twenty hours - not twenty-four, so a shop that opens early " +
                 "still gets its copy that morning. The newest seven are kept.",
-                fontSize = 10.sp, color = Muted)
+                fontSize = 12.sp, color = Muted)
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = {
@@ -4241,7 +4241,7 @@ private fun AutoBackupCard(db: Db) {
                     else { ok = true; msg = "Wrote " + f.name }
                     onChanged()
                 }) { Text("Take a copy now") }
-                Text(if (due) "A copy is due" else "Up to date", fontSize = 11.sp,
+                Text(if (due) "A copy is due" else "Up to date", fontSize = 13.sp,
                     color = if (due) Warn else Success,
                     modifier = Modifier.align(androidx.compose.ui.Alignment.CenterVertically))
             }
@@ -4249,20 +4249,20 @@ private fun AutoBackupCard(db: Db) {
                 Spacer(Modifier.height(8.dp))
                 files.take(7).forEach { f ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 1.dp)) {
-                        Text(f.name, fontSize = 11.sp, modifier = Modifier.weight(1f))
-                        Text((f.length() / 1024).toString() + " KB", fontSize = 11.sp, color = Muted)
+                        Text(f.name, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                        Text((f.length() / 1024).toString() + " KB", fontSize = 13.sp, color = Muted)
                     }
                 }
             }
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(msg, fontSize = 11.sp, color = if (ok) Success else Bad)
+                Text(msg, fontSize = 13.sp, color = if (ok) Success else Bad)
             }
             Spacer(Modifier.height(12.dp))
-            Text("Merge from another PC", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Merge from another PC", fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text("Brings in what this machine does not have and touches nothing it already does. " +
                 "Matched on phone number, IMEI and invoice number - never on a row id.",
-                fontSize = 10.sp, color = Muted)
+                fontSize = 12.sp, color = Muted)
             Spacer(Modifier.height(6.dp))
             OutlinedTextField(mergeText, { mergeText = it; report = null },
                 label = { Text("Paste the backup text from the other PC") },
@@ -4276,10 +4276,10 @@ private fun AutoBackupCard(db: Db) {
             val r = report
             if (r != null) {
                 Spacer(Modifier.height(6.dp))
-                if (!r.ok) Text(r.error, fontSize = 11.sp, color = Bad)
+                if (!r.ok) Text(r.error, fontSize = 13.sp, color = Bad)
                 else Text("Brought in " + r.customers + " customers, " + r.units + " units, " +
                     r.bills + " bills. Left alone: " + r.skipped + ".",
-                    fontSize = 11.sp, color = Success)
+                    fontSize = 13.sp, color = Success)
             }
         }
     }
@@ -4299,10 +4299,10 @@ private fun PriceDropsCard(db: Db) {
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
-            Text("Price drops", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Price drops", fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text("When a brand cuts the dealer price, the difference is claimed on the units still on the shelf. " +
                 "A rise is not a claim.",
-                fontSize = 10.sp, color = Muted)
+                fontSize = 12.sp, color = Muted)
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(sku, { sku = it }, label = { Text("SKU") },
@@ -4328,21 +4328,21 @@ private fun PriceDropsCard(db: Db) {
             }
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(msg, fontSize = 11.sp, color = if (ok) Success else Bad)
+                Text(msg, fontSize = 13.sp, color = if (ok) Success else Bad)
             }
             if (drops.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 Text("To claim: " + com.swamendu.cckhata.domain.Paise(total).format(),
-                    fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Success)
+                    fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Success)
                 drops.forEach { d ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 1.dp)) {
-                        Text(d.sku, fontSize = 11.sp, modifier = Modifier.width(120.dp))
+                        Text(d.sku, fontSize = 13.sp, modifier = Modifier.width(120.dp))
                         Text(com.swamendu.cckhata.domain.Paise(d.oldDpPaise).format() + " to " +
                             com.swamendu.cckhata.domain.Paise(d.newDpPaise).format(),
-                            fontSize = 11.sp, color = Muted, modifier = Modifier.weight(1f))
-                        Text(d.heldUnits.toInt().toString() + " held", fontSize = 11.sp,
+                            fontSize = 13.sp, color = Muted, modifier = Modifier.weight(1f))
+                        Text(d.heldUnits.toInt().toString() + " held", fontSize = 13.sp,
                             color = Muted, modifier = Modifier.width(80.dp))
-                        Text(com.swamendu.cckhata.domain.Paise(d.claimPaise).format(), fontSize = 11.sp,
+                        Text(com.swamendu.cckhata.domain.Paise(d.claimPaise).format(), fontSize = 13.sp,
                             fontWeight = FontWeight.Bold, color = Success)
                     }
                 }
@@ -4365,10 +4365,10 @@ fun CreditNotesCard(db: Db, start: Long, end: Long, onChanged: () -> Unit) {
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
-            Text("Credit notes", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Credit notes", fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text("A wrong bill from a filed month needs a credit note, not a cancellation. " +
                 "It reverses the bill's exact tax, in the month it is issued.",
-                fontSize = 10.sp, color = Muted)
+                fontSize = 12.sp, color = Muted)
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(inv, { inv = it }, label = { Text("Bill number") },
@@ -4390,23 +4390,23 @@ fun CreditNotesCard(db: Db, start: Long, end: Long, onChanged: () -> Unit) {
             }
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(msg, fontSize = 11.sp, color = if (ok) Success else Bad)
+                Text(msg, fontSize = 13.sp, color = if (ok) Success else Bad)
             }
             if (notes.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 notes.forEach { n ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 1.dp)) {
-                        Text(n.cnNo, fontSize = 11.sp, modifier = Modifier.width(180.dp))
-                        Text(n.billInv, fontSize = 11.sp, color = Muted, modifier = Modifier.width(150.dp))
-                        Text(n.reason, fontSize = 11.sp, color = Muted, modifier = Modifier.weight(1f))
+                        Text(n.cnNo, fontSize = 13.sp, modifier = Modifier.width(180.dp))
+                        Text(n.billInv, fontSize = 13.sp, color = Muted, modifier = Modifier.width(150.dp))
+                        Text(n.reason, fontSize = 13.sp, color = Muted, modifier = Modifier.weight(1f))
                         Text("\u2212" + com.swamendu.cckhata.domain.Paise(n.totalPaise).format(),
-                            fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Warn)
+                            fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Warn)
                     }
                 }
                 Spacer(Modifier.height(6.dp))
                 Text("Less credit notes: \u2212" + com.swamendu.cckhata.domain.Paise(cnTaxable).format() +
                     " taxable, \u2212" + com.swamendu.cckhata.domain.Paise(cnTax).format() + " tax",
-                    fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Warn)
+                    fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Warn)
             }
         }
     }
@@ -4429,10 +4429,10 @@ private fun BranchesCard(db: Db, onChanged: () -> Unit) {
         Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Outlets", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("Outlets", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Text(if (multi) "This shop bills from more than one counter. Each has its own GSTIN and its own invoice series."
                         else "One outlet. Invoices are numbered " + (active?.code ?: "S01") + "/2627/00001, with no second series.",
-                        fontSize = 10.sp, color = Muted)
+                        fontSize = 12.sp, color = Muted)
                 }
                 androidx.compose.material3.Switch(checked = multi, onCheckedChange = {
                     multi = it
@@ -4446,14 +4446,14 @@ private fun BranchesCard(db: Db, onChanged: () -> Unit) {
                 branches.forEach { b ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp),
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Text(if (b.code == active?.code) "\u2714 " else "   ", fontSize = 12.sp)
-                        Text(b.code + " \u00b7 " + b.name, fontSize = 11.sp, modifier = Modifier.weight(1f), maxLines = 1)
-                        Text("next " + b.nextSerial, fontSize = 10.sp, color = Muted)
+                        Text(if (b.code == active?.code) "\u2714 " else "   ", fontSize = 14.sp)
+                        Text(b.code + " \u00b7 " + b.name, fontSize = 13.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                        Text("next " + b.nextSerial, fontSize = 12.sp, color = Muted)
                         if (b.code != active?.code) {
                             OutlinedButton(onClick = {
                                 com.swamendu.cckhata.data.Branches.setActive(db, b.code)
                                 reload++; onChanged()
-                            }, modifier = Modifier.testTag("use" + b.code)) { Text("Bill from this", fontSize = 10.sp) }
+                            }, modifier = Modifier.testTag("use" + b.code)) { Text("Bill from this", fontSize = 12.sp) }
                         }
                     }
                 }
@@ -4480,7 +4480,7 @@ private fun BranchesCard(db: Db, onChanged: () -> Unit) {
             }
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(msg, fontSize = 11.sp, color = if (ok) Success else Bad)
+                Text(msg, fontSize = 13.sp, color = if (ok) Success else Bad)
             }
         }
     }
@@ -4496,14 +4496,14 @@ private fun QrSwitchCard(db: Db, onChanged: () -> Unit) {
         Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Payment code on the bill", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("Payment code on the bill", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Text(
                         when {
                             upi.isBlank() -> "Set a UPI id above first - a code with nothing in it is worse than none."
                             on -> "The invoice carries a UPI code for " + upi + " with the bill's own amount."
                             else -> "The invoice carries no payment code."
                         },
-                        fontSize = 10.sp, color = if (upi.isBlank()) Warn else Muted)
+                        fontSize = 12.sp, color = if (upi.isBlank()) Warn else Muted)
                 }
                 androidx.compose.material3.Switch(
                     checked = on && upi.isNotBlank(),
@@ -4532,30 +4532,30 @@ private fun ClaimsCard(db: Db, onChanged: () -> Unit) {
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
-            Text("Claims", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Claims", fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text("What the brands owe. Tap a claim to move it along: eligible, then uploaded to the brand, then claimed, then settled.",
-                fontSize = 10.sp, color = Muted)
+                fontSize = 12.sp, color = Muted)
             if (totals.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     com.swamendu.cckhata.data.Schemes.CLAIM_STATES.forEach { st ->
                         val v = totals[st] ?: 0L
                         if (v > 0) Text(st.lowercase().replaceFirstChar { it.uppercase() } + " " + inr(v),
-                            fontSize = 10.sp, color = if (st == "SETTLED") ShopGreen else Muted)
+                            fontSize = 12.sp, color = if (st == "SETTLED") ShopGreen else Muted)
                     }
                 }
             }
             Spacer(Modifier.height(8.dp))
             if (claims.isEmpty()) {
-                Text("No claims yet - a scheme pays only on the bills that qualify.", fontSize = 10.sp, color = Muted)
+                Text("No claims yet - a scheme pays only on the bills that qualify.", fontSize = 12.sp, color = Muted)
             }
             claims.forEach { c ->
                 val next = com.swamendu.cckhata.data.Schemes.nextClaimStatus(c.status)
                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp),
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Text(c.inv, fontSize = 10.sp, modifier = Modifier.width(130.dp), maxLines = 1)
-                    Text(inr(c.amountPaise), fontSize = 11.sp, modifier = Modifier.width(110.dp))
-                    Text(c.status, fontSize = 10.sp,
+                    Text(c.inv, fontSize = 12.sp, modifier = Modifier.width(130.dp), maxLines = 1)
+                    Text(inr(c.amountPaise), fontSize = 13.sp, modifier = Modifier.width(110.dp))
+                    Text(c.status, fontSize = 12.sp,
                         color = if (c.status == "SETTLED") ShopGreen else if (c.status == "CLAIMED") Blue else Muted,
                         modifier = Modifier.weight(1f))
                     if (next != null) {
@@ -4567,15 +4567,15 @@ private fun ClaimsCard(db: Db, onChanged: () -> Unit) {
                             } catch (e: Exception) {
                                 msg = "Could not move it: " + (e.message ?: e.toString())
                             }
-                        }, modifier = Modifier.testTag("claim" + c.id)) { Text("Mark " + next.lowercase(), fontSize = 10.sp) }
+                        }, modifier = Modifier.testTag("claim" + c.id)) { Text("Mark " + next.lowercase(), fontSize = 12.sp) }
                     } else {
-                        Text("settled", fontSize = 10.sp, color = Success)
+                        Text("settled", fontSize = 12.sp, color = Success)
                     }
                 }
             }
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(msg, fontSize = 10.sp, color = Muted)
+                Text(msg, fontSize = 12.sp, color = Muted)
             }
         }
     }
@@ -4595,31 +4595,31 @@ private fun CoverageCard(db: Db, onChanged: () -> Unit) {
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
-            Text("Distributor coverage", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Distributor coverage", fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text("Which distributor supplies which brand. A brand nobody supplies cannot be received.",
-                fontSize = 10.sp, color = Muted)
+                fontSize = 12.sp, color = Muted)
             Spacer(Modifier.height(8.dp))
 
-            if (grouped.isEmpty()) Text("Nothing recorded yet.", fontSize = 10.sp, color = Muted)
+            if (grouped.isEmpty()) Text("Nothing recorded yet.", fontSize = 12.sp, color = Muted)
             grouped.forEach { (d, rows) ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 2.dp),
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Text(d, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(150.dp))
+                    Text(d, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(150.dp))
                     Text(rows.joinToString("  ·  ") { r ->
                         r.second.first() + " " + (if (r.third.isBlank()) "" else "(" + r.third + ")")
-                    }, fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f))
+                    }, fontSize = 12.sp, color = Muted, modifier = Modifier.weight(1f))
                     rows.forEach { r ->
                         androidx.compose.material3.TextButton(onClick = {
                             com.swamendu.cckhata.data.DistBrands.remove(db, r.first, r.second)
                             reload++; onChanged()
-                        }, modifier = Modifier.testTag("covDel" + r.first + r.second)) { Text("x " + r.second, fontSize = 9.sp) }
+                        }, modifier = Modifier.testTag("covDel" + r.first + r.second)) { Text("x " + r.second, fontSize = 12.sp) }
                     }
                 }
             }
 
             if (uncovered.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
-                Text("Nobody supplies: " + uncovered.joinToString(", "), fontSize = 10.sp, color = Warn)
+                Text("Nobody supplies: " + uncovered.joinToString(", "), fontSize = 12.sp, color = Warn)
             }
 
             Spacer(Modifier.height(8.dp))
@@ -4642,7 +4642,7 @@ private fun CoverageCard(db: Db, onChanged: () -> Unit) {
             }
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(msg, fontSize = 10.sp, color = Muted)
+                Text(msg, fontSize = 12.sp, color = Muted)
             }
         }
     }
@@ -4657,40 +4657,40 @@ private fun RepairCard(db: Db, onChanged: () -> Unit) {
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
-            Text("Repair", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Repair", fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text("For when a restore, a merge or an old version has left a total that does not add up. Each tool says what it changed.",
-                fontSize = 10.sp, color = Muted)
+                fontSize = 12.sp, color = Muted)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = {
                     try { said = listOf(com.swamendu.cckhata.data.Repair.customers(db)); onChanged() }
                     catch (e: Exception) { msg = "Could not: " + (e.message ?: e.toString()) }
-                }, modifier = Modifier.testTag("repairCustomers")) { Text("Rebuild customers", fontSize = 10.sp) }
+                }, modifier = Modifier.testTag("repairCustomers")) { Text("Rebuild customers", fontSize = 12.sp) }
                 OutlinedButton(onClick = {
                     try { said = listOf(com.swamendu.cckhata.data.Repair.salesDay(db)); onChanged() }
                     catch (e: Exception) { msg = "Could not: " + (e.message ?: e.toString()) }
-                }, modifier = Modifier.testTag("repairSalesDay")) { Text("Rebuild daily totals", fontSize = 10.sp) }
+                }, modifier = Modifier.testTag("repairSalesDay")) { Text("Rebuild daily totals", fontSize = 12.sp) }
                 OutlinedButton(onClick = {
                     try { said = listOf(com.swamendu.cckhata.data.Repair.taxFromLines(db)); onChanged() }
                     catch (e: Exception) { msg = "Could not: " + (e.message ?: e.toString()) }
-                }, modifier = Modifier.testTag("repairTax")) { Text("Recompute tax", fontSize = 10.sp) }
+                }, modifier = Modifier.testTag("repairTax")) { Text("Recompute tax", fontSize = 12.sp) }
                 OutlinedButton(onClick = {
                     try { said = listOf(com.swamendu.cckhata.data.Repair.challanGst(db)); onChanged() }
                     catch (e: Exception) { msg = "Could not: " + (e.message ?: e.toString()) }
-                }, modifier = Modifier.testTag("repairChallanGst")) { Text("GST on old challans", fontSize = 10.sp) }
+                }, modifier = Modifier.testTag("repairChallanGst")) { Text("GST on old challans", fontSize = 12.sp) }
                 Button(onClick = {
                     try { said = com.swamendu.cckhata.data.Repair.all(db); onChanged() }
                     catch (e: Exception) { msg = "Could not: " + (e.message ?: e.toString()) }
-                }, modifier = Modifier.testTag("repairAll")) { Text("Repair everything", fontSize = 10.sp) }
+                }, modifier = Modifier.testTag("repairAll")) { Text("Repair everything", fontSize = 12.sp) }
             }
             said.forEach { d ->
                 Spacer(Modifier.height(4.dp))
-                Text(d.tool + ": " + d.note, fontSize = 10.sp,
+                Text(d.tool + ": " + d.note, fontSize = 12.sp,
                     color = if (d.changed > 0) ShopGreen else Muted)
             }
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(4.dp))
-                Text(msg, fontSize = 10.sp, color = Bad)
+                Text(msg, fontSize = 12.sp, color = Bad)
             }
         }
     }
@@ -4707,24 +4707,24 @@ private fun CrashCard(root: java.io.File) {
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
-            Text("Crash reports", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Crash reports", fontSize = 13.sp, fontWeight = FontWeight.Bold)
             if (files.isEmpty()) {
-                Text("None. Nothing has fallen over on this machine.", fontSize = 10.sp, color = Success)
+                Text("None. Nothing has fallen over on this machine.", fontSize = 12.sp, color = Success)
             } else {
                 Text(files.size.toString() + " kept in " + com.swamendu.cckhata.data.CrashLog.dir(root).absolutePath,
-                    fontSize = 10.sp, color = Muted)
+                    fontSize = 12.sp, color = Muted)
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { show = !show }, modifier = Modifier.testTag("crashShow")) {
-                        Text(if (show) "Hide" else "Read the last one", fontSize = 10.sp)
+                        Text(if (show) "Hide" else "Read the last one", fontSize = 12.sp)
                     }
                     OutlinedButton(onClick = {
                         com.swamendu.cckhata.data.CrashLog.clear(root); reload++
-                    }, modifier = Modifier.testTag("crashClear")) { Text("Clear them", fontSize = 10.sp) }
+                    }, modifier = Modifier.testTag("crashClear")) { Text("Clear them", fontSize = 12.sp) }
                 }
                 if (show) {
                     Spacer(Modifier.height(6.dp))
-                    Text(text.take(4000), fontSize = 9.sp, color = Ink,
+                    Text(text.take(4000), fontSize = 12.sp, color = Ink,
                         modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp)
                             .verticalScroll(rememberScrollState()))
                 }
@@ -4746,12 +4746,12 @@ private fun ReturnsCard(db: Db, reload: Int, onChanged: () -> Unit) {
         Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Returns to distributors", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("Returns to distributors", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Text(
                         if (notes.isEmpty()) "Nothing has gone back. A faulty handset returned to the distributor is recorded here, so the amount comes off what you owe."
                         else com.swamendu.cckhata.domain.Paise(total).format() + " in " + notes.size +
                             " return(s), already taken off the dues above.",
-                        fontSize = 10.sp, color = Muted)
+                        fontSize = 12.sp, color = Muted)
                 }
             }
             if (notes.isNotEmpty()) {
@@ -4761,10 +4761,10 @@ private fun ReturnsCard(db: Db, reload: Int, onChanged: () -> Unit) {
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Text(n.date + "  ·  " + n.model +
                             (if (n.imei.isNotBlank()) "  ·  " + n.imei.takeLast(4) else ""),
-                            fontSize = 10.sp, modifier = Modifier.weight(1f), maxLines = 1)
-                        Text(n.distributor, fontSize = 9.sp, color = Muted, modifier = Modifier.width(120.dp), maxLines = 1)
+                            fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                        Text(n.distributor, fontSize = 12.sp, color = Muted, modifier = Modifier.width(120.dp), maxLines = 1)
                         Text(com.swamendu.cckhata.domain.Paise(n.totalPaise).format(),
-                            fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Warn)
+                            fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Warn)
                     }
                 }
             }
@@ -4780,10 +4780,10 @@ private fun WorkbookCard(db: Db) {
     var ok by remember { mutableStateOf(true) }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
-            Text("The whole book", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("The whole book", fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text("Every bill, every line with its IMEI, the shelf, the customers, what was received, " +
                 "what is owed, the tax and the debit notes - in one workbook.",
-                fontSize = 10.sp, color = Muted)
+                fontSize = 12.sp, color = Muted)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = {
@@ -4796,11 +4796,11 @@ private fun WorkbookCard(db: Db) {
                         Share.reveal(f)
                         ok = true; msg = "Written to " + f.absolutePath
                     } catch (e: Exception) { ok = false; msg = "Could not write it: " + (e.message ?: e.toString()) }
-                }, modifier = Modifier.testTag("exportBook")) { Text("Export the whole book", fontSize = 10.sp) }
+                }, modifier = Modifier.testTag("exportBook")) { Text("Export the whole book", fontSize = 12.sp) }
             }
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(msg, fontSize = 10.sp, color = if (ok) Success else Bad)
+                Text(msg, fontSize = 12.sp, color = if (ok) Success else Bad)
             }
         }
     }
@@ -4820,19 +4820,19 @@ private fun FiledCard(db: Db, reload: Int, onChanged: () -> Unit) {
         Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Filed months", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("Filed months", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Text(com.swamendu.cckhata.data.FiscalYear.describe(active) +
                         "  ·  " + reported + " bill(s) in a filed return, frozen",
-                        fontSize = 10.sp, color = Muted)
+                        fontSize = 12.sp, color = Muted)
                 }
             }
             Spacer(Modifier.height(6.dp))
             if (months.isEmpty()) {
                 Text("No month has been marked filed. Once a return is filed, mark the month here and " +
-                    "the bills behind it stop moving.", fontSize = 10.sp, color = Muted)
+                    "the bills behind it stop moving.", fontSize = 12.sp, color = Muted)
             } else {
                 months.take(12).forEach { (ms, label) ->
-                    Text(label, fontSize = 10.sp, color = Success)
+                    Text(label, fontSize = 12.sp, color = Success)
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -4844,11 +4844,11 @@ private fun FiledCard(db: Db, reload: Int, onChanged: () -> Unit) {
                             com.swamendu.cckhata.data.Filed.monthLabel(System.currentTimeMillis())
                         onChanged()
                     } catch (e: Exception) { ok = false; msg = "Could not: " + (e.message ?: e.toString()) }
-                }, modifier = Modifier.testTag("markFiled")) { Text("Mark this month filed", fontSize = 10.sp) }
+                }, modifier = Modifier.testTag("markFiled")) { Text("Mark this month filed", fontSize = 12.sp) }
             }
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(msg, fontSize = 10.sp, color = if (ok) Success else Bad)
+                Text(msg, fontSize = 12.sp, color = if (ok) Success else Bad)
             }
         }
     }
@@ -4878,12 +4878,12 @@ private fun PeriodBar(db: Db, reload: Int, onChanged: () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(10.dp)) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text("Showing", fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(60.dp))
+                Text("Showing", fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(60.dp))
                 Text(p.label + "   ·   " + p.days + " days   ·   FY " + p.fy,
-                    fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 androidx.compose.material3.TextButton(onClick = { show = !show },
                     modifier = Modifier.testTag("periodChange")) {
-                    Text(if (show) "done" else "change the dates", fontSize = 10.sp)
+                    Text(if (show) "done" else "change the dates", fontSize = 12.sp)
                 }
             }
             if (show) {
@@ -4891,7 +4891,7 @@ private fun PeriodBar(db: Db, reload: Int, onChanged: () -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     @Composable fun preset(label: String, f: Long, t: Long, tag: String) {
                         OutlinedButton(onClick = { apply(f, t) }, modifier = Modifier.testTag(tag)) {
-                            Text(label, fontSize = 10.sp)
+                            Text(label, fontSize = 12.sp)
                         }
                     }
                     val now = System.currentTimeMillis()
@@ -4920,11 +4920,11 @@ private fun PeriodBar(db: Db, reload: Int, onChanged: () -> Unit) {
                         val t = com.swamendu.cckhata.data.Period.parseDate(toText)
                         if (f == null || t == null) msg = "Type a date as 2026-12-11, or 11-12-2026"
                         else apply(f, com.swamendu.cckhata.data.Period.addDays(t, 1))
-                    }, modifier = Modifier.testTag("periodApply")) { Text("Set", fontSize = 10.sp) }
+                    }, modifier = Modifier.testTag("periodApply")) { Text("Set", fontSize = 12.sp) }
                 }
                 if (msg.isNotBlank()) {
                     Spacer(Modifier.height(4.dp))
-                    Text(msg, fontSize = 10.sp, color = Bad)
+                    Text(msg, fontSize = 12.sp, color = Bad)
                 }
             }
         }
@@ -4942,10 +4942,10 @@ private fun PenDriveCard(db: Db) {
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
-            Text("A copy on a pen drive", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("A copy on a pen drive", fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text("This book is kept in more than one file while the app is open, so copying " +
                 "shop.db by hand loses the latest bills. This writes one file that has everything.",
-                fontSize = 10.sp, color = Muted)
+                fontSize = 12.sp, color = Muted)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(enabled = !busy, onClick = {
@@ -4963,12 +4963,12 @@ private fun PenDriveCard(db: Db) {
                         busy = false
                     }
                 }, modifier = Modifier.testTag("penCopy")) {
-                    Text(if (busy) "writing..." else "Write a copy", fontSize = 10.sp)
+                    Text(if (busy) "writing..." else "Write a copy", fontSize = 12.sp)
                 }
             }
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(msg, fontSize = 10.sp, color = if (ok) Success else Bad)
+                Text(msg, fontSize = 12.sp, color = if (ok) Success else Bad)
             }
         }
     }
