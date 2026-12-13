@@ -166,7 +166,7 @@ private val SelectTint = Color(0xFFDCEBFC)
 private val Ink = Color(0xFF1A1A1A)
 /** Secondary text, darkened from #6B7280 which failed AA on white at 3.73:1. Now 6.76:1. */
 private val Muted = Color(0xFF47544C)
-private val Rail = Color(0xFF101B14)
+private val Rail = Color(0xFFE8EEEA)
 private val Page = Color(0xFFF6F8F6)
 /** The one hairline that separates a card from the page. */
 private val CardLine = Color(0xFFE2E8E2)
@@ -293,29 +293,33 @@ fun App(db: Db, dbPath: String, user: UserRow, onLogout: () -> Unit, initialScre
 
 @Composable
 private fun Sidebar(current: Screen, user: UserRow, onLogout: () -> Unit, onPick: (Screen) -> Unit) {
-    Column(Modifier.width(210.dp).fillMaxHeight().background(Rail).padding(14.dp)) {
-        Text("cc khata", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Text("Windows till  " + APP_VERSION, color = Color(0xFF8FA396), fontSize = 14.sp)
-        Spacer(Modifier.height(10.dp))
-        Text(user.name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-        Text(user.role.label, color = Color(0xFF8FA396), fontSize = 14.sp)
-        Spacer(Modifier.height(16.dp))
+    // A near-black rail beside a near-white page forces the eye to re-adapt every time it crosses,
+    // all day. The rail is now the same family as the page, one step darker, and every one of the
+    // twenty destinations fits a 688 px window without the rail itself scrolling.
+    Column(Modifier.width(210.dp).fillMaxHeight().background(Rail).padding(horizontal = 12.dp, vertical = 10.dp)) {
+        Text("cc khata", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text("Windows till  " + APP_VERSION, color = Muted, fontSize = 14.sp)
+        Spacer(Modifier.height(6.dp))
+        Text(user.name, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text(user.role.label, color = Muted, fontSize = 14.sp)
+        Spacer(Modifier.height(8.dp))
         Screen.entries.forEach { s ->
             val on = s == current
             Box(
-                Modifier.fillMaxWidth().padding(vertical = 3.dp)
+                Modifier.fillMaxWidth().padding(vertical = 1.dp)
                     .ccFocusRing()
-                    .background(if (on) Select else Color.Transparent)
+                    .background(if (on) SelectTint else Color.Transparent)
                     .clickable { onPick(s) }
-                    .padding(horizontal = 10.dp, vertical = 9.dp)
+                    .padding(horizontal = 8.dp, vertical = 5.dp)
             ) {
-                Text(s.label, color = Color.White, fontSize = 14.sp,
+                if (on) Box(Modifier.width(3.dp).fillMaxHeight().background(Select))
+                Text(s.label, color = if (on) Select else Ink, fontSize = 14.sp,
                     fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
             }
         }
         Spacer(Modifier.weight(1f))
         Box(Modifier.fillMaxWidth().clickable { onLogout() }.padding(vertical = 8.dp)) {
-            Text("Sign out", color = Color(0xFFB8C4BB), fontSize = 14.sp)
+            Text("Sign out", color = Muted, fontSize = 14.sp)
         }
     }
 }
