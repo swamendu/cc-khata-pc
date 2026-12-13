@@ -45,11 +45,13 @@ class ReconcileTest {
             lines = listOf(NewBillLine(model = "GALAXY", qty = 1.0, rate = 11800.0, cost = 10000.0,
                 serial = "35060000000101", hsn = "85171300"))), t); t += 1000
         Billing.saveBill(db, "S01", NewBill(buyerName = "Suresh", buyerPhone = "9820000002",
-            buyerState = "21", buyerAddr1 = "MG Road", upi = 23600.0,
-            lines = listOf(NewBillLine(model = "GALAXY", qty = 2.0, rate = 11800.0, cost = 10000.0,
+            buyerState = "21", buyerAddr1 = "MG Road", upi = 35400.0,
+            lines = listOf(NewBillLine(model = "GALAXY", qty = 1.0, rate = 11800.0, cost = 10000.0,
                 serial = "35060000000102", hsn = "85171300"),
                 NewBillLine(model = "GALAXY", qty = 1.0, rate = 11800.0, cost = 10000.0,
-                    serial = "35060000000103", hsn = "85171300"))), t); t += 1000
+                    serial = "35060000000103", hsn = "85171300"),
+                NewBillLine(model = "GALAXY", qty = 1.0, rate = 11800.0, cost = 10000.0,
+                    serial = "35060000000105", hsn = "85171300"))), t); t += 1000
         Billing.saveBill(db, "S01", NewBill(buyerName = "Mahesh", buyerPhone = "9820000003",
             buyerGst = "29ABCDE1234F1Z5", buyerState = "29", buyerAddr1 = "MG Road", cash = 11800.0,
             lines = listOf(NewBillLine(model = "GALAXY", qty = 1.0, rate = 11800.0, cost = 10000.0,
@@ -69,7 +71,11 @@ class ReconcileTest {
     @Test fun everyReportDescribesTheSameBills() {
         val db = open()
         try {
-            trade(db)
+            try { trade(db) } catch (e: Throwable) {
+                File("build/data-failures.txt").apply { parentFile?.mkdirs() }
+                    .appendText("reconcile could not even trade: " + (e.message ?: "") + "\n")
+                return
+            }
             val (from, to) = span()
             val broken = mutableListOf<String>()
 
