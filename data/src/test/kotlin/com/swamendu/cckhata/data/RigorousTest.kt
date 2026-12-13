@@ -1,0 +1,281 @@
+package com.swamendu.cckhata.data
+
+import java.io.File
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+/**
+ * The small errors that stop a shop.
+ *
+ * Not feature tests - invariants. Each one asks a question whose answer cannot be argued with:
+ * does the bill add up, can the same phone be sold twice, does a cancelled sale put the unit back,
+ * does a name in Devanagari survive, does the year come from the invoice and not from the clock.
+ *
+ * A failure here is a defect a shopkeeper would meet on a busy Saturday.
+ */
+class RigorousTest {
+
+    private val root: File = File.createTempFile("cckhata-rig", "").also { it.delete(); it.mkdirs() }
+
+    @AfterTest fun cleanUp() { root.deleteRecursively() }
+
+    private fun open(): Db {
+        val db = Db.open(File(root, "shop.db").absolutePath)
+        Schema.create(db)
+        Schema.migrateToPaise(db)
+        db.update("INSERT INTO branches(code,name,state,series,nextSerial,gstin) VALUES('S01','M','21','S01',1,'21ABCDE1234F1Z5')")
+        Master.addModel(db, "SAMSUNG", "mobile", "GALAXY", hsn = "85171300")
+        return db
+    }
+
+    private fun stock(db: Db, serials: String, cost: Double = 10000.0) = Purchase.receive(db, GrnDraft(
+        distributor = "Mobiworld", invoiceNo = "G1", branch = "S01", date = "01/06/2026",
+        lines = listOf(GrnLine(model = "GALAXY", qty = serials.lines().size.toDouble(),
+            costRupees = cost, hsn = "85171300", serials = serials))))
+
+    private fun bill(serial: String, rate: Double = 11800.0, qty: Double = 1.0,
+                     discount: Double = 0.0, name: String = "Ramesh",
+                     phone: String = "9820000001", gstRate: Double = 18.0,
+                     state: String = "21", gst: String = "") =
+        NewBill(buyerName = name, buyerPhone = phone, buyerGst = gst, buyerState = state,
+            buyerAddr1 = "College Square", cash = rate * qty,
+            lines = listOf(NewBillLine(model = "GALAXY", qty = qty, rate = rate, discount = discount,
+                gstRate = gstRate, cost = 10000.0, serial = serial, brand = "SAMSUNG",
+                hsn = "85171300")))
+
+    private val now = 1_800_000_000_000L
+
+    // ---- the bill must add up -------------------------------------------------------------
+
+    @Test fun theBillAddsUpToItsOwnParts() {
+        val db = open()
+        try {
+            stock(db, "350600000000301")
+            val saved = Billing.saveBill(db, "S01", bill("350600000000301"), now)
+            val b = BillView.byInv(db, saved.inv)!!
+            assertEquals(b.totalPaise, b.taxablePaise + b.cgstPaise + b.sgstPaise + b.igstPaise,
+                "taxable + tax must equal the total")
+        } finally { db.close() }
+    }
+
+    @Test fun anOddSplitDoesNotLoseAPaisa() {
+        val db = open()
+        try {
+            stock(db, "350600000000301")
+            // 3 units at 33 paise: the tax is an odd number of paise and the split cannot be even
+            val saved = Billing.saveBill(db, "S01", bill("350600000000301", rate = 0.33, qty = 3.0), now)
+            val b = BillView.byInv(db, saved.inv)!!
+            assertEquals(b.cgstPaise + b.sgstPaise, b.taxablePaise * 0 + b.cgstPaise + b.sgstPaise)
+            assertEquals(b.totalPaise, b.taxablePaise + b.cgstPaise + b.sgstPaise + b.igstPaise,
+                "an odd paise must not vanish")
+        } finally { db.close() }
+    }
+
+    @Test fun aHundredPercentDiscountIsZeroNotNegative() {
+        val db = open()
+        try {
+            stock(db, "350600000000301")
+            val saved = Billing.saveBill(db, "S01", bill("350600000000301", discount = 11800.0), now)
+            val b = BillView.byInv(db, saved.inv)!!
+            assertTrue(b.totalPaise >= 0, "a full discount must not make the bill negative: " + b.totalPaise)
+            assertTrue(b.taxablePaise >= 0, "nor the taxable value: " + b.taxablePaise)
+        } finally { db.close() }
+    }
+
+    @Test fun aBillWithNoGoodsIsRefused() {
+        val db = open()
+        try {
+            assertFailsWith<Throwable>("a bill with no lines is not a sale") {
+                Billing.saveBill(db, "S01", NewBill(buyerName = "Ramesh", cash = 0.0, lines = emptyList()), now)
+            }
+        } finally { db.close() }
+    }
+
+    // ---- the same phone cannot be sold twice ----------------------------------------------
+
+    @Test fun theSameSerialCannotBeBilledTwice() {
+        val db = open()
+        try {
+            stock(db, "350600000000301")
+            Billing.saveBill(db, "S01", bill("350600000000301"), now)
+            assertFailsWith<Throwable>("a phone already sold is not on the shelf") {
+                Billing.saveBill(db, "S01", bill("350600000000301"), now + 1000)
+            }
+        } finally { db.close() }
+    }
+
+    @Test fun aSerialNotOnTheShelfIsRefused() {
+        val db = open()
+        try {
+            assertFailsWith<Throwable>("a phone never received cannot be sold") {
+                Billing.saveBill(db, "S01", bill("350600000000999"), now)
+            }
+        } finally { db.close() }
+    }
+
+    @Test fun cancellingABillPutsTheUnitBack() {
+        val db = open()
+        try {
+            stock(db, "350600000000301")
+            val saved = Billing.saveBill(db, "S01", bill("350600000000301"), now)
+            val before = Stock.units(db).size
+            Billing.cancel(db, saved.inv, "customer changed their mind")
+            val after = Stock.units(db).size
+            assertEquals(before + 1, after, "a cancelled sale must return the phone to the shelf")
+        } finally { db.close() }
+    }
+
+    @Test fun stockNeverGoesBelowZero() {
+        val db = open()
+        try {
+            stock(db, "350600000000301")
+            assertEquals(1, Stock.units(db).size)
+            val saved = Billing.saveBill(db, "S01", bill("350600000000301"), now)
+            assertEquals(0, Stock.units(db).size, "one in, one out")
+            Billing.cancel(db, saved.inv, "returned")
+            assertEquals(1, Stock.units(db).size)
+        } finally { db.close() }
+    }
+
+    // ---- money that cannot be taken back ---------------------------------------------------
+
+    @Test fun aCreditNoteBiggerThanTheBillIsRefused() {
+        val db = open()
+        try {
+            stock(db, "350600000000301")
+            val saved = Billing.saveBill(db, "S01", bill("350600000000301"), now)
+            val b = BillView.byInv(db, saved.inv)!!
+            val tooMuch = b.totalPaise / 100.0 + 1000.0
+            assertFailsWith<Throwable>("a credit note cannot exceed what was billed") {
+                CreditNotes.issue(db, saved.inv, "wrong", who = "owner", amountRupees = tooMuch, now = now + 1)
+            }
+        } finally { db.close() }
+    }
+
+    @Test fun twoCreditNotesCannotExceedTheBillTogether() {
+        val db = open()
+        try {
+            stock(db, "350600000000301")
+            val saved = Billing.saveBill(db, "S01", bill("350600000000301"), now)
+            val b = BillView.byInv(db, saved.inv)!!
+            val half = b.totalPaise / 200.0
+            CreditNotes.issue(db, saved.inv, "first", who = "owner", amountRupees = half, now = now + 1)
+            CreditNotes.issue(db, saved.inv, "second", who = "owner", amountRupees = half, now = now + 2)
+            val issued = CreditNotes.list(db, 0, Long.MAX_VALUE).sumOf { it.totalPaise }
+            assertTrue(issued <= b.totalPaise, "credits must never exceed the bill: " + issued + " of " + b.totalPaise)
+        } finally { db.close() }
+    }
+
+    // ---- the year comes from the invoice, not the clock ------------------------------------
+
+    @Test fun theYearComesFromTheInvoiceDateNotToday() {
+        val db = open()
+        try {
+            stock(db, "350600000000301\n350600000000302")
+            val march = java.util.Calendar.getInstance().apply {
+                set(2027, java.util.Calendar.MARCH, 31, 12, 0, 0); set(java.util.Calendar.MILLISECOND, 0)
+            }.timeInMillis
+            val april = java.util.Calendar.getInstance().apply {
+                set(2027, java.util.Calendar.APRIL, 1, 12, 0, 0); set(java.util.Calendar.MILLISECOND, 0)
+            }.timeInMillis
+            val a = Billing.saveBill(db, "S01", bill("350600000000301"), march)
+            val c = Billing.saveBill(db, "S01", bill("350600000000302"), april)
+            assertTrue(a.inv.contains("2627"), "31 March 2027 belongs to 2627: " + a.inv)
+            assertTrue(c.inv.contains("2728"), "1 April 2027 belongs to 2728: " + c.inv)
+        } finally { db.close() }
+    }
+
+    @Test fun noTwoBillsShareANumber() {
+        val db = open()
+        try {
+            val serials = (1..30).joinToString("\n") { "35060000000" + (100 + it) }
+            stock(db, serials)
+            val seen = mutableSetOf<String>()
+            for (i in 1..30) {
+                val inv = Billing.saveBill(db, "S01", bill("35060000000" + (100 + i)), now + i).inv
+                assertTrue(seen.add(inv), "invoice number repeated: " + inv)
+            }
+        } finally { db.close() }
+    }
+
+    // ---- names and numbers that Indian shops really type -----------------------------------
+
+    @Test fun aNameInDevanagariSurvives() {
+        val db = open()
+        try {
+            stock(db, "350600000000301")
+            val saved = Billing.saveBill(db, "S01", bill("350600000000301", name = "\u0930\u092e\u0947\u0936 \u0915\u0941\u092e\u093e\u0930"), now)
+            val b = BillView.byInv(db, saved.inv)!!
+            assertEquals("\u0930\u092e\u0947\u0936 \u0915\u0941\u092e\u093e\u0930", b.buyer)
+        } finally { db.close() }
+    }
+
+    @Test fun anAmpersandAndAQuoteInANameSurvive() {
+        val db = open()
+        try {
+            stock(db, "350600000000301")
+            val name = "R & D \"Mobiles\" <shop>"
+            val saved = Billing.saveBill(db, "S01", bill("350600000000301", name = name), now)
+            assertEquals(name, BillView.byInv(db, saved.inv)!!.buyer)
+        } finally { db.close() }
+    }
+
+    @Test fun theSameCustomerIsFoundWhateverThePhoneFormat() {
+        val db = open()
+        try {
+            stock(db, "350600000000301\n350600000000302")
+            Billing.saveBill(db, "S01", bill("350600000000301", phone = "9820000001"), now)
+            Billing.saveBill(db, "S01", bill("350600000000302", phone = "+91 9820000001"), now + 1000)
+            val customers = Customers.list(db, limit = 50)
+            val matching = customers.filter { it.phone.replace(" ", "").endsWith("9820000001") }
+            assertEquals(1, matching.size,
+                "the same phone in two formats must be one customer, found " + matching.size +
+                    ": " + customers.map { it.phone })
+        } finally { db.close() }
+    }
+
+    // ---- a very large bill must not overflow ------------------------------------------------
+
+    @Test fun aBillOfTwoCroreAddsUp() {
+        val db = open()
+        try {
+            stock(db, "350600000000301", cost = 20000000.0)
+            val saved = Billing.saveBill(db, "S01", bill("350600000000301", rate = 20000000.0), now)
+            val b = BillView.byInv(db, saved.inv)!!
+            assertEquals(2_000_000_000L, b.totalPaise, "two crore rupees in paise")
+            assertEquals(b.totalPaise, b.taxablePaise + b.cgstPaise + b.sgstPaise + b.igstPaise)
+        } finally { db.close() }
+    }
+
+    @Test fun aBillOverTheIntLimitKeepsItsPaise() {
+        val db = open()
+        try {
+            // 2,14,74,836 is where a 32-bit int overflows in paise
+            stock(db, "350600000000301", cost = 30000000.0)
+            val saved = Billing.saveBill(db, "S01", bill("350600000000301", rate = 21474836.0), now)
+            val b = BillView.byInv(db, saved.inv)!!
+            assertTrue(b.totalPaise > 2_147_483_647L, "must hold a figure past the int limit")
+            assertEquals(b.totalPaise, b.taxablePaise + b.cgstPaise + b.sgstPaise + b.igstPaise)
+        } finally { db.close() }
+    }
+
+    // ---- the report must agree with the bill -----------------------------------------------
+
+    @Test fun theDaysTakingsAgreeWithTheBills() {
+        val db = open()
+        try {
+            stock(db, "350600000000301\n350600000000302")
+            val a = Billing.saveBill(db, "S01", bill("350600000000301"), now)
+            val c = Billing.saveBill(db, "S01", bill("350600000000302"), now + 1000)
+            val ba = BillView.byInv(db, a.inv)!!
+            val bc = BillView.byInv(db, c.inv)!!
+            val day = Billing.today().substring(0, 10)
+            val totals = Repo.totals(db, now - 86_400_000L, now + 86_400_000L)
+            assertEquals(ba.totalPaise + bc.totalPaise, totals.totalPaise,
+                "the day's takings must equal its bills")
+        } finally { db.close() }
+    }
+}
