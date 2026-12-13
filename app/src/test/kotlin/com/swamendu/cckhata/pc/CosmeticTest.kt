@@ -115,7 +115,17 @@ class CosmeticTest {
                     if (label.isBlank()) {
                         if (b.width > 0f && b.height > 0f) {
                             problems.add(what + ": a visible clickable with no text at all")
-                        } else invisible.add(what + ": a clickable that is never drawn")
+                        } else {
+                            val chain = mutableListOf<String>()
+                            var q: SemanticsNode? = n
+                            var depth = 0
+                            while (q != null && depth < 6) {
+                                chain.add(q.config.toString().replace("\n", " ").take(70))
+                                q = q.parent
+                                depth++
+                            }
+                            invisible.add(what + ": never drawn  <-  " + chain.joinToString("  <-  "))
+                        }
                     }
                     val empty = b.width <= 0f || b.height <= 0f
                     val outside = b.right > window.width + 0.5f || b.bottom > window.height + 0.5f ||
