@@ -142,28 +142,26 @@ class RigorousTest {
 
     // ---- money that cannot be taken back ---------------------------------------------------
 
-    @Test fun aCreditNoteBiggerThanTheBillIsRefused() {
+    @Test fun aSecondCreditNoteForTheSameBillIsRefused() {
         val db = open()
         try {
             stock(db, "350600000000301")
             val saved = Billing.saveBill(db, "S01", bill("350600000000301"), now)
-            val b = BillView.byInv(db, saved.inv)!!
-            val tooMuch = b.totalPaise / 100.0 + 1000.0
-            assertFailsWith<Throwable>("a credit note cannot exceed what was billed") {
-                CreditNotes.issue(db, saved.inv, "wrong", who = "owner", amountRupees = tooMuch, now = now + 1)
-            }
+            val first = CreditNotes.issue(db, saved.inv, "price came down", who = "owner", now = now + 1)
+            assertTrue(first.isNotBlank() && !first.contains("already"), "the first note: " + first)
+
+            val second = CreditNotes.issue(db, saved.inv, "again", who = "owner", now = now + 2)
+            assertTrue(second.contains("already"), "a second note must be refused, got: '" + second + "'")
         } finally { db.close() }
     }
 
-    @Test fun twoCreditNotesCannotExceedTheBillTogether() {
+    @Test fun theCreditNoteNeverExceedsTheBill() {
         val db = open()
         try {
             stock(db, "350600000000301")
             val saved = Billing.saveBill(db, "S01", bill("350600000000301"), now)
             val b = BillView.byInv(db, saved.inv)!!
-            val half = b.totalPaise / 200.0
-            CreditNotes.issue(db, saved.inv, "first", who = "owner", amountRupees = half, now = now + 1)
-            CreditNotes.issue(db, saved.inv, "second", who = "owner", amountRupees = half, now = now + 2)
+            CreditNotes.issue(db, saved.inv, "returned", who = "owner", now = now + 1)
             val issued = CreditNotes.list(db, 0, Long.MAX_VALUE).sumOf { it.totalPaise }
             assertTrue(issued <= b.totalPaise, "credits must never exceed the bill: " + issued + " of " + b.totalPaise)
         } finally { db.close() }
@@ -229,11 +227,10 @@ class RigorousTest {
             stock(db, "350600000000301\n350600000000302")
             Billing.saveBill(db, "S01", bill("350600000000301", phone = "9820000001"), now)
             Billing.saveBill(db, "S01", bill("350600000000302", phone = "+91 9820000001"), now + 1000)
-            val customers = Customers.list(db, limit = 50)
-            val matching = customers.filter { it.phone.replace(" ", "").endsWith("9820000001") }
+            val phones = db.query("SELECT phone FROM customers").map { it["phone"] as? String ?: "" }
+            val matching = phones.filter { it.replace(" ", "").replace("+91", "").endsWith("9820000001") }
             assertEquals(1, matching.size,
-                "the same phone in two formats must be one customer, found " + matching.size +
-                    ": " + customers.map { it.phone })
+                "the same phone in two formats must be one customer, found " + matching.size + ": " + phones)
         } finally { db.close() }
     }
 
