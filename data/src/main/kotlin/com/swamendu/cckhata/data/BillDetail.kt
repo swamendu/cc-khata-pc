@@ -33,6 +33,8 @@ data class BillDetail(
     val sgstPaise: Long,
     val igstPaise: Long,
     val totalPaise: Long,
+    /** The paise between the parts and the rounded total, kept so the bill adds up. */
+    val roundOffPaise: Long = 0L,
     val paidPaise: Long,
     val balancePaise: Long,
     val cashPaise: Long,
@@ -113,7 +115,7 @@ object BillView {
     fun byInv(db: Db, inv: String): BillDetail? {
         val r = db.query(
             """SELECT ms, inv, date, buyer, bphone, bgst, bstate, lines, taxable, cgst, sgst, igst,
-                      total, paid, balance, cash, upi, card, cancelled, cancelReason,
+                      total, IFNULL(roundOff,0) AS ro, paid, balance, cash, upi, card, cancelled, cancelReason,
                       IFNULL(baddr1,'') AS a1, IFNULL(baddr2,'') AS a2, IFNULL(blmk,'') AS lm,
                       IFNULL(bpin,'') AS pin, IFNULL(finance,'') AS fin,
                       IFNULL(quote,0) AS q, IFNULL(convertedTo,'') AS conv
@@ -136,7 +138,8 @@ object BillView {
             landmark = r["lm"] as? String ?: "", pin = r["pin"] as? String ?: "",
             lines = lines,
             taxablePaise = l("taxable"), cgstPaise = l("cgst"), sgstPaise = l("sgst"),
-            igstPaise = l("igst"), totalPaise = l("total"), paidPaise = l("paid"),
+            igstPaise = l("igst"), totalPaise = l("total"),
+            roundOffPaise = l("ro"), paidPaise = l("paid"),
             balancePaise = l("balance"), cashPaise = l("cash"), upiPaise = l("upi"),
             cardPaise = l("card"),
             cancelled = l("cancelled") != 0L, cancelReason = r["cancelReason"] as? String ?: ""

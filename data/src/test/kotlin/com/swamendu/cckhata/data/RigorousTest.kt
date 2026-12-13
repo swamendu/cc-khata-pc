@@ -59,8 +59,8 @@ class RigorousTest {
             stock(db, "350600000000301")
             val saved = Billing.saveBill(db, "S01", bill("350600000000301"), now)
             val b = BillView.byInv(db, saved.inv)!!
-            assertEquals(b.totalPaise, b.taxablePaise + b.cgstPaise + b.sgstPaise + b.igstPaise,
-                "taxable + tax must equal the total")
+            assertEquals(b.totalPaise, b.taxablePaise + b.cgstPaise + b.sgstPaise + b.igstPaise + b.roundOffPaise,
+                "taxable + tax + round-off must equal the total")
         } finally { db.close() }
     }
 
@@ -81,8 +81,9 @@ class RigorousTest {
                 )), now)
             val b = BillView.byInv(db, saved.inv)!!
             assertEquals(b.cgstPaise + b.sgstPaise, b.taxablePaise * 0 + b.cgstPaise + b.sgstPaise)
-            assertEquals(b.totalPaise, b.taxablePaise + b.cgstPaise + b.sgstPaise + b.igstPaise,
-                "an odd paise must not vanish")
+            assertEquals(b.totalPaise, b.taxablePaise + b.cgstPaise + b.sgstPaise + b.igstPaise + b.roundOffPaise,
+                "an odd paise must not vanish: the round-off has to be stored, not thrown away")
+            assertTrue(b.roundOffPaise != 0L, "this bill needs a round-off line: " + b.roundOffPaise)
         } finally { db.close() }
     }
 
@@ -256,7 +257,7 @@ class RigorousTest {
             val saved = Billing.saveBill(db, "S01", big, now)
             val b = BillView.byInv(db, saved.inv)!!
             assertEquals(2_000_000_000L, b.totalPaise, "two crore rupees in paise")
-            assertEquals(b.totalPaise, b.taxablePaise + b.cgstPaise + b.sgstPaise + b.igstPaise)
+            assertEquals(b.totalPaise, b.taxablePaise + b.cgstPaise + b.sgstPaise + b.igstPaise + b.roundOffPaise)
         } finally { db.close() }
     }
 
@@ -270,7 +271,7 @@ class RigorousTest {
             val saved = Billing.saveBill(db, "S01", big, now)
             val b = BillView.byInv(db, saved.inv)!!
             assertTrue(b.totalPaise > 2_147_483_647L, "must hold a figure past the int limit")
-            assertEquals(b.totalPaise, b.taxablePaise + b.cgstPaise + b.sgstPaise + b.igstPaise)
+            assertEquals(b.totalPaise, b.taxablePaise + b.cgstPaise + b.sgstPaise + b.igstPaise + b.roundOffPaise)
         } finally { db.close() }
     }
 
