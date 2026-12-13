@@ -30,7 +30,10 @@ object Crm {
                 val phone = r["phone"] as? String ?: ""
                 val lastMs = (r["lastMs"] as? Number)?.toLong() ?: 0L
                 val spend = (db.query(
-                    "SELECT IFNULL(SUM(total),0) AS s, COUNT(*) AS n FROM bills WHERE bphone = ? AND IFNULL(quote,0)=0 AND IFNULL(cancelled,0)=0",
+                    // a bill may hold the number in any format, so match on the last ten digits
+                    "SELECT IFNULL(SUM(total),0) AS s, COUNT(*) AS n FROM bills " +
+                        "WHERE REPLACE(REPLACE(REPLACE(REPLACE(bphone,' ',''),'+91',''),'-',''),'91') LIKE '%' || ? " +
+                        "AND IFNULL(quote,0)=0 AND IFNULL(cancelled,0)=0",
                     phone
                 ).firstOrNull())
                 val spendPaise = (spend?.get("s") as? Number)?.toLong() ?: 0L

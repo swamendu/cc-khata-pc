@@ -72,12 +72,12 @@ class RigorousTest {
             Purchase.receive(db, GrnDraft(distributor = "Mobiworld", invoiceNo = "G2", branch = "S01",
                 date = "01/06/2026", lines = listOf(GrnLine(model = "GALAXY", qty = 3.0,
                     costRupees = 0.1, hsn = "85171300",
-                    serials = "350600000000301\n350600000000302\n350600000000303"))))
+                    serials = "350600000000311\n350600000000312\n350600000000313"))))
             val saved = Billing.saveBill(db, "S01", NewBill(buyerName = "Ramesh", cash = 1.0,
                 lines = listOf(
-                    NewBillLine(model = "GALAXY", qty = 1.0, rate = 0.33, cost = 0.1, serial = "350600000000301", hsn = "85171300"),
-                    NewBillLine(model = "GALAXY", qty = 1.0, rate = 0.33, cost = 0.1, serial = "350600000000302", hsn = "85171300"),
-                    NewBillLine(model = "GALAXY", qty = 1.0, rate = 0.33, cost = 0.1, serial = "350600000000303", hsn = "85171300")
+                    NewBillLine(model = "GALAXY", qty = 1.0, rate = 0.33, cost = 0.1, serial = "350600000000311", hsn = "85171300"),
+                    NewBillLine(model = "GALAXY", qty = 1.0, rate = 0.33, cost = 0.1, serial = "350600000000312", hsn = "85171300"),
+                    NewBillLine(model = "GALAXY", qty = 1.0, rate = 0.33, cost = 0.1, serial = "350600000000313", hsn = "85171300")
                 )), now)
             val b = BillView.byInv(db, saved.inv)!!
             assertEquals(b.cgstPaise + b.sgstPaise, b.taxablePaise * 0 + b.cgstPaise + b.sgstPaise)

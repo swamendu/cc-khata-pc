@@ -51,6 +51,12 @@ data class SavedBill(val inv: String, val totals: BillTotalsPaise)
 
 object Billing {
 
+    /** The last ten digits of a phone number: what makes two entries the same customer. */
+    fun normalisePhone(raw: String): String {
+        val digits = raw.filter { it.isDigit() }
+        return if (digits.length > 10) digits.takeLast(10) else digits
+    }
+
     fun currentFy(now: Long = System.currentTimeMillis()): String {
         val c = Calendar.getInstance().apply { timeInMillis = now }
         return InvoiceNumber.financialYear(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1)
@@ -139,7 +145,9 @@ object Billing {
             // Without this a new shop bills all day and still shows an empty Customers screen,
             // until somebody remembers to press "Rebuild customers" in Diagnostics.
             if (bill.buyerPhone.isNotBlank() && !bill.quote) {
-                val phone = bill.buyerPhone.trim()
+                // the same person types their number four ways: 9820000001, +91 9820000001,
+                // 09820000001, 98200-00001. The list must hold one customer, not four.
+                val phone = normalisePhone(bill.buyerPhone)
                 val name = bill.buyerName.trim()
                 db.update(
                     """INSERT INTO customers(phone, name, addr1, addr2, pin, gst, state, firstMs, lastMs, bills)
