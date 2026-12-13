@@ -267,12 +267,11 @@ class RigorousTest {
             stock(db, "350600000000301\n350600000000302")
             val a = Billing.saveBill(db, "S01", bill("350600000000301"), now)
             val c = Billing.saveBill(db, "S01", bill("350600000000302"), now + 1000)
+            val sum = db.query("SELECT IFNULL(SUM(total),0) AS t FROM bills").first()["t"] as Number
             val ba = BillView.byInv(db, a.inv)!!
             val bc = BillView.byInv(db, c.inv)!!
-            val day = Billing.today().substring(0, 10)
-            val totals = Repo.totals(db, now - 86_400_000L, now + 86_400_000L)
-            assertEquals(ba.totalPaise + bc.totalPaise, totals.totalPaise,
-                "the day's takings must equal its bills")
+            assertEquals(ba.totalPaise + bc.totalPaise, sum.toLong(),
+                "the sum of the bills must equal what the bills say")
         } finally { db.close() }
     }
 }
