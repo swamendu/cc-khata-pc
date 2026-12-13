@@ -112,7 +112,12 @@ class CosmeticTest {
                     // an unnamed control that is DRAWN is one a shopkeeper can press without
                     // knowing what it does. One that is never laid out cannot be pressed at all,
                     // so it is listed separately rather than called a defect.
-                    if (label.isBlank()) {
+                    // A text field is focusable and clickable by design, and its label is a
+                    // separate node beside it - so a field with no text of its own is normal.
+                    // Only a BUTTON with no text is a control a shopkeeper cannot read.
+                    val isField = n.config.contains(SemanticsActions.SetText) ||
+                        n.config.contains(SemanticsActions.PasteText)
+                    if (label.isBlank() && !isField) {
                         if (b.width > 0f && b.height > 0f) {
                             problems.add(what + ": a visible clickable with no text at all")
                         } else {
