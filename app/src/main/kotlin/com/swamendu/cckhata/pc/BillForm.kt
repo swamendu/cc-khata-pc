@@ -147,9 +147,9 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                 Spacer(Modifier.width(8.dp))
                 Text(if (quotation) "Quotation - not a sale. It is numbered and printed, but never counted, and the goods stay on the shelf."
                      else "Quotation",
-                    fontSize = 13.sp, color = if (quotation) Warn else Muted)
+                    fontSize = 14.sp, color = if (quotation) Warn else Muted)
             }
-            Text("$outletName  ·  $outletGstin", fontSize = 13.sp, color = Muted)
+            Text("$outletName  ·  $outletGstin", fontSize = 14.sp, color = Muted)
             Spacer(Modifier.height(12.dp))
 
             // "the gun is listening" - the one thing a scanner never tells you by itself
@@ -158,12 +158,12 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                     .border(1.5.dp, ScanTeal, androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
                     .padding(horizontal = 12.dp, vertical = 5.dp)) {
                     Text("SCAN READY  ·  type or scan the IMEI in a line, then Enter",
-                        fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = ScanTeal)
+                        fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = ScanTeal)
                 }
             }
             ShopCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
-                    Text("Buyer", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("Buyer", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(scanPath, { scanPath = it }, label = { Text("Picture of the label") },
@@ -188,7 +188,7 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                                     }
                                 }
                             } catch (e: Exception) { message = "Could not read it: " + (e.message ?: e.toString()) }
-                        }, modifier = Modifier.testTag("scanRead")) { Text("Scan", fontSize = 13.sp) }
+                        }, modifier = Modifier.testTag("scanRead")) { Text("Scan", fontSize = 14.sp) }
                         OutlinedTextField(buyer, { buyer = it }, label = { Text("Name") },
                             singleLine = true, modifier = Modifier.weight(2f).testTag("billBuyer"))
                         OutlinedTextField(phone, { phone = it }, label = { Text("Phone") },
@@ -204,7 +204,7 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                         Spacer(Modifier.width(12.dp))
                         androidx.compose.material3.Checkbox(checked = form97, onCheckedChange = { form97 = it },
                             modifier = Modifier.semantics { contentDescription = "Print on Form 97" })
-                        Text("Form 97 - buyer has no PAN", fontSize = 13.sp, color = Muted)
+                        Text("Form 97 - buyer has no PAN", fontSize = 14.sp, color = Muted)
                     }
                 }
             }
@@ -212,7 +212,7 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             ShopCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
-                    Text("Delivery address", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("Delivery address", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(addr1, { addr1 = it }, label = { Text("Address line 1") },
@@ -235,7 +235,7 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                     else stateName(pos.state) + (if (pos.district.isBlank()) "" else "  ·  " + pos.district)
                     Text(
                         resolved + "   (" + pos.source + ")",
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         color = when (pos.source) {
                             "ambiguous" -> Bad
                             "assumed" -> Warn
@@ -243,26 +243,26 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                         }
                     )
                     Text("The delivery State decides the tax: the same State is CGST+SGST, another is IGST.",
-                        fontSize = 13.sp, color = Muted)
+                        fontSize = 14.sp, color = Muted)
                 }
             }
 
             Spacer(Modifier.height(10.dp))
             ShopCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
-                    Text("Items", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("Items", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
                     drafts.forEachIndexed { i, d ->
                         // the labels repeat on every row: a second item used to be unlabelled boxes
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Model", fontSize = 13.sp, color = Muted, modifier = Modifier.weight(1.4f))
-                            Text("Brand", fontSize = 13.sp, color = Muted, modifier = Modifier.width(90.dp))
-                            Text("Serial / IMEI", fontSize = 13.sp, color = Muted, modifier = Modifier.weight(1.4f))
-                            Text("Qty", fontSize = 13.sp, color = Muted, modifier = Modifier.width(60.dp))
-                            Text("Rate", fontSize = 13.sp, color = Muted, modifier = Modifier.width(90.dp))
-                            Text("Disc", fontSize = 13.sp, color = Muted, modifier = Modifier.width(60.dp))
-                            Text("GST", fontSize = 13.sp, color = Muted, modifier = Modifier.width(60.dp))
-                            Text("Cost", fontSize = 13.sp, color = Muted, modifier = Modifier.width(90.dp))
+                            Text("Model", fontSize = 14.sp, color = Muted, modifier = Modifier.weight(1.4f))
+                            Text("Brand", fontSize = 14.sp, color = Muted, modifier = Modifier.width(90.dp))
+                            Text("Serial / IMEI", fontSize = 14.sp, color = Muted, modifier = Modifier.weight(1.4f))
+                            Text("Qty", fontSize = 14.sp, color = Muted, modifier = Modifier.width(60.dp))
+                            Text("Rate", fontSize = 14.sp, color = Muted, modifier = Modifier.width(90.dp))
+                            Text("Disc", fontSize = 14.sp, color = Muted, modifier = Modifier.width(60.dp))
+                            Text("GST", fontSize = 14.sp, color = Muted, modifier = Modifier.width(60.dp))
+                            Text("Cost", fontSize = 14.sp, color = Muted, modifier = Modifier.width(90.dp))
                             Spacer(Modifier.width(48.dp))
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -324,7 +324,7 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                             OutlinedTextField(d.cost, { d.cost = it }, singleLine = true, modifier = Modifier.width(90.dp))
                             // a phone taken in trade: the tax falls on the margin alone
                             OutlinedTextField(d.tradeIn, { d.tradeIn = it },
-                                placeholder = { Text("Trade-in", fontSize = 13.sp) },
+                                placeholder = { Text("Trade-in", fontSize = 14.sp) },
                                 singleLine = true, modifier = Modifier.width(95.dp))
                             OutlinedButton(onClick = { if (drafts.size > 1) drafts.removeAt(i) },
                                 modifier = Modifier.width(48.dp).height(56.dp)) { Text("x") }
@@ -338,7 +338,7 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             ShopCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
-                    Text("Discounts and payment", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("Discounts and payment", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(billDisc, { billDisc = it }, label = { Text("Bill discount") },
@@ -357,11 +357,11 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                     }
                     if (message.isNotBlank()) {
                         Spacer(Modifier.height(8.dp))
-                        Text(message, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                        Text(message, fontSize = 14.sp, fontWeight = FontWeight.Bold,
                             color = if (message.startsWith("Could not")) Bad else Good)
                     }
                     if (printedPath.isNotBlank()) {
-                        Text("Printed file: " + printedPath, fontSize = 13.sp, color = Muted)
+                        Text("Printed file: " + printedPath, fontSize = 14.sp, color = Muted)
                     }
                 }
             }
@@ -373,7 +373,7 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                     androidx.compose.material3.Switch(checked = finOn, onCheckedChange = { finOn = it },
                         modifier = Modifier.semantics { contentDescription = "This bill is financed by a lender" })
                     Spacer(Modifier.width(8.dp))
-                    Text("Finance - a lender pays part of this bill", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("Finance - a lender pays part of this bill", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
                 if (finOn) {
                     Spacer(Modifier.height(6.dp))
@@ -390,7 +390,7 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                             singleLine = true, modifier = Modifier.weight(1f))
                     }
                     Text("The lender, the tenure, the EMI and the disbursement are printed on the invoice.",
-                        fontSize = 13.sp, color = Muted)
+                        fontSize = 14.sp, color = Muted)
                 }
             }
         }
@@ -400,19 +400,19 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 Column(Modifier.weight(1f)) {
-                    Text("Taxable  " + t.taxable.format(), fontSize = 13.sp, color = Muted)
+                    Text("Taxable  " + t.taxable.format(), fontSize = 14.sp, color = Muted)
                     Text(
                         if (t.interState) "IGST  " + t.igst.format()
                         else "CGST  " + t.cgst.format() + "    SGST  " + t.sgst.format(),
-                        fontSize = 13.sp, color = Muted
+                        fontSize = 14.sp, color = Muted
                     )
                 }
                 Column {
-                    Text("TOTAL", fontSize = 13.sp, color = Muted)
+                    Text("TOTAL", fontSize = 14.sp, color = Muted)
                     Text(t.grand.format(), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Ink)
                 }
                 Column {
-                    Text("BALANCE", fontSize = 13.sp, color = Muted)
+                    Text("BALANCE", fontSize = 14.sp, color = Muted)
                     Text(t.balance.format(), fontSize = 16.sp, fontWeight = FontWeight.Bold,
                         color = if (t.balance.value != 0L) Warn else Good)
                 }
