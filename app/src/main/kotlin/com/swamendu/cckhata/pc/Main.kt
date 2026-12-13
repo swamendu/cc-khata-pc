@@ -61,15 +61,17 @@ fun main(args: Array<String>) {
             // The gun types into whatever holds focus. This watches the rhythm of the keystrokes and
             // takes the Enter away from a button when they came from a gun - but never when the
             // serial field is armed, because there the Enter is how a scan is resolved.
-            onPreviewKeyEvent = { e ->
+            // The window hands this an AWT event, not a Compose one.
+            onPreviewKeyEvent = { e: java.awt.event.KeyEvent ->
                 if (!guardOn) false
-                else if (e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) {
-                    if (e.key == androidx.compose.ui.input.key.Key.Enter) {
+                else if (e.id == java.awt.event.KeyEvent.KEY_PRESSED) {
+                    if (e.keyCode == java.awt.event.KeyEvent.VK_ENTER) {
                         // the serial field resolves its own scan, so its Enter is never taken
                         !ScanGuard.fieldHasFocus && feed.enterIsFromGun(System.currentTimeMillis())
                     } else {
-                        val cp = e.utf16CodePoint
-                        feed.key(if (cp in 32..126) cp.toChar() else null, System.currentTimeMillis())
+                        val ch = e.keyChar
+                        feed.key(if (ch != java.awt.event.KeyEvent.CHAR_UNDEFINED && ch.isLetterOrDigit()) ch else null,
+                            System.currentTimeMillis())
                         false
                     }
                 } else false
