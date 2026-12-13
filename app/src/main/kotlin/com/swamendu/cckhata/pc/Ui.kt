@@ -88,7 +88,16 @@ private fun shopColors() = androidx.compose.material3.lightColorScheme(
     errorContainer = Color(0xFFFDECEC),
     onErrorContainer = Color(0xFF8E1616),
     outline = Color(0xFF748078),
-    outlineVariant = Color(0xFFC9D3C6)
+    outlineVariant = Color(0xFFC9D3C6),
+    // Material 3 tints a Card through its own container tokens, not through `surface`. Left
+    // alone they are lavender (#F7F2FA to #E6E0E9) - which is what made every card look pink
+    // even after the buttons were fixed. These are the same near-white the page already uses.
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color.White,
+    surfaceContainer = Color(0xFFFBFCFB),
+    surfaceContainerHigh = Color(0xFFF8FAF8),
+    surfaceContainerHighest = Color(0xFFF4F6F4),
+    surfaceTint = Color.Transparent
 )
 
 /** Paise as a shop reads them: rupees with two decimals and a thousands separator. */
