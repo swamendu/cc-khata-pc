@@ -22,8 +22,11 @@ class RigorousTest {
 
     @AfterTest fun cleanUp() { root.deleteRecursively() }
 
+    /** Every probe gets its own book: a shop does not share one counter with another. */
+    private var counter = 0
     private fun open(): Db {
-        val db = Db.open(File(root, "shop.db").absolutePath)
+        counter++
+        val db = Db.open(File(root, "shop" + counter + ".db").absolutePath)
         Schema.create(db)
         Schema.migrateToPaise(db)
         db.update("INSERT INTO branches(code,name,state,series,nextSerial,gstin) VALUES('S01','M','21','S01',1,'21ABCDE1234F1Z5')")
