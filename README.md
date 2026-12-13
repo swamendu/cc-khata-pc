@@ -278,6 +278,71 @@ It was found by chasing a failing test, not by looking for it.
 - **The journal is computed, not stored** - derived fresh each time, so it cannot drift, and cannot
   be edited.
 
+## PP-17 - complete
+
+The looking-closer phase. It began as "test the buttons" and ended as a real audit of all 27
+screens and of the arithmetic a shop depends on.
+
+| Stage | What it built |
+|---|---|
+| **PP-17.1 to 17.4** | A cosmetic suite: every clickable visible, sized, labelled, never drawn over another, and every long screen scrolls |
+| **PP-17.5** | Seven screens that could not scroll, now can |
+| **PP-17.11 to 17.12** | **Five cards were siblings of their Column**, so they drew at the window origin over the whole screen |
+| **PP-17.15, 17.16** | **27 controls with no name** - 22 matrix cells and 5 switches - now say what they are |
+| **PP-17.20** | The scaffolding that found the bug taken down; the fix stays |
+| **PP-17.23 to 17.32** | Eighteen invariant probes on the money, the stock, the names and the year |
+
+### The five floating cards
+
+A closing brace one line too early left `AutoBackupCard`, `CreditNotesCard`, `WarrantyCard`,
+`PriceDropsCard` and `ImportCard` **outside their screen's Column**. A Column lays its children
+out one below another; a sibling of the Column is drawn at the same origin as the Column itself.
+So on Backup the automatic-backup card covered the "Backup" heading and sat on the password field,
+and on GSTR-1 the credit-note card sat on the period bar.
+
+The code looked right at a glance. What settled it was rendering the Backup screen **on its own**,
+without the sidebar and the window shell: it still overlapped, which ruled out the shell, and the
+missing heading was the clue - a card drawn at y=20 over a heading at y=20.
+
+### The four defects the probes found
+
+| Defect | What it did to a shop |
+|---|---|
+| **An empty bill was accepted and numbered** | pressing Save on a blank form burned an invoice number out of the annual series, put a zero-rupee bill in the day's takings, and landed in GSTR-1 as a B2C supply of nothing |
+| **A sale never added the customer** | the `customers` table was written only by a repair that runs after a restore, so a new shop billed all day and still saw an empty Customers screen |
+| **One person became four customers** | `9820000001` and `+91 9820000001` were separate customers, splitting their history and spend band; the key is now the last ten digits |
+| **The round-off was applied and thrown away** | every bill is rounded to the nearest rupee, and the paisa difference was computed and never stored - so a bill's parts never added up to what the customer paid, and a CA could not say why |
+
+### Seven false alarms in the suite itself
+
+Every one of these was reported as an app defect and was not. They are listed because a test that
+cries wolf is worse than no test.
+
+| Reported | What it really was |
+|---|---|
+| "210 pixels cut off" on every screen | the dark sidebar counted as clipped content |
+| "8 table cells overlap by 2 px" | adjacent cells rounding onto the same pixel |
+| "35 controls never laid out" | sidebar items below the fold in a scrolling panel |
+| "9 invisible clickables" | text fields - a field's label lives beside it, not on it |
+| Overlaps that appeared and vanished | `setContent` called once per screen layered the screens on top of each other |
+| "The bill does not add up" | the round-off was real, but so was the probe's omission of it |
+| "A sale does not create a customer" | the first version queried the wrong table |
+
+### What the suite is now
+
+One composition per screen, 27 audits, four checks each, findings printed by the workflow on every
+run whether the build passes or fails. Beside it, eighteen invariant probes that ask questions with
+one right answer: does the bill add up, can the same phone be sold twice, does a cancelled sale
+return the unit, does a name in Devanagari survive, does the year come from the invoice.
+
+### Still not proven by any of it
+
+- **No human has typed into the app.** Every screen is rendered, none is used.
+- **Nothing has been printed** on real paper.
+- **No Tally file has been imported** into TallyPrime.
+- **The round-off is stored but not printed.** The invoice still shows no Round Off line, because
+  adding one would change a design the Android app fixed.
+
 ## PP-9 - complete
 
 The correctness pass. Every formula the Android app changed after the version this port first read
