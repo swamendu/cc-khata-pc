@@ -441,9 +441,9 @@ private fun Bills(db: Db, reload: Int) {
         }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Heading("Bills", bills.size.toString() + " shown - tap a bill to open it")
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
 
         val d = detail
         if (d != null) {
@@ -587,8 +587,8 @@ private fun Bills(db: Db, reload: Int) {
 @Composable
 private fun BillTable(bills: List<BillRow>, onPrint: ((BillRow) -> Unit)? = null, onSelect: ((BillRow) -> Unit)? = null) {
     ShopCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(6.dp)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
+        Column(Modifier.padding(4.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
                 Text("Invoice", fontSize = 13.sp, color = Muted, modifier = Modifier.width(150.dp))
                 Text("Buyer", fontSize = 13.sp, color = Muted, modifier = Modifier.weight(1f))
                 Text("Total", fontSize = 13.sp, color = Muted,
@@ -598,7 +598,9 @@ private fun BillTable(bills: List<BillRow>, onPrint: ((BillRow) -> Unit)? = null
                 if (onPrint != null) Text("", fontSize = 13.sp, modifier = Modifier.width(90.dp))
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFE6EAE6)))
-            LazyColumn(Modifier.fillMaxWidth().height(400.dp)) {
+            // 620 dp, not 400: at a 688 px client height this is thirteen rows on the glass
+            // instead of eight, so the counter scrolls the list less often and the page almost never
+            LazyColumn(Modifier.fillMaxWidth().height(620.dp)) {
                 items(bills) { b ->
                     Row(Modifier.fillMaxWidth()
                         .then(if (onSelect != null) Modifier.clickable { onSelect(b) } else Modifier)
