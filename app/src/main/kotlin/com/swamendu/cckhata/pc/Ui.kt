@@ -1064,10 +1064,6 @@ private fun SettingsScreen(db: Db) {
     }
 }
 
-/** The backup screen on its own, without the sidebar or the window shell. */
-@Composable
-internal fun backupScreenAlone(db: Db) { BackupScreen(db) }
-
 @Composable
 private fun BackupScreen(db: Db) {
     val scope = rememberCoroutineScope()

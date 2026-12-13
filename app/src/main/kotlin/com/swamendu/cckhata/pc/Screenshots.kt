@@ -19,9 +19,8 @@ import java.io.File
 object Screenshots {
 
     @OptIn(ExperimentalComposeUiApi::class)
-    private fun shot(file: File, height: Int = 820,
-                     content: @androidx.compose.runtime.Composable () -> Unit): Boolean = try {
-        val scene = ImageComposeScene(width = 1280, height = height, density = Density(1f), content = content)
+    private fun shot(file: File, content: @androidx.compose.runtime.Composable () -> Unit): Boolean = try {
+        val scene = ImageComposeScene(width = 1280, height = 820, density = Density(1f), content = content)
         try {
             val image = scene.render(1_000_000_000L)
             val data = image.encodeToData() ?: return false
@@ -50,7 +49,7 @@ object Screenshots {
         var total = 0
         fun go(name: String, body: @androidx.compose.runtime.Composable () -> Unit) {
             total++
-            if (shot(File(dir, name), content = body)) ok++
+            if (shot(File(dir, name), body)) ok++
         }
 
         go("00-login.png") { LoginScreen(db) { } }
@@ -74,15 +73,6 @@ object Screenshots {
         go("10-audit.png") { App(db, dbFile.absolutePath, user, {}, Screen.Audit) }
         go("11-customers.png") { App(db, dbFile.absolutePath, user, {}, Screen.Customers) }
         go("12-backup.png") { App(db, dbFile.absolutePath, user, {}, Screen.Backup) }
-        // the same screen with room to spare: if the overlap goes away, it was never a layout
-        // mistake but the window running out of height
-        go("12c-backup-alone.png") { backupScreenAlone(db) }
-        total++
-        if (shot(File(dir, "12d-backup-alone-tall.png"), height = 1500) { backupScreenAlone(db) }) ok++
-        total++
-        if (shot(File(dir, "12b-backup-tall.png"), height = 1500) {
-                App(db, dbFile.absolutePath, user, {}, Screen.Backup)
-            }) ok++
         go("13-hub.png") { App(db, dbFile.absolutePath, user, {}, Screen.Server) }
         go("14-people.png") { App(db, dbFile.absolutePath, user, {}, Screen.Users) }
         go("14b-settings.png") { App(db, dbFile.absolutePath, user, {}, Screen.Shop) }
