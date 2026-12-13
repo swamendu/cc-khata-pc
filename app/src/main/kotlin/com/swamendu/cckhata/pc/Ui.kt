@@ -96,6 +96,28 @@ private fun EmptyWell(fact: String, next: String, action: (() -> Unit)? = null, 
     }
 }
 
+/**
+ * The one line a screen shows after an action - a failure in red, a confirmation in teal.
+ *
+ * Twenty-seven screens each wrote this by hand, in three slightly different colours. One composable
+ * means a failure looks the same everywhere, and that a shopkeeper learns to recognise it.
+ */
+@Composable
+private fun OutcomeLine(message: String, ok: Boolean) {
+    if (message.isBlank()) return
+    Spacer(Modifier.height(8.dp))
+    if (ok) {
+        Row(Modifier.fillMaxWidth()
+            .background(Color(0xFFE6F5ED), androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+            .border(1.dp, Color(0xFF3D9970), androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+            .padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Text(message, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Success)
+        }
+    } else {
+        FailedWell("That did not work", message)
+    }
+}
+
 /** Something went wrong, said in one line with what to do about it. */
 @Composable
 private fun FailedWell(what: String, why: String) {
@@ -632,7 +654,7 @@ private fun Bills(db: Db, reload: Int) {
                     }
                     if (msg.isNotBlank()) {
                         Spacer(Modifier.height(6.dp))
-                        Text(msg, fontSize = 14.sp, color = if (ok) Success else Bad)
+                        OutcomeLine(msg, ok)
                     }
                 }
             }
@@ -1337,7 +1359,7 @@ private fun BackupScreen(db: Db) {
                 }
                 if (msg.isNotBlank()) {
                     Spacer(Modifier.height(10.dp))
-                    Text(msg, fontSize = 14.sp, color = if (ok) Success else Bad)
+                    OutcomeLine(msg, ok)
                 }
             }
         }
@@ -1496,7 +1518,7 @@ private fun StockScreen(db: Db, reload: Int, onChanged: () -> Unit, who: String 
                 }
                 if (msg.isNotBlank()) {
                     Spacer(Modifier.height(6.dp))
-                    Text(msg, fontSize = 14.sp, color = if (ok) Success else Bad)
+                    OutcomeLine(msg, ok)
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(units.count { it.status != "SOLD" }.toString() + " units on the shelf, " + units.size + " rows in total",
@@ -1589,7 +1611,7 @@ private fun GrnScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 }
                 if (msg.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
-                    Text(msg, fontSize = 14.sp, color = if (ok) Success else Bad)
+                    OutcomeLine(msg, ok)
                 }
             }
         }
@@ -1669,7 +1691,7 @@ private fun SchemesScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 }
                 if (msg.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
-                    Text(msg, fontSize = 14.sp, color = if (ok) Success else Bad)
+                    OutcomeLine(msg, ok)
                 }
             }
         }
@@ -1756,7 +1778,7 @@ private fun TradeInScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 }
                 if (msg.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
-                    Text(msg, fontSize = 14.sp, color = if (ok) Success else Bad)
+                    OutcomeLine(msg, ok)
                 }
             }
         }
@@ -2205,7 +2227,7 @@ private fun UsersScreen(db: Db, reload: Int, me: UserRow, onChanged: () -> Unit)
                     }
                     if (msg.isNotBlank()) {
                         Spacer(Modifier.height(8.dp))
-                        Text(msg, fontSize = 14.sp, color = if (ok) Success else Bad)
+                        OutcomeLine(msg, ok)
                     }
                 }
             }
@@ -2341,7 +2363,7 @@ private fun PriceListScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 }) { Text("Save price") }
                 if (msg.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
-                    Text(msg, fontSize = 14.sp, color = if (ok) Success else Bad)
+                    OutcomeLine(msg, ok)
                 }
             }
         }
@@ -2488,7 +2510,7 @@ private fun PurchasesScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 }
                 if (msg.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
-                    Text(msg, fontSize = 14.sp, color = if (ok) Success else Bad)
+                    OutcomeLine(msg, ok)
                 }
             }
         }
@@ -2597,7 +2619,7 @@ private fun FinanceScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 }
                 if (msg.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
-                    Text(msg, fontSize = 14.sp, color = if (ok) Success else Bad)
+                    OutcomeLine(msg, ok)
                 }
             }
         }
@@ -2714,7 +2736,7 @@ private fun MasterScreen(db: Db, reload: Int, onChanged: () -> Unit) {
         }
         Spacer(Modifier.height(10.dp))
         if (msg.isNotBlank()) {
-            Text(msg, fontSize = 14.sp, color = if (ok) Success else Bad)
+            OutcomeLine(msg, ok)
             Spacer(Modifier.height(6.dp))
         }
 
@@ -3332,7 +3354,7 @@ private fun LedgerScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 }
                 if (msg.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
-                    Text(msg, fontSize = 14.sp, color = if (ok) Success else Bad)
+                    OutcomeLine(msg, ok)
                 }
             }
         }
@@ -3650,7 +3672,7 @@ private fun ReportsScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 }
                 if (msg.isNotBlank()) {
                     Spacer(Modifier.height(6.dp))
-                    Text(msg, fontSize = 14.sp, color = if (ok) Success else Bad)
+                    OutcomeLine(msg, ok)
                 }
             }
         }
@@ -3797,7 +3819,7 @@ fun ShopSettingsScreen(db: Db, reload: Int, who: String, onChanged: () -> Unit) 
                         }
                     }, modifier = Modifier.testTag("shopSave")) { Text("Save") }
                     if (msg.isNotBlank()) {
-                        Text(msg, fontSize = 14.sp, color = if (ok) Success else Bad)
+                        OutcomeLine(msg, ok)
                     }
                 }
             }
@@ -3952,7 +3974,7 @@ private fun DeveloperScreen(db: Db, reload: Int, who: String, dbPath: String, on
                 }
                 if (msg.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
-                    Text(msg, fontSize = 14.sp, color = if (ok) Success else Bad)
+                    OutcomeLine(msg, ok)
                 }
             }
         }
@@ -4015,7 +4037,7 @@ private fun StockAdjustCard(db: Db, who: String, reload: Int, onChanged: () -> U
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { apply(-1) }) { Text("\u2212 1", fontSize = 14.sp) }
                 Button(onClick = { apply(+1) }) { Text("+ 1", fontSize = 14.sp) }
-                if (msg.isNotBlank()) Text(msg, fontSize = 14.sp, color = if (ok) Success else Bad)
+                if (msg.isNotBlank()) OutcomeLine(msg, ok)
             }
             if (history.isNotEmpty()) {
                 Spacer(Modifier.height(10.dp))
@@ -4127,7 +4149,7 @@ private fun HsnRateCard(db: Db, reload: Int, onChanged: () -> Unit) {
             }
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(msg, fontSize = 14.sp, color = if (ok) Success else Bad)
+                OutcomeLine(msg, ok)
             }
             if (unrated.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
@@ -4210,7 +4232,7 @@ private fun PurchaseEntryCard(db: Db, reload: Int, onChanged: () -> Unit) {
             }
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(msg, fontSize = 14.sp, color = if (ok) Success else Bad)
+                OutcomeLine(msg, ok)
             }
         }
     }
@@ -4268,7 +4290,7 @@ private fun WarrantyCard(db: Db, reload: Int, onChanged: () -> Unit) {
             }
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(msg, fontSize = 14.sp, color = if (ok) Success else Bad)
+                OutcomeLine(msg, ok)
             }
             if (claims.isNotEmpty()) {
                 Spacer(Modifier.height(10.dp))
@@ -4348,7 +4370,7 @@ private fun ImportCard(db: Db, onChanged: () -> Unit) {
             }
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(msg, fontSize = 14.sp, color = if (ok) Success else Bad)
+                OutcomeLine(msg, ok)
             }
         }
     }
@@ -4395,7 +4417,7 @@ private fun AutoBackupCard(db: Db) {
             }
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(msg, fontSize = 14.sp, color = if (ok) Success else Bad)
+                OutcomeLine(msg, ok)
             }
             Spacer(Modifier.height(12.dp))
             Text("Merge from another PC", fontSize = 15.sp, fontWeight = FontWeight.Bold)
@@ -4467,7 +4489,7 @@ private fun PriceDropsCard(db: Db) {
             }
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(msg, fontSize = 14.sp, color = if (ok) Success else Bad)
+                OutcomeLine(msg, ok)
             }
             if (drops.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
@@ -4529,7 +4551,7 @@ fun CreditNotesCard(db: Db, start: Long, end: Long, onChanged: () -> Unit) {
             }
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(msg, fontSize = 14.sp, color = if (ok) Success else Bad)
+                OutcomeLine(msg, ok)
             }
             if (notes.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
@@ -4619,7 +4641,7 @@ private fun BranchesCard(db: Db, onChanged: () -> Unit) {
             }
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(msg, fontSize = 14.sp, color = if (ok) Success else Bad)
+                OutcomeLine(msg, ok)
             }
         }
     }
@@ -5005,7 +5027,7 @@ private fun WorkbookCard(db: Db) {
             }
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(msg, fontSize = 14.sp, color = if (ok) Success else Bad)
+                OutcomeLine(msg, ok)
             }
         }
     }
@@ -5053,7 +5075,7 @@ private fun FiledCard(db: Db, reload: Int, onChanged: () -> Unit) {
             }
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(msg, fontSize = 14.sp, color = if (ok) Success else Bad)
+                OutcomeLine(msg, ok)
             }
         }
     }
@@ -5173,7 +5195,7 @@ private fun PenDriveCard(db: Db) {
             }
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(msg, fontSize = 14.sp, color = if (ok) Success else Bad)
+                OutcomeLine(msg, ok)
             }
         }
     }
