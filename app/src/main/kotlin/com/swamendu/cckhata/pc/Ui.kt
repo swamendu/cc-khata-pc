@@ -411,7 +411,7 @@ private fun Dashboard(db: Db, reload: Int, root: java.io.File, onSeed: () -> Uni
         } else {
             Text("Recent bills", fontWeight = FontWeight.Bold, fontSize = 14.sp)
             Spacer(Modifier.height(6.dp))
-            BillTable(bills, fill = true)
+            BillTable(bills, fill = true, modifier = Modifier.weight(1f))
         }
     }
 }
@@ -589,8 +589,10 @@ private fun Bills(db: Db, reload: Int) {
 
 @Composable
 private fun BillTable(bills: List<BillRow>, onPrint: ((BillRow) -> Unit)? = null,
-                      onSelect: ((BillRow) -> Unit)? = null, fill: Boolean = false) {
-    ShopCard(Modifier.fillMaxWidth().then(if (fill) Modifier.weight(1f) else Modifier)) {
+                      onSelect: ((BillRow) -> Unit)? = null, fill: Boolean = false,
+                      modifier: Modifier = Modifier) {
+    // the weight has to come from the caller: Modifier.weight only exists inside a Column
+    ShopCard(modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxHeight().padding(4.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
                 Text("Invoice", fontSize = 13.sp, color = Muted, modifier = Modifier.width(150.dp))
