@@ -411,7 +411,7 @@ private fun Dashboard(db: Db, reload: Int, root: java.io.File, onSeed: () -> Uni
         } else {
             Text("Recent bills", fontWeight = FontWeight.Bold, fontSize = 14.sp)
             Spacer(Modifier.height(6.dp))
-            BillTable(bills)
+            BillTable(bills, fill = true)
         }
     }
 }
@@ -441,7 +441,10 @@ private fun Bills(db: Db, reload: Int) {
         }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+    // A bill opened at the top needs the page to scroll; a plain list must not, or the counter ends
+    // up with one scrollbar inside another and the wheel does the wrong thing.
+    val pageScroll = if (detail != null) Modifier.verticalScroll(rememberScrollState()) else Modifier
+    Column(Modifier.fillMaxSize().then(pageScroll).padding(16.dp)) {
         Heading("Bills", bills.size.toString() + " shown - tap a bill to open it")
         Spacer(Modifier.height(10.dp))
 
@@ -585,9 +588,10 @@ private fun Bills(db: Db, reload: Int) {
 }
 
 @Composable
-private fun BillTable(bills: List<BillRow>, onPrint: ((BillRow) -> Unit)? = null, onSelect: ((BillRow) -> Unit)? = null) {
-    ShopCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(4.dp)) {
+private fun BillTable(bills: List<BillRow>, onPrint: ((BillRow) -> Unit)? = null,
+                      onSelect: ((BillRow) -> Unit)? = null, fill: Boolean = false) {
+    ShopCard(Modifier.fillMaxWidth().then(if (fill) Modifier.weight(1f) else Modifier)) {
+        Column(Modifier.fillMaxHeight().padding(4.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
                 Text("Invoice", fontSize = 13.sp, color = Muted, modifier = Modifier.width(150.dp))
                 Text("Buyer", fontSize = 13.sp, color = Muted, modifier = Modifier.weight(1f))
@@ -598,9 +602,10 @@ private fun BillTable(bills: List<BillRow>, onPrint: ((BillRow) -> Unit)? = null
                 if (onPrint != null) Text("", fontSize = 13.sp, modifier = Modifier.width(90.dp))
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFE6EAE6)))
-            // 620 dp, not 400: at a 688 px client height this is thirteen rows on the glass
-            // instead of eight, so the counter scrolls the list less often and the page almost never
-            LazyColumn(Modifier.fillMaxWidth().height(620.dp)) {
+            // When the screen gives the table its height, the list takes all of it - one scrollbar
+            // instead of two. When it does not, the fixed height keeps the page predictable.
+            LazyColumn(Modifier.fillMaxWidth().then(
+                if (fill) Modifier.weight(1f) else Modifier.height(620.dp))) {
                 items(bills) { b ->
                     Row(Modifier.fillMaxWidth()
                         .then(if (onSelect != null) Modifier.clickable { onSelect(b) } else Modifier)
