@@ -579,6 +579,19 @@ private fun Bills(db: Db, reload: Int) {
                                     ledger = com.swamendu.cckhata.data.InvoiceTemplate.isLedger(db)), d.inv + "-A5")
                             }
                         }) { Text("A5 invoice", fontSize = 14.sp) }
+                        // Both designs, side by side, on this bill - so the shop can look before it
+                        // chooses. This changes nothing: it opens two previews and prints nothing.
+                        OutlinedButton(onClick = {
+                            val shop = com.swamendu.cckhata.data.ShopSettings.load(db)
+                            if (shop != null) {
+                                Printing.open(InvoiceA4.render(d, shop, showQr = Qr.isOn(db), ledger = false),
+                                    d.inv + "-design-1-standard")
+                                Printing.open(InvoiceA4.render(d, shop, showQr = Qr.isOn(db), ledger = true),
+                                    d.inv + "-design-2-ledger")
+                                msg = "Two previews opened: design 1 (standard) and design 2 (ledger frame)"
+                                ok = true
+                            }
+                        }, modifier = Modifier.testTag("compareDesigns")) { Text("Compare designs", fontSize = 14.sp) }
                         Button(onClick = {
                             val shop = com.swamendu.cckhata.data.ShopSettings.load(db)
                             if (shop != null) {
