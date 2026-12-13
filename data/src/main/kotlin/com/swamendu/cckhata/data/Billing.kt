@@ -117,7 +117,17 @@ object Billing {
     )
 
     fun saveBill(db: Db, outletCode: String, bill: NewBill, now: Long = System.currentTimeMillis(),
-                 divisor: Boolean = true): SavedBill =
+                 divisor: Boolean = true): SavedBill {
+        // A bill with nothing on it is not a sale. Saving one burns an invoice number out of the
+        // shop's annual series, puts a zero-rupee bill into the day's takings, and lands in GSTR-1
+        // as a B2C supply of nothing - all from pressing Save on an empty form.
+        require(bill.lines.isNotEmpty()) { "a bill needs at least one item on it" }
+        require(bill.lines.any { it.qty > 0.0 }) { "a bill needs at least one item with a quantity" }
+        return saveBillChecked(db, outletCode, bill, now, divisor)
+    }
+
+    private fun saveBillChecked(db: Db, outletCode: String, bill: NewBill, now: Long,
+                                divisor: Boolean): SavedBill =
         db.tx {
             // ms is the primary key, so two bills in the same millisecond would collide.
             // Take the later of the clock and one past the last bill already saved.

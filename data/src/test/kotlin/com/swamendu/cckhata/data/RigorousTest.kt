@@ -69,7 +69,13 @@ class RigorousTest {
         try {
             stock(db, "350600000000301")
             // 3 units at 33 paise: the tax is an odd number of paise and the split cannot be even
-            val saved = Billing.saveBill(db, "S01", bill("350600000000301", rate = 0.33, qty = 3.0), now)
+            stock(db, "350600000000301\n350600000000302\n350600000000303")
+            val saved = Billing.saveBill(db, "S01", NewBill(buyerName = "Ramesh", cash = 1.0,
+                lines = listOf(
+                    NewBillLine(model = "GALAXY", qty = 1.0, rate = 0.33, cost = 0.1, serial = "350600000000301", hsn = "85171300"),
+                    NewBillLine(model = "GALAXY", qty = 1.0, rate = 0.33, cost = 0.1, serial = "350600000000302", hsn = "85171300"),
+                    NewBillLine(model = "GALAXY", qty = 1.0, rate = 0.33, cost = 0.1, serial = "350600000000303", hsn = "85171300")
+                )), now)
             val b = BillView.byInv(db, saved.inv)!!
             assertEquals(b.cgstPaise + b.sgstPaise, b.taxablePaise * 0 + b.cgstPaise + b.sgstPaise)
             assertEquals(b.totalPaise, b.taxablePaise + b.cgstPaise + b.sgstPaise + b.igstPaise,
@@ -124,9 +130,9 @@ class RigorousTest {
         try {
             stock(db, "350600000000301")
             val saved = Billing.saveBill(db, "S01", bill("350600000000301"), now)
-            val before = Stock.units(db).size
+            val before = Stock.units(db).count { it.status == "IN_STOCK" }
             Billing.cancel(db, saved.inv, "customer changed their mind")
-            val after = Stock.units(db).size
+            val after = Stock.units(db).count { it.status == "IN_STOCK" }
             assertEquals(before + 1, after, "a cancelled sale must return the phone to the shelf")
         } finally { db.close() }
     }
@@ -135,11 +141,11 @@ class RigorousTest {
         val db = open()
         try {
             stock(db, "350600000000301")
-            assertEquals(1, Stock.units(db).size)
+            assertEquals(1, Stock.units(db).count { it.status == "IN_STOCK" })
             val saved = Billing.saveBill(db, "S01", bill("350600000000301"), now)
-            assertEquals(0, Stock.units(db).size, "one in, one out")
+            assertEquals(0, Stock.units(db).count { it.status == "IN_STOCK" }, "one in, one out")
             Billing.cancel(db, saved.inv, "returned")
-            assertEquals(1, Stock.units(db).size)
+            assertEquals(1, Stock.units(db).count { it.status == "IN_STOCK" })
         } finally { db.close() }
     }
 
@@ -230,7 +236,7 @@ class RigorousTest {
             stock(db, "350600000000301\n350600000000302")
             Billing.saveBill(db, "S01", bill("350600000000301", phone = "9820000001"), now)
             Billing.saveBill(db, "S01", bill("350600000000302", phone = "+91 9820000001"), now + 1000)
-            val phones = db.query("SELECT phone FROM customers").map { it["phone"] as? String ?: "" }
+            val phones = Crm.customers(db).map { it.phone }
             val matching = phones.filter { it.replace(" ", "").replace("+91", "").endsWith("9820000001") }
             assertEquals(1, matching.size,
                 "the same phone in two formats must be one customer, found " + matching.size + ": " + phones)
@@ -243,7 +249,8 @@ class RigorousTest {
         val db = open()
         try {
             stock(db, "350600000000301", cost = 20000000.0)
-            val saved = Billing.saveBill(db, "S01", bill("350600000000301", rate = 20000000.0), now)
+            val big = bill("350600000000301", rate = 20000000.0).copy(buyerPan = "ABCDE1234F")
+            val saved = Billing.saveBill(db, "S01", big, now)
             val b = BillView.byInv(db, saved.inv)!!
             assertEquals(2_000_000_000L, b.totalPaise, "two crore rupees in paise")
             assertEquals(b.totalPaise, b.taxablePaise + b.cgstPaise + b.sgstPaise + b.igstPaise)
@@ -255,7 +262,8 @@ class RigorousTest {
         try {
             // 2,14,74,836 is where a 32-bit int overflows in paise
             stock(db, "350600000000301", cost = 30000000.0)
-            val saved = Billing.saveBill(db, "S01", bill("350600000000301", rate = 21474836.0), now)
+            val big = bill("350600000000301", rate = 21474836.0).copy(buyerPan = "ABCDE1234F")
+            val saved = Billing.saveBill(db, "S01", big, now)
             val b = BillView.byInv(db, saved.inv)!!
             assertTrue(b.totalPaise > 2_147_483_647L, "must hold a figure past the int limit")
             assertEquals(b.totalPaise, b.taxablePaise + b.cgstPaise + b.sgstPaise + b.igstPaise)
