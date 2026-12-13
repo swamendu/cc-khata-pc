@@ -161,7 +161,7 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                         fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = ScanTeal)
                 }
             }
-            Card(Modifier.fillMaxWidth()) {
+            ShopCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
                     Text("Buyer", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
@@ -210,7 +210,7 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
             }
 
             Spacer(Modifier.height(10.dp))
-            Card(Modifier.fillMaxWidth()) {
+            ShopCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
                     Text("Delivery address", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
@@ -248,7 +248,7 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
             }
 
             Spacer(Modifier.height(10.dp))
-            Card(Modifier.fillMaxWidth()) {
+            ShopCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
                     Text("Items", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
@@ -336,7 +336,7 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
             }
 
             Spacer(Modifier.height(10.dp))
-            Card(Modifier.fillMaxWidth()) {
+            ShopCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
                     Text("Discounts and payment", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
@@ -367,7 +367,7 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
             }
         }
 
-        Card(Modifier.fillMaxWidth()) {
+        ShopCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     androidx.compose.material3.Switch(checked = finOn, onCheckedChange = { finOn = it },
