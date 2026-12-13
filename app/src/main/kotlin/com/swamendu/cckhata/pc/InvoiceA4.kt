@@ -67,7 +67,7 @@ object InvoiceA4 {
         SimpleDateFormat("dd-MMM-yyyy", Locale.ENGLISH).format(Date(ms))
 
     fun render(d: BillDetail, shop: Shop, quotation: Boolean = false, paper: String = "A4",
-               showQr: Boolean = false): String {
+               showQr: Boolean = false, ledger: Boolean = false): String {
         val a5 = paper.equals("A5", true)
         val sellerState = shop.state.ifBlank { com.swamendu.cckhata.domain.stateFromGstin(shop.gstin) ?: "" }
         val sellerDistrict = Pincodes.district(shop.pincode)
@@ -110,6 +110,11 @@ object InvoiceA4 {
                 "<td class='r'>" + money(l.ratePaise) + "</td>" +
                 "<td class='c'>pcs</td>" +
                 "<td class='r'>" + money(l.amountPaise) + "</td></tr>"
+        }
+        // Template 2 only. A two-line bill leaves two thirds of the sheet unframed; ruled rows make
+        // that read as an unused ledger rather than a failure. Template 1 is untouched.
+        val ledgerRows = if (!ledger) "" else (d.lines.size until 9).joinToString("") {
+            "<tr class='rule'><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>"
         }
 
         val gross = d.lines.sumOf { Math.round(it.qty * it.ratePaise) }
@@ -170,6 +175,7 @@ object InvoiceA4 {
   .sign .for { font-weight: bold; }
   .sign .sig { position: absolute; bottom: 4px; left: 0; right: 0; }
   .tail { text-align: center; font-size: 7.5pt; padding: 3px 0; border-top: 1px solid #000; }
+    tr.rule td { height: 26px; border-bottom: 0.4pt solid #d8d8d8; }
 </style></head><body onload="window.print()">
 <div class="sheet">
   <div class="title">${if (quotation) "QUOTATION" else "TAX INVOICE"}</div>
@@ -208,6 +214,7 @@ object InvoiceA4 {
     </thead>
     <tbody>
     $rows
+    $ledgerRows
     </tbody>
   </table>
 

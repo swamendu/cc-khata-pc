@@ -567,14 +567,16 @@ private fun Bills(db: Db, reload: Int) {
                         Button(onClick = {
                             val shop = com.swamendu.cckhata.data.ShopSettings.load(db)
                             if (shop != null) {
-                                val html = InvoiceA4.render(d, shop, showQr = Qr.isOn(db))
+                                val html = InvoiceA4.render(d, shop, showQr = Qr.isOn(db),
+                                    ledger = com.swamendu.cckhata.data.InvoiceTemplate.isLedger(db))
                                 Printing.open(html, d.inv + "-A4")
                             }
                         }) { Text("A4 invoice") }
                         OutlinedButton(onClick = {
                             val shop = com.swamendu.cckhata.data.ShopSettings.load(db)
                             if (shop != null) {
-                                Printing.open(InvoiceA4.render(d, shop, paper = "A5"), d.inv + "-A5")
+                                Printing.open(InvoiceA4.render(d, shop, paper = "A5",
+                                    ledger = com.swamendu.cckhata.data.InvoiceTemplate.isLedger(db)), d.inv + "-A5")
                             }
                         }) { Text("A5 invoice", fontSize = 14.sp) }
                         Button(onClick = {
@@ -3718,6 +3720,7 @@ fun ShopSettingsScreen(db: Db, reload: Int, who: String, onChanged: () -> Unit) 
 
         Spacer(Modifier.height(12.dp))
         QrSwitchCard(db) { onChanged() }
+        InvoiceTemplateCard(db) { onChanged() }
         ScanGuardCard(db) { onChanged() }
 
         ShopCard(Modifier.fillMaxWidth()) {
@@ -4609,6 +4612,38 @@ private fun BranchesCard(db: Db, onChanged: () -> Unit) {
     }
 }
 
+
+/**
+ * Which sheet to print. Both carry the same fields in the same order; only the ruling differs.
+ */
+@Composable
+private fun InvoiceTemplateCard(db: Db, onChanged: () -> Unit) {
+    var ledger by remember { mutableStateOf(com.swamendu.cckhata.data.InvoiceTemplate.isLedger(db)) }
+    ShopCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text("Invoice design", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text(
+                if (ledger) "Ledger frame: ruled rows run down to the totals, so a two-line bill still " +
+                            "looks like a bill book."
+                else "Standard: the sheet that matches the Android app line for line. A short bill leaves " +
+                     "the middle of the page empty.",
+                fontSize = 14.sp, color = Muted)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    ledger = false
+                    com.swamendu.cckhata.data.InvoiceTemplate.set(db, com.swamendu.cckhata.data.InvoiceTemplate.STANDARD)
+                    onChanged()
+                }, enabled = ledger, modifier = Modifier.testTag("tplStandard")) { Text("Standard", fontSize = 14.sp) }
+                OutlinedButton(onClick = {
+                    ledger = true
+                    com.swamendu.cckhata.data.InvoiceTemplate.set(db, com.swamendu.cckhata.data.InvoiceTemplate.LEDGER)
+                    onChanged()
+                }, enabled = !ledger, modifier = Modifier.testTag("tplLedger")) { Text("Ledger frame", fontSize = 14.sp) }
+            }
+        }
+    }
+}
 
 /** Whether the printed bill carries a UPI payment code. */
 @Composable

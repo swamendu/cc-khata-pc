@@ -43,3 +43,27 @@ object ScanGuardPref {
     fun setOn(db: Db, on: Boolean) =
         db.update("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", SETTING, if (on) "1" else "0")
 }
+
+/**
+ * Which sheet the shop prints.
+ *
+ * "standard" is the invoice that matches the Android app line for line - the default, and the one
+ * every existing shop already prints. "ledger" adds ruled rows under the items so a short bill does
+ * not leave two thirds of the page blank. Nothing else differs: same fields, same order, same totals.
+ */
+object InvoiceTemplate {
+
+    const val SETTING = "invoice.template"
+    const val STANDARD = "standard"
+    const val LEDGER = "ledger"
+
+    fun current(db: Db): String {
+        val v = db.query("SELECT v FROM meta WHERE k = ?", SETTING).firstOrNull()?.get("v") as? String
+        return if (v == LEDGER) LEDGER else STANDARD
+    }
+
+    fun set(db: Db, template: String) =
+        db.update("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", SETTING, template)
+
+    fun isLedger(db: Db): Boolean = current(db) == LEDGER
+}
