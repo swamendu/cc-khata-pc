@@ -135,6 +135,30 @@ object Billing {
                 .firstOrNull()?.get("m") as? Number)?.toLong() ?: 0L
             val billMs = maxOf(now, lastMs + 1)
             val inv = allocateInvoiceNo(db, outletCode, now)
+            // the customer list is read from its own table, so a sale must put the buyer there.
+            // Without this a new shop bills all day and still shows an empty Customers screen,
+            // until somebody remembers to press "Rebuild customers" in Diagnostics.
+            if (bill.buyerPhone.isNotBlank() && !bill.quote) {
+                val phone = bill.buyerPhone.trim()
+                val name = bill.buyerName.trim()
+                db.update(
+                    """INSERT INTO customers(phone, name, addr1, addr2, pin, gst, state, firstMs, lastMs, bills)
+                       VALUES(?,?,?,?,?,?,?,?,?,1)
+                       ON CONFLICT(phone) DO UPDATE SET
+                         name = CASE WHEN excluded.name <> '' THEN excluded.name ELSE customers.name END,
+                         addr1 = CASE WHEN excluded.addr1 <> '' THEN excluded.addr1 ELSE customers.addr1 END,
+                         addr2 = CASE WHEN excluded.addr2 <> '' THEN excluded.addr2 ELSE customers.addr2 END,
+                         pin = CASE WHEN excluded.pin <> '' THEN excluded.pin ELSE customers.pin END,
+                         gst = CASE WHEN excluded.gst <> '' THEN excluded.gst ELSE customers.gst END,
+                         state = CASE WHEN excluded.state <> '' THEN excluded.state ELSE customers.state END,
+                         firstMs = CASE WHEN customers.firstMs = 0 THEN excluded.firstMs ELSE customers.firstMs END,
+                         lastMs = MAX(customers.lastMs, excluded.lastMs),
+                         bills = customers.bills + 1""",
+                    phone, name, bill.buyerAddr1.trim(), bill.buyerAddr2.trim(),
+                    bill.buyerPin.trim(), bill.buyerGst.trim(), bill.buyerState.trim(),
+                    now, now
+                )
+            }
             val branch = db.query("SELECT state, gstin, series FROM branches WHERE code = ?", outletCode)
                 .firstOrNull()
             val sellerState = branch?.get("state") as? String ?: "21"

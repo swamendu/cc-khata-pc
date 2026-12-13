@@ -69,7 +69,10 @@ class RigorousTest {
         try {
             stock(db, "350600000000301")
             // 3 units at 33 paise: the tax is an odd number of paise and the split cannot be even
-            stock(db, "350600000000301\n350600000000302\n350600000000303")
+            Purchase.receive(db, GrnDraft(distributor = "Mobiworld", invoiceNo = "G2", branch = "S01",
+                date = "01/06/2026", lines = listOf(GrnLine(model = "GALAXY", qty = 3.0,
+                    costRupees = 0.1, hsn = "85171300",
+                    serials = "350600000000301\n350600000000302\n350600000000303"))))
             val saved = Billing.saveBill(db, "S01", NewBill(buyerName = "Ramesh", cash = 1.0,
                 lines = listOf(
                     NewBillLine(model = "GALAXY", qty = 1.0, rate = 0.33, cost = 0.1, serial = "350600000000301", hsn = "85171300"),
@@ -262,7 +265,8 @@ class RigorousTest {
         try {
             // 2,14,74,836 is where a 32-bit int overflows in paise
             stock(db, "350600000000301", cost = 30000000.0)
-            val big = bill("350600000000301", rate = 21474836.0).copy(buyerPan = "ABCDE1234F")
+            // 3,00,00,000 rupees is 3,000,000,000 paise - well past the 32-bit limit
+            val big = bill("350600000000301", rate = 30000000.0).copy(buyerPan = "ABCDE1234F")
             val saved = Billing.saveBill(db, "S01", big, now)
             val b = BillView.byInv(db, saved.inv)!!
             assertTrue(b.totalPaise > 2_147_483_647L, "must hold a figure past the int limit")
