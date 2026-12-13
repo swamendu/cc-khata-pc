@@ -3631,6 +3631,7 @@ fun ShopSettingsScreen(db: Db, reload: Int, who: String, onChanged: () -> Unit) 
 
         Spacer(Modifier.height(12.dp))
         QrSwitchCard(db) { onChanged() }
+        ScanGuardCard(db) { onChanged() }
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp)) {
@@ -4550,6 +4551,40 @@ private fun QrSwitchCard(db: Db, onChanged: () -> Unit) {
                     },
                     modifier = Modifier.testTag("qrSwitch")
                         .semantics { contentDescription = "Print the UPI payment code on the invoice" })
+            }
+        }
+    }
+}
+
+/**
+ * Whether the gun's Enter may press a button.
+ *
+ * On by default. A shop that scans into a field that is not the serial box is safe either way; the
+ * switch exists because a counter that finds a guard awkward will otherwise work around it badly.
+ */
+@Composable
+private fun ScanGuardCard(db: Db, onChanged: () -> Unit) {
+    var on by remember { mutableStateOf(com.swamendu.cckhata.data.ScanGuardPref.isOn(db)) }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Stop the gun pressing buttons", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (on) "A scan ends with Enter. While you are not in the IMEI box, that Enter is " +
+                                 "swallowed, so it cannot fire Restore, Merge or Cancel by accident."
+                        else "Off: the gun's Enter goes wherever focus is - including onto a button.",
+                        fontSize = 13.sp, color = if (on) Success else Warn)
+                }
+                androidx.compose.material3.Switch(
+                    checked = on,
+                    onCheckedChange = { v ->
+                        on = v
+                        com.swamendu.cckhata.data.ScanGuardPref.setOn(db, v)
+                        onChanged()
+                    },
+                    modifier = Modifier.testTag("scanGuardSwitch")
+                        .semantics { contentDescription = "Stop the barcode gun's Enter from pressing a button" })
             }
         }
     }

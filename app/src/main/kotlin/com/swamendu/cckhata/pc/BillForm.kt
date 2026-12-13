@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -296,6 +297,7 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                                     cursorColor = ScanTeal
                                 ),
                                 modifier = Modifier.weight(1.4f).testTag("serial" + i)
+                                    .onFocusChanged { f -> ScanGuard.fieldHasFocus = f.isFocused }
                                     .onPreviewKeyEvent { e ->
                                         // a USB scanner is a keyboard: it types the code, then Enter
                                         if (e.key == androidx.compose.ui.input.key.Key.Enter &&

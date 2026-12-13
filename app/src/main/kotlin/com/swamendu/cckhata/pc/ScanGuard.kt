@@ -43,6 +43,15 @@ object ScanGuard {
         return gaps.all { it in 0..BURST_GAP_MS }
     }
 
+
+    /**
+     * Whether the serial field currently has focus.
+     *
+     * When it does, the gun's Enter belongs to the field and must be left alone - the field's own
+     * handler resolves the IMEI. The guard only acts when the Enter is going somewhere else.
+     */
+    var fieldHasFocus: Boolean = false
+
     /** Remembers the rhythm of what was typed, so one Enter can be judged. */
     class Feed {
         private val stamps = ArrayDeque<Long>()

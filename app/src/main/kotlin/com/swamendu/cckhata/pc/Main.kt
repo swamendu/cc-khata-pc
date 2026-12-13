@@ -14,7 +14,7 @@ import com.swamendu.cckhata.data.Db
 import com.swamendu.cckhata.data.Schema
 import java.io.File
 
-const val APP_VERSION = "1.0.0-PP18.5b"
+const val APP_VERSION = "1.0.0-PP18.5c"
 
 fun dbFile(): File {
     val base = System.getenv("APPDATA")?.let { File(it) }
@@ -47,6 +47,9 @@ fun main(args: Array<String>) {
     application {
         val db = remember { Db.open(file.absolutePath).also { Schema.create(it); Schema.migrateToPaise(it) } }
         var user by remember { mutableStateOf<com.swamendu.cckhata.data.UserRow?>(null) }
+        // read once, not on every keystroke: a database query per key would stall the counter
+        val guardOn = remember { com.swamendu.cckhata.data.ScanGuardPref.isOn(db) }
+        val feed = remember { ScanGuard.Feed() }
         Window(
             onCloseRequest = ::exitApplication,
             title = "cc khata $APP_VERSION",
@@ -54,7 +57,23 @@ fun main(args: Array<String>) {
             // and 32 for the title bar - leaving 688 px of client height. A window that asks for
             // 800 puts the bottom of every screen, including the bill's pinned total, off the
             // glass on exactly the machine most shops own.
-            state = WindowState(size = DpSize(1200.dp, 688.dp))
+            state = WindowState(size = DpSize(1200.dp, 688.dp)),
+            // The gun types into whatever holds focus. This watches the rhythm of the keystrokes and
+            // takes the Enter away from a button when they came from a gun - but never when the
+            // serial field is armed, because there the Enter is how a scan is resolved.
+            onPreviewKeyEvent = { e ->
+                if (!guardOn) false
+                else if (e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) {
+                    if (e.key == androidx.compose.ui.input.key.Key.Enter) {
+                        // the serial field resolves its own scan, so its Enter is never taken
+                        !ScanGuard.fieldHasFocus && feed.enterIsFromGun(System.currentTimeMillis())
+                    } else {
+                        val cp = e.utf16CodePoint
+                        feed.key(if (cp in 32..126) cp.toChar() else null, System.currentTimeMillis())
+                        false
+                    }
+                } else false
+            }
         ) {
             // and it must not be shrunk below the point where the app stops working
             LaunchedEffect(Unit) { window.minimumSize = java.awt.Dimension(1000, 620) }
