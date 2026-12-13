@@ -98,6 +98,7 @@ class CosmeticTest {
                 waitForIdle()
 
                 val problems = mutableListOf<String>()
+                val invisible = mutableListOf<String>()
                 val window = onRoot().fetchSemanticsNode().boundsInRoot
                 val scrolls = onAllNodes(hasScrollAction()).fetchSemanticsNodes().isNotEmpty()
                 val nodes = onAllNodes(hasClickAction()).fetchSemanticsNodes()
@@ -108,13 +109,13 @@ class CosmeticTest {
                     val label = labelOf(n)
                     val b = n.boundsInRoot
                     val what = name + " / '" + label.take(30) + "' " + box(b)
+                    // an unnamed control that is DRAWN is one a shopkeeper can press without
+                    // knowing what it does. One that is never laid out cannot be pressed at all,
+                    // so it is listed separately rather than called a defect.
                     if (label.isBlank()) {
-                        val role = n.config.getOrNull(SemanticsProperties.Role)?.toString() ?: "no role"
-                        var parentLabel = ""
-                        var q = n.parent
-                        while (q != null && parentLabel.isBlank()) { parentLabel = labelOf(q); q = q.parent }
-                        problems.add(what + ": a clickable with no text at all (role " + role +
-                            ", inside '" + parentLabel.take(30) + "')")
+                        if (b.width > 0f && b.height > 0f) {
+                            problems.add(what + ": a visible clickable with no text at all")
+                        } else invisible.add(what + ": a clickable that is never drawn")
                     }
                     val empty = b.width <= 0f || b.height <= 0f
                     val outside = b.right > window.width + 0.5f || b.bottom > window.height + 0.5f ||
@@ -167,6 +168,7 @@ class CosmeticTest {
                 }
 
                 report("screen audit", problems)
+                report("invisible clickables (never drawn, cannot be pressed)", invisible)
             } finally { db.close() }
         }
 
