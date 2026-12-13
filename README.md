@@ -278,6 +278,60 @@ It was found by chasing a failing test, not by looking for it.
 - **The journal is computed, not stored** - derived fresh each time, so it cannot drift, and cannot
   be edited.
 
+## PP-18 - complete
+
+The looking-better phase. Not a redesign: the same 27 screens, the same words, the same arithmetic,
+made legible and calm. Every change was measured before it was made and re-measured after.
+
+| Stage | What it changed |
+|---|---|
+| **PP-18.1** | The window fits a 1366x768 counter - 688 px of client height, not 800 |
+| **PP-18.2b** | Four colour jobs, one owner each; Material 3's purple and lavender removed |
+| **PP-18.3** | The type floor rose to 12 sp - 675 declarations |
+| **PP-18.3b** | Body and tables reached 13 sp |
+| **PP-18.4** | A focus ring on the rail, drawn outside the control so nothing shifts |
+| **PP-18.5** | A guard that tells a barcode gun from a person, with ten tests |
+| **PP-18.5c** | The guard wired to the window, with a switch in Settings |
+| **PP-18.6** | A hairline on every card, so two cards never read as one |
+| **PP-18.6c** | Tabular figures for every digit, set once through the text style |
+| **PP-18.6d** | Money columns take their right edge in bills, stock and GSTR-1 |
+| **PP-18.6f** | One scrollbar on the bill list - the table owns the height |
+| **PP-18.6h** | Body reached 14 sp |
+| **PP-18.7** | A light rail; twenty destinations fit a 688 px window |
+| **PP-18.8** | Four states drawn once - empty, filtered-empty, failed, next step |
+| **PP-18.9** | A second invoice template, additive; the current sheet untouched |
+
+### What was measured before changing anything
+
+**The type.** At 10 sp a shopkeeper 60 cm from an 18.5" screen sees capitals subtending 12.3
+arcminutes; ISO 9241-303 puts the floor at 16. The app now runs at 14 sp, and the cost was paid in
+advance: the bill list went from eight visible rows to thirteen, and the page stopped scrolling
+inside itself, before the type grew.
+
+**The colours.** Warning amber measured 3.97:1 on the page and 4.24:1 on white - both under the
+4.5:1 floor, so every "a copy is due" was below AA. It is now #854D00 at 6.40:1. Secondary text went
+from 3.73:1 to 6.76:1. The rail was a 98.9x luminance jump against the page; it is now 1.09x.
+
+**The window.** 1366x768 is the commonest counter screen. Windows takes 48 px for the taskbar and 32
+for the title bar, leaving 688. The app asked for 800, so the bottom 112 px - the pinned total on the
+bill, the last row of every table - were off the glass on exactly the machine most shops own.
+
+### The trap that cost a stage
+
+PP-18.2 fixed the buttons and the rail, and the cards were **still lavender**. Material 3 does not
+tint a Card through `surface`; it uses a separate set of container tokens. The mistake was found by
+looking at the render, not by reading the diff. PP-18.2b overrides all five.
+
+### What PP-18 did not do
+
+- **It did not touch the invoice output.** The ledger frame is a second template behind a setting
+  that defaults to off; with the default, the renderer produces the same sheet as before.
+- **It did not remove the nested scroll on Stock.** That screen is a dashboard of cards, and its
+  page scroll is legitimate.
+- **It did not restore title hierarchy.** Body and card titles are both 14 sp now, separated only by
+  weight. Lifting the titles to 15 sp is the one piece of PP-18 left undone, and it needs a targeted
+  change rather than a blanket one.
+
 ## PP-17 - complete
 
 The looking-closer phase. It began as "test the buttons" and ended as a real audit of all 27
