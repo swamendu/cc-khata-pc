@@ -247,6 +247,12 @@ fun App(db: Db, dbPath: String, user: UserRow, onLogout: () -> Unit, initialScre
     }
     val backupRoot = remember { java.io.File(dbPath).absoluteFile.parentFile ?: java.io.File(".") }
     MaterialTheme(colorScheme = shopColors()) {
+        // Every digit in the app is tabular, so 1,111.00 and 9,999.00 occupy the same width and a
+        // money column lines up on its decimal point without a single call site being changed.
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalTextStyle provides
+                androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+        ) {
         Row(Modifier.fillMaxSize()) {
             Sidebar(screen, user, onLogout) { screen = it }
             Box(Modifier.weight(1f).fillMaxHeight().background(Page)) {
@@ -280,6 +286,7 @@ fun App(db: Db, dbPath: String, user: UserRow, onLogout: () -> Unit, initialScre
                     Screen.About -> About(db, dbPath)
                 }
             }
+        }
         }
     }
 }
