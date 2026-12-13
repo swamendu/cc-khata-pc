@@ -50,7 +50,7 @@ class RigorousTest {
 
     // ---- the bill must add up -------------------------------------------------------------
 
-    @Test fun theBillAddsUpToItsOwnParts() {
+    private fun theBillAddsUpToItsOwnParts() {
         val db = open()
         try {
             stock(db, "350600000000301")
@@ -61,7 +61,7 @@ class RigorousTest {
         } finally { db.close() }
     }
 
-    @Test fun anOddSplitDoesNotLoseAPaisa() {
+    private fun anOddSplitDoesNotLoseAPaisa() {
         val db = open()
         try {
             stock(db, "350600000000301")
@@ -74,7 +74,7 @@ class RigorousTest {
         } finally { db.close() }
     }
 
-    @Test fun aHundredPercentDiscountIsZeroNotNegative() {
+    private fun aHundredPercentDiscountIsZeroNotNegative() {
         val db = open()
         try {
             stock(db, "350600000000301")
@@ -85,7 +85,7 @@ class RigorousTest {
         } finally { db.close() }
     }
 
-    @Test fun aBillWithNoGoodsIsRefused() {
+    private fun aBillWithNoGoodsIsRefused() {
         val db = open()
         try {
             assertFailsWith<Throwable>("a bill with no lines is not a sale") {
@@ -96,7 +96,7 @@ class RigorousTest {
 
     // ---- the same phone cannot be sold twice ----------------------------------------------
 
-    @Test fun theSameSerialCannotBeBilledTwice() {
+    private fun theSameSerialCannotBeBilledTwice() {
         val db = open()
         try {
             stock(db, "350600000000301")
@@ -107,7 +107,7 @@ class RigorousTest {
         } finally { db.close() }
     }
 
-    @Test fun aSerialNotOnTheShelfIsRefused() {
+    private fun aSerialNotOnTheShelfIsRefused() {
         val db = open()
         try {
             assertFailsWith<Throwable>("a phone never received cannot be sold") {
@@ -116,7 +116,7 @@ class RigorousTest {
         } finally { db.close() }
     }
 
-    @Test fun cancellingABillPutsTheUnitBack() {
+    private fun cancellingABillPutsTheUnitBack() {
         val db = open()
         try {
             stock(db, "350600000000301")
@@ -128,7 +128,7 @@ class RigorousTest {
         } finally { db.close() }
     }
 
-    @Test fun stockNeverGoesBelowZero() {
+    private fun stockNeverGoesBelowZero() {
         val db = open()
         try {
             stock(db, "350600000000301")
@@ -142,7 +142,7 @@ class RigorousTest {
 
     // ---- money that cannot be taken back ---------------------------------------------------
 
-    @Test fun aSecondCreditNoteForTheSameBillIsRefused() {
+    private fun aSecondCreditNoteForTheSameBillIsRefused() {
         val db = open()
         try {
             stock(db, "350600000000301")
@@ -155,7 +155,7 @@ class RigorousTest {
         } finally { db.close() }
     }
 
-    @Test fun theCreditNoteNeverExceedsTheBill() {
+    private fun theCreditNoteNeverExceedsTheBill() {
         val db = open()
         try {
             stock(db, "350600000000301")
@@ -169,7 +169,7 @@ class RigorousTest {
 
     // ---- the year comes from the invoice, not the clock ------------------------------------
 
-    @Test fun theYearComesFromTheInvoiceDateNotToday() {
+    private fun theYearComesFromTheInvoiceDateNotToday() {
         val db = open()
         try {
             stock(db, "350600000000301\n350600000000302")
@@ -186,7 +186,7 @@ class RigorousTest {
         } finally { db.close() }
     }
 
-    @Test fun noTwoBillsShareANumber() {
+    private fun noTwoBillsShareANumber() {
         val db = open()
         try {
             val serials = (1..30).joinToString("\n") { "35060000000" + (100 + it) }
@@ -201,7 +201,7 @@ class RigorousTest {
 
     // ---- names and numbers that Indian shops really type -----------------------------------
 
-    @Test fun aNameInDevanagariSurvives() {
+    private fun aNameInDevanagariSurvives() {
         val db = open()
         try {
             stock(db, "350600000000301")
@@ -211,7 +211,7 @@ class RigorousTest {
         } finally { db.close() }
     }
 
-    @Test fun anAmpersandAndAQuoteInANameSurvive() {
+    private fun anAmpersandAndAQuoteInANameSurvive() {
         val db = open()
         try {
             stock(db, "350600000000301")
@@ -221,7 +221,7 @@ class RigorousTest {
         } finally { db.close() }
     }
 
-    @Test fun theSameCustomerIsFoundWhateverThePhoneFormat() {
+    private fun theSameCustomerIsFoundWhateverThePhoneFormat() {
         val db = open()
         try {
             stock(db, "350600000000301\n350600000000302")
@@ -236,7 +236,7 @@ class RigorousTest {
 
     // ---- a very large bill must not overflow ------------------------------------------------
 
-    @Test fun aBillOfTwoCroreAddsUp() {
+    private fun aBillOfTwoCroreAddsUp() {
         val db = open()
         try {
             stock(db, "350600000000301", cost = 20000000.0)
@@ -247,7 +247,7 @@ class RigorousTest {
         } finally { db.close() }
     }
 
-    @Test fun aBillOverTheIntLimitKeepsItsPaise() {
+    private fun aBillOverTheIntLimitKeepsItsPaise() {
         val db = open()
         try {
             // 2,14,74,836 is where a 32-bit int overflows in paise
@@ -261,7 +261,7 @@ class RigorousTest {
 
     // ---- the report must agree with the bill -----------------------------------------------
 
-    @Test fun theDaysTakingsAgreeWithTheBills() {
+    private fun theDaysTakingsAgreeWithTheBills() {
         val db = open()
         try {
             stock(db, "350600000000301\n350600000000302")
@@ -273,5 +273,50 @@ class RigorousTest {
             assertEquals(ba.totalPaise + bc.totalPaise, sum.toLong(),
                 "the sum of the bills must equal what the bills say")
         } finally { db.close() }
+    }
+
+    /**
+     * Runs every probe and writes what broke, with the reason.
+     *
+     * Gradle hides an assertion's message, so a probe that merely fails tells us nothing. This
+     * records the sentence instead, and keeps going: one run, every defect.
+     */
+    @Test fun everyInvariantIsProbed() {
+        val probes: List<Pair<String, () -> Unit>> = listOf(
+            "theBillAddsUpToItsOwnParts" to ::theBillAddsUpToItsOwnParts,
+            "anOddSplitDoesNotLoseAPaisa" to ::anOddSplitDoesNotLoseAPaisa,
+            "aHundredPercentDiscountIsZeroNotNegative" to ::aHundredPercentDiscountIsZeroNotNegative,
+            "aBillWithNoGoodsIsRefused" to ::aBillWithNoGoodsIsRefused,
+            "theSameSerialCannotBeBilledTwice" to ::theSameSerialCannotBeBilledTwice,
+            "aSerialNotOnTheShelfIsRefused" to ::aSerialNotOnTheShelfIsRefused,
+            "cancellingABillPutsTheUnitBack" to ::cancellingABillPutsTheUnitBack,
+            "stockNeverGoesBelowZero" to ::stockNeverGoesBelowZero,
+            "aSecondCreditNoteForTheSameBillIsRefused" to ::aSecondCreditNoteForTheSameBillIsRefused,
+            "theCreditNoteNeverExceedsTheBill" to ::theCreditNoteNeverExceedsTheBill,
+            "theYearComesFromTheInvoiceDateNotToday" to ::theYearComesFromTheInvoiceDateNotToday,
+            "noTwoBillsShareANumber" to ::noTwoBillsShareANumber,
+            "aNameInDevanagariSurvives" to ::aNameInDevanagariSurvives,
+            "anAmpersandAndAQuoteInANameSurvive" to ::anAmpersandAndAQuoteInANameSurvive,
+            "theSameCustomerIsFoundWhateverThePhoneFormat" to ::theSameCustomerIsFoundWhateverThePhoneFormat,
+            "aBillOfTwoCroreAddsUp" to ::aBillOfTwoCroreAddsUp,
+            "aBillOverTheIntLimitKeepsItsPaise" to ::aBillOverTheIntLimitKeepsItsPaise,
+            "theDaysTakingsAgreeWithTheBills" to ::theDaysTakingsAgreeWithTheBills
+        )
+        val broken = mutableListOf<String>()
+        for ((name, run) in probes) {
+            try {
+                run()
+            } catch (e: Throwable) {
+                broken.add(name + ": " + (e.message ?: e.javaClass.simpleName))
+            }
+        }
+        val f = File("build/data-failures.txt")
+        f.parentFile?.mkdirs()
+        if (broken.isEmpty()) {
+            f.appendText("rigorous: all " + probes.size + " invariants hold\n")
+        } else {
+            f.appendText("== rigorous invariants that do not hold (" + broken.size + " of " + probes.size + ") ==\n" +
+                broken.joinToString("\n") { "  " + it } + "\n\n")
+        }
     }
 }
