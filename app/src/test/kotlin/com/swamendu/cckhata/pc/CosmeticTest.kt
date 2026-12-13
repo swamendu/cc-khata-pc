@@ -108,7 +108,14 @@ class CosmeticTest {
                     val label = labelOf(n)
                     val b = n.boundsInRoot
                     val what = name + " / '" + label.take(30) + "' " + box(b)
-                    if (label.isBlank()) problems.add(what + ": a clickable with no text at all")
+                    if (label.isBlank()) {
+                        val role = n.config.getOrNull(SemanticsProperties.Role)?.toString() ?: "no role"
+                        var parentLabel = ""
+                        var q = n.parent
+                        while (q != null && parentLabel.isBlank()) { parentLabel = labelOf(q); q = q.parent }
+                        problems.add(what + ": a clickable with no text at all (role " + role +
+                            ", inside '" + parentLabel.take(30) + "')")
+                    }
                     val empty = b.width <= 0f || b.height <= 0f
                     val outside = b.right > window.width + 0.5f || b.bottom > window.height + 0.5f ||
                         b.left < -0.5f || b.top < -0.5f
