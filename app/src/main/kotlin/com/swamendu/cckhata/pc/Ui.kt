@@ -72,6 +72,45 @@ import java.util.Locale
  * and "you are here" must never be mistaken for either.
  */
 /**
+ * The four states every list can be in, drawn the same way everywhere.
+ *
+ * A shopkeeper who has just installed the app sees nothing but empty tables. An empty state has to
+ * say two things - what is missing, and what to do next - and a filtered-to-nothing list is a
+ * different state from a list that has never had anything in it.
+ */
+@Composable
+private fun EmptyWell(fact: String, next: String, action: (() -> Unit)? = null, actionLabel: String = "") {
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = 18.dp, horizontal = 14.dp)
+            .background(Color(0xFFF8FAF8), androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+            .padding(16.dp),
+        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
+    ) {
+        Text(fact, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+        Spacer(Modifier.height(3.dp))
+        Text(next, fontSize = 14.sp, color = Muted)
+        if (action != null && actionLabel.isNotBlank()) {
+            Spacer(Modifier.height(10.dp))
+            OutlinedButton(onClick = action) { Text(actionLabel, fontSize = 14.sp) }
+        }
+    }
+}
+
+/** Something went wrong, said in one line with what to do about it. */
+@Composable
+private fun FailedWell(what: String, why: String) {
+    Row(Modifier.fillMaxWidth()
+        .background(Color(0xFFFDECEC), androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+        .border(1.dp, Color(0xFFE7B4B4), androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+        .padding(12.dp)) {
+        Column {
+            Text(what, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFB41C1C))
+            Text(why, fontSize = 14.sp, color = Color(0xFF8E1616))
+        }
+    }
+}
+
+/**
  * Every card in the app.
  *
  * White cards on a near-white page need one line to say where they end - without it, two cards that
@@ -405,11 +444,9 @@ private fun Dashboard(db: Db, reload: Int, root: java.io.File, onSeed: () -> Uni
         if (bills.isEmpty()) {
             ShopCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(18.dp)) {
-                    Text("No bills yet", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Text("This is a fresh database. Load sample bills to see the screens work, or restore a PenKhata backup.",
-                        fontSize = 14.sp, color = Muted)
-                    Spacer(Modifier.height(10.dp))
-                    OutlinedButton(onClick = onSeed) { Text("Load sample bills") }
+                    EmptyWell("No bills yet",
+                        "This is a fresh database. Load sample bills, or restore a PenKhata backup.",
+                        action = onSeed, actionLabel = "Load sample bills")
                 }
             }
         } else {
@@ -1055,7 +1092,8 @@ private fun CustomersScreen(db: Db, reload: Int) {
                     Text("Last seen", fontSize = 14.sp, color = Muted, modifier = Modifier.width(120.dp))
                 }
                 if (rows.isEmpty()) {
-                    Text("No customers match.", fontSize = 14.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                    EmptyWell("No customer matches that",
+                        "Try fewer letters, or clear the search to see everyone.")
                 }
                 rows.forEach { c ->
                     Row(Modifier.fillMaxWidth()
@@ -1354,7 +1392,8 @@ private fun StockScreen(db: Db, reload: Int, onChanged: () -> Unit, who: String 
                             modifier = Modifier.width(120.dp))
                     }
                 }
-                if (brands.isEmpty()) Text("Nothing in stock.", fontSize = 14.sp, color = Muted)
+                if (brands.isEmpty()) EmptyWell("Nothing on the shelf",
+                    "Receive a challan to bring phones and accessories into stock.")
                 Spacer(Modifier.height(10.dp))
                 Text("Stock ageing - days since received", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Text("How long each unit has sat on your shelf. This is not the distributor's credit period.",
