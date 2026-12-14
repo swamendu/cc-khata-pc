@@ -108,9 +108,9 @@ fun brandMargins(db: Db, fromMs: Long, toMs: Long): List<BrandMargin> {
             val sch0 = schemeByBill[ms] ?: (0.0 to 0.0)
             val row = acc.getOrPut("OTHER") { DoubleArray(7) }
             row[1] += billCogs / 100.0
-            row[2] += sch0.first
-            row[3] += sch0.second
-            row[4] += subsidyByBill[ms] ?: 0.0
+            row[2] += sch0.first / 100.0
+            row[3] += sch0.second / 100.0
+            row[4] += (subsidyByBill[ms] ?: 0.0) / 100.0
             continue
         }
         val parsed = lines.map { o ->
@@ -133,9 +133,10 @@ fun brandMargins(db: Db, fromMs: Long, toMs: Long): List<BrandMargin> {
             val row = acc.getOrPut(brand) { DoubleArray(7) }
             row[0] += ex / 100.0
             row[1] += costEx / 100.0
-            row[2] += sch.first * share
-            row[3] += sch.second * share
-            row[4] += sub * share
+            // paise in, rupees out - the row is in rupees, and all three of these arrive in paise
+            row[2] += sch.first * share / 100.0
+            row[3] += sch.second * share / 100.0
+            row[4] += sub * share / 100.0
             row[5] += taxOnLine / 100.0
             row[6] += (Math.round(cogsShare) - costEx) / 100.0
         }
