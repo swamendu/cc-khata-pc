@@ -132,7 +132,7 @@ object Billing {
         // A bill dated tomorrow is as wrong as one dated last week: it puts the sale in a period the
         // shop has not reached, moves the tax into the wrong return, and hands out an invoice number
         // for a day that has not happened. A quotation carries no tax period, so it is exempt.
-        require(bill.quote || billMs <= System.currentTimeMillis() + 60_000L) {
+        require(bill.quote || now <= System.currentTimeMillis() + 60_000L) {
             "a bill cannot be dated after today - the date decides the tax period"
         }
         return saveBillChecked(db, outletCode, bill, now, divisor)
