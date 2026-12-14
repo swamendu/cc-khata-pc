@@ -300,6 +300,10 @@ made legible and calm. Every change was measured before it was made and re-measu
 | **PP-18.7** | A light rail; twenty destinations fit a 688 px window |
 | **PP-18.8** | Four states drawn once - empty, filtered-empty, failed, next step |
 | **PP-18.9** | A second invoice template, additive; the current sheet untouched |
+| **PP-18.10** | PP-18 written into this file |
+| **PP-18.11** | 94 card titles lifted to 15 sp - the hierarchy the 14 sp step had flattened |
+| **PP-18.12** | "Compare designs" - both invoice templates on one bill, side by side, printing nothing |
+| **PP-18.13** | Twenty-seven hand-written outcome lines became one composable |
 
 ### What was measured before changing anything
 
@@ -328,9 +332,9 @@ looking at the render, not by reading the diff. PP-18.2b overrides all five.
   that defaults to off; with the default, the renderer produces the same sheet as before.
 - **It did not remove the nested scroll on Stock.** That screen is a dashboard of cards, and its
   page scroll is legitimate.
-- **It did not restore title hierarchy.** Body and card titles are both 14 sp now, separated only by
-  weight. Lifting the titles to 15 sp is the one piece of PP-18 left undone, and it needs a targeted
-  change rather than a blanket one.
+- **It did not leave title hierarchy broken.** Body and card titles were both 14 sp after PP-18.6h,
+  separated only by weight. PP-18.11 lifted 94 literal titles to 15 sp - a literal string told a title
+  from a bold data cell, so no amount, date or invoice number moved.
 
 ## PP-17 - complete
 
