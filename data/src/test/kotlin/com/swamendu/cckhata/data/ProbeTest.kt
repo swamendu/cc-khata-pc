@@ -47,7 +47,7 @@ class ProbeTest {
         Billing.saveBill(db, "S01", NewBill(buyerName = "Ramesh", buyerPhone = "9820000001",
             buyerState = "21", buyerAddr1 = "College Square", cash = rate,
             lines = listOf(NewBillLine(model = "GALAXY", qty = 1.0, rate = rate, cost = 10000.0,
-                serial = serial, hsn = "85171300"))), t)
+                serial = serial, hsn = "85171300"))), t).inv
 
     private fun fail(what: String, detail: String) { findings.append("  " + what + ": " + detail + "\n") }
 
