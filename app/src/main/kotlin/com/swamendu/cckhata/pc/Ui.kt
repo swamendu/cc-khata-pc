@@ -3240,6 +3240,45 @@ private fun LedgerScreen(db: Db, reload: Int, onChanged: () -> Unit) {
         Spacer(Modifier.height(10.dp))
         ShopCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp)) {
+                Text("Oldest unpaid bills", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text("Bill by bill, oldest first - what a CA reads when he asks how old the udhaar is.",
+                    fontSize = 14.sp, color = Muted)
+                Spacer(Modifier.height(6.dp))
+                val unpaid = remember(reload) {
+                    db.query("""SELECT inv, date, buyer, bphone, IFNULL(balance,0) AS bal, ms
+                                FROM bills WHERE IFNULL(cancelled,0)=0 AND IFNULL(quote,0)=0
+                                  AND IFNULL(balance,0) > 0 ORDER BY ms LIMIT 40""")
+                        .map { it }
+                }
+                if (unpaid.isEmpty()) {
+                    Text("Every bill is settled.", fontSize = 14.sp, color = Success)
+                } else {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                        Text("Invoice", fontSize = 14.sp, color = Muted, modifier = Modifier.width(150.dp))
+                        Text("Date", fontSize = 14.sp, color = Muted, modifier = Modifier.width(110.dp))
+                        Text("Buyer", fontSize = 14.sp, color = Muted, modifier = Modifier.weight(1f))
+                        Text("Age", fontSize = 14.sp, color = Muted, modifier = Modifier.width(70.dp),
+                            textAlign = TextAlign.End)
+                        Text("Still owed", fontSize = 14.sp, color = Muted, modifier = Modifier.width(120.dp),
+                            textAlign = TextAlign.End)
+                    }
+                    val now = System.currentTimeMillis()
+                    unpaid.forEach { r ->
+                        val age = ((now - ((r["ms"] as? Number)?.toLong() ?: now)) / 86_400_000L).toInt()
+                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                            Text((r["inv"] as? String) ?: "", fontSize = 14.sp, modifier = Modifier.width(150.dp))
+                            Text((r["date"] as? String) ?: "", fontSize = 14.sp, modifier = Modifier.width(110.dp))
+                            Text(((r["buyer"] as? String) ?: "").ifBlank { "Walk-in" }, fontSize = 14.sp,
+                                modifier = Modifier.weight(1f))
+                            Text(age.toString() + "d", fontSize = 14.sp,
+                                color = if (age > 90) Bad else if (age > 30) Warn else Muted,
+                                modifier = Modifier.width(70.dp), textAlign = TextAlign.End)
+                            Text("\u20B9" + inr(((r["bal"] as? Number)?.toLong() ?: 0L) / 100.0), fontSize = 14.sp,
+                                modifier = Modifier.width(120.dp), textAlign = TextAlign.End)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
                 Text("Outstanding", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
                 Row(Modifier.fillMaxWidth()) {
