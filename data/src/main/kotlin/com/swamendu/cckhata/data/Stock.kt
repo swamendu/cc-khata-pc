@@ -10,7 +10,9 @@ data class UnitRow(
     val mrpPaise: Long,
     val status: String,
     val billMs: Long,
-    val branch: String
+    val branch: String,
+    /** "Second-hand" for a bought-back handset: it carries GST on the margin, not on the price. */
+    val cls: String = ""
 )
 
 /**
@@ -39,7 +41,7 @@ object Stock {
     }
 
     fun units(db: Db, branch: String? = null): List<UnitRow> {
-        val sql = "SELECT id, sku, serial1, cost, mrp, status, billMs, branch FROM units" +
+        val sql = "SELECT id, sku, serial1, cost, mrp, status, billMs, branch, IFNULL(cls,'') AS cls FROM units" +
             (if (branch != null) " WHERE branch = ?" else "") + " ORDER BY status, sku"
         val rows = if (branch != null) db.query(sql, branch) else db.query(sql)
         return rows.map {
@@ -51,7 +53,8 @@ object Stock {
                 mrpPaise = (it["mrp"] as? Number)?.toLong() ?: 0L,
                 status = it["status"] as? String ?: "",
                 billMs = (it["billMs"] as? Number)?.toLong() ?: 0L,
-                branch = it["branch"] as? String ?: ""
+                branch = it["branch"] as? String ?: "",
+                cls = it["cls"] as? String ?: ""
             )
         }
     }

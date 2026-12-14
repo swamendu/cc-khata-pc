@@ -335,6 +335,40 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                 }
             }
 
+            // Rule 32(5) shows itself here rather than silently changing the bill. A used handset
+            // bought for 6,000 and sold for 8,000 carries GST on the 2,000 margin, not on the 8,000.
+            // The shop sees both figures before it saves; nothing is posted differently yet.
+            run {
+                val shelf = com.swamendu.cckhata.data.Stock.units(db)
+                val used = drafts.filter { it.serial.isNotBlank() }.mapNotNull { d ->
+                    val u = shelf.firstOrNull { it.serial.equals(d.serial.trim(), true) }
+                    if (u != null && com.swamendu.cckhata.domain.Rule32.isSecondHand(u.cls)) u to d else null
+                }
+                if (used.isNotEmpty()) {
+                    Spacer(Modifier.height(10.dp))
+                    ShopCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp)) {
+                            Text("Second-hand: GST on the margin (Rule 32(5))",
+                                fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            used.forEach { (u, d) ->
+                                val sale = Math.round((d.rate.toDoubleOrNull() ?: 0.0) * 100)
+                                val cost = u.costPaise
+                                val marginTax = com.swamendu.cckhata.domain.Rule32.taxPaise(sale, cost)
+                                val fullTax = com.swamendu.cckhata.domain.Rule32.taxPaise(sale, 0L)
+                                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                                    Text(u.model + "  " + u.serial, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                                    Text("margin " + inr((sale - cost).coerceAtLeast(0L) / 100.0) + "  ·  " +
+                                         "GST " + inr(marginTax / 100.0) + " instead of " + inr(fullTax / 100.0),
+                                        fontSize = 14.sp, color = Muted)
+                                }
+                            }
+                            Text("A handset sold at or below what you paid carries no GST at all.",
+                                fontSize = 14.sp, color = Muted)
+                        }
+                    }
+                }
+            }
+
             Spacer(Modifier.height(10.dp))
             ShopCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
