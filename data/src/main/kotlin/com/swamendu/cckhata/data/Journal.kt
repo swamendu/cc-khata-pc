@@ -75,7 +75,8 @@ object Journal {
             """SELECT inv, IFNULL(date,'') AS d, IFNULL(buyer,'') AS b, IFNULL(taxable,0) AS tx,
                       IFNULL(cgst,0) AS c, IFNULL(sgst,0) AS sg, IFNULL(igst,0) AS ig,
                       IFNULL(total,0) AS t, IFNULL(cash,0) AS ca, IFNULL(upi,0) AS u,
-                      IFNULL(card,0) AS cd
+                      IFNULL(card,0) AS cd, IFNULL(finance,0) AS fin,
+                      IFNULL((SELECT f.lender FROM finance f WHERE f.ms = bills.ms LIMIT 1),'') AS lender
                FROM bills
                WHERE ms >= ? AND ms < ? AND IFNULL(quote,0)=0 AND IFNULL(cancelled,0)=0
                ORDER BY ms""", fromMs, toMs
@@ -87,11 +88,17 @@ object Journal {
             val taxable = r.long("tx")
             val tax = r.long("c") + r.long("sg") + r.long("ig")
             val paid = r.long("ca") + r.long("u") + r.long("cd")
-            val due = total - paid
+            // On an EMI sale the lender pays part of the bill, so that part is not the customer's
+            // debt. Before this the whole shortfall sat under the customer's name and the lender
+            // owed nothing on the books - the shop chased the wrong party.
+            val financed = r.long("fin").coerceAtMost(total - paid)
+            val lender = r.string("lender").ifBlank { "Finance company" }
+            val due = total - paid - financed
             val party = r.string("b").ifBlank { "Walk-in customer" }
             val lines = mutableListOf<Line>()
 
             if (paid > 0) lines.add(Line(ledgers.cash, paid, 0))
+            if (financed > 0) lines.add(Line(ledgers.financeReceivable + " - " + lender, financed, 0))
             if (due > 0) lines.add(Line(ledgers.debtors + " - " + party, due, 0))
             if (taxable > 0) lines.add(Line(ledgers.sales, 0, taxable))
             if (r.long("c") > 0) lines.add(Line(ledgers.outputCgst, 0, r.long("c")))
