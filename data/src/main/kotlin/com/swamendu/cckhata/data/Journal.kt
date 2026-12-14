@@ -50,7 +50,13 @@ object Journal {
         val inputCgst: String = "Input CGST",
         val inputSgst: String = "Input SGST",
         val inputIgst: String = "Input IGST",
-        val roundOff: String = "Round Off"
+        val roundOff: String = "Round Off",
+        /** What the brands owe the shop on their schemes - a receivable, not a sale. */
+        val schemeReceivable: String = "Scheme Receivable",
+        val schemeIncome: String = "Scheme Income",
+        /** The part of a consumer loan's interest the shop itself funded. */
+        val subsidyExpense: String = "Interest Subsidy",
+        val financeReceivable: String = "Finance Company Receivable"
     )
 
     /**
@@ -153,6 +159,32 @@ object Journal {
             }
             out.add(Entry(r.string("d"), "Debit Note", r.string("n"),
                 "Returned to " + r.string("s"), lines))
+        }
+
+        // The Margin screen counts brand schemes and the interest subsidy. Until now the book did
+        // not, so the trial balance and the Margin screen could never agree - the audit measured a
+        // 29,915.60 gap and traced part of it here. Each is now a balanced pair.
+        db.each(
+            """SELECT IFNULL(SUM(c.amount),0) AS a, IFNULL(MAX(c.billMs),0) AS ms,
+                      IFNULL(c.note,'') AS note
+               FROM scheme_claims c WHERE c.billMs >= ? AND c.billMs < ? GROUP BY c.schemeId"""
+        , fromMs, toMs) { r ->
+            val amt = r.long("a")
+            if (amt > 0) out.add(Entry("", "Scheme claim", r.string("note"),
+                "Brand scheme earned", listOf(
+                    Line(ledgers.schemeReceivable, amt, 0),
+                    Line(ledgers.schemeIncome, 0, amt))))
+        }
+
+        db.each(
+            """SELECT IFNULL(SUM(financed - receivedAmt),0) AS gap FROM finance
+               WHERE ms >= ? AND ms < ? AND status = 'SETTLED' AND (financed - receivedAmt) > 0"""
+        , fromMs, toMs) { r ->
+            val gap = r.long("gap")
+            if (gap > 0) out.add(Entry("", "Interest subsidy", "",
+                "Interest subsidy borne by the shop", listOf(
+                    Line(ledgers.subsidyExpense, gap, 0),
+                    Line(ledgers.financeReceivable, 0, gap))))
         }
 
         return out
