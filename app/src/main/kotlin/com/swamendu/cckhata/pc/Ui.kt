@@ -3238,6 +3238,47 @@ private fun LedgerScreen(db: Db, reload: Int, onChanged: () -> Unit) {
         Heading("Ledger", "The khata, the receivable total, and any bill left open")
 
         Spacer(Modifier.height(10.dp))
+        // Section 16(2): credit already claimed is taken back if the distributor is not paid within
+        // 180 days of the invoice. This is the countdown, oldest invoice first.
+        ShopCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp)) {
+                Text("Input credit clock", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text("Pay a distributor's invoice within 180 days or the GST credit on it is taken " +
+                     "back. Days left, oldest first.", fontSize = 14.sp, color = Muted)
+                Spacer(Modifier.height(6.dp))
+                val clock = remember(reload) { com.swamendu.cckhata.data.ItcClock.unpaid(db) }
+                if (clock.isEmpty()) {
+                    Text("No distributor invoice is waiting.", fontSize = 14.sp, color = Success)
+                } else {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                        Text("Invoice", fontSize = 14.sp, color = Muted, modifier = Modifier.width(140.dp))
+                        Text("Distributor", fontSize = 14.sp, color = Muted, modifier = Modifier.weight(1f))
+                        Text("GST at stake", fontSize = 14.sp, color = Muted,
+                            modifier = Modifier.width(120.dp), textAlign = TextAlign.End)
+                        Text("Days left", fontSize = 14.sp, color = Muted,
+                            modifier = Modifier.width(100.dp), textAlign = TextAlign.End)
+                    }
+                    clock.take(20).forEach { inv ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                            Text(inv.no.ifBlank { inv.date }, fontSize = 14.sp, modifier = Modifier.width(140.dp))
+                            Text(inv.distributor.ifBlank { "-" }, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                            Text("\u20B9" + inr(inv.gstPaise / 100.0), fontSize = 14.sp,
+                                modifier = Modifier.width(120.dp), textAlign = TextAlign.End)
+                            Text(
+                                when {
+                                    inv.expired -> "expired"
+                                    else -> inv.daysLeft.toString()
+                                },
+                                fontSize = 14.sp, fontWeight = if (inv.urgent || inv.expired) FontWeight.Bold else FontWeight.Normal,
+                                color = if (inv.expired) Bad else if (inv.urgent) Warn else Muted,
+                                modifier = Modifier.width(100.dp), textAlign = TextAlign.End)
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
         ShopCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp)) {
                 Text("Oldest unpaid bills", fontSize = 15.sp, fontWeight = FontWeight.Bold)
