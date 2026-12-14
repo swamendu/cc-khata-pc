@@ -186,14 +186,27 @@ object Journal {
         // 29,915.60 gap and traced part of it here. Each is now a balanced pair.
         db.each(
             """SELECT IFNULL(SUM(c.amount),0) AS a, IFNULL(MAX(c.billMs),0) AS ms,
-                      IFNULL(c.note,'') AS note
+                      IFNULL(c.note,'') AS note, IFNULL(MAX(c.mode),'FINANCIAL') AS m
                FROM scheme_claims c WHERE c.billMs >= ? AND c.billMs < ? GROUP BY c.schemeId"""
         , fromMs, toMs) { r ->
             val amt = r.long("a")
-            if (amt > 0) out.add(Entry("", "Scheme claim", r.string("note"),
-                "Brand scheme earned", listOf(
-                    Line(ledgers.schemeReceivable, amt, 0),
-                    Line(ledgers.schemeIncome, 0, amt))))
+            if (amt <= 0) return@each
+            val gstNote = (r.string("m") ?: "FINANCIAL").equals("GST", true)
+            val lines = mutableListOf<Line>()
+            lines.add(Line(ledgers.schemeReceivable, amt, 0))
+            if (gstNote) {
+                // a Section 34 credit note carries tax, so the credit the shop claimed on that
+                // stock comes back out. A commercial credit note does not - it is money, not supply.
+                val tax = Math.round(amt * 18.0 / 118.0)
+                lines.add(Line(ledgers.schemeIncome, 0, amt - tax))
+                lines.add(Line(ledgers.inputCgst, 0, tax / 2))
+                lines.add(Line(ledgers.inputSgst, 0, tax - tax / 2))
+            } else {
+                lines.add(Line(ledgers.schemeIncome, 0, amt))
+            }
+            out.add(Entry("", if (gstNote) "Scheme claim (GST note)" else "Scheme claim", r.string("note"),
+                if (gstNote) "Brand scheme on a GST credit note - input credit reversed"
+                else "Brand scheme on a commercial credit note - no credit to reverse", lines))
         }
 
         db.each(

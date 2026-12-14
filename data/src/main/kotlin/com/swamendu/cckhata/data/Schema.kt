@@ -190,6 +190,10 @@ object Schema {
         // never add up to what the customer paid, and a CA cannot say why
         "ALTER TABLE bills ADD COLUMN roundOff REAL DEFAULT 0",
         "ALTER TABLE credit_notes ADD COLUMN nature TEXT DEFAULT 'RETURN'",
+        // a brand scheme arrives one of two ways, and they are not the same thing:
+        // FINANCIAL - a commercial credit note, no input credit to reverse (Circular 251/08/2025)
+        // GST - a Section 34 credit note, which reverses the input credit the shop claimed
+        "ALTER TABLE scheme_claims ADD COLUMN mode TEXT DEFAULT 'FINANCIAL'",
         "ALTER TABLE users ADD COLUMN phone TEXT DEFAULT ''",
         "ALTER TABLE sales_day ADD COLUMN ms INTEGER DEFAULT 0",
         "ALTER TABLE units ADD COLUMN qty INTEGER DEFAULT 1",
