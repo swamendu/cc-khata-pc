@@ -750,10 +750,10 @@ private fun MarginScreen(db: Db, reload: Int) {
                     Spacer(Modifier.height(8.dp))
                     Text("GST for the month", fontSize = 14.sp, color = Muted)
                     ReconRow("GST collected on these sales", m.outTax, false, Ink)
-                    ReconRow("GST paid to distributors (credit)", -m.inTax, false, Ink)
+                    ReconRow("GST on stock received (credit)", -m.inTax, false, Ink)
                     ReconRow("GST to pay", m.netGst, true, if (m.netGst < 0) ShopGreen else Ink)
-                    Text("The distributor's GST is a credit you claim back, so it is not a cost - " +
-                        "a phone that reads as a loss here is not one.",
+                    Text("Credit is claimed when stock is received, not when it sells. A phone that " +
+                        "reads as a loss here is not one - its GST comes back.",
                         fontSize = 14.sp, color = Muted)
                 }
             }

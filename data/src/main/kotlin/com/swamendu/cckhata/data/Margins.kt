@@ -178,7 +178,10 @@ fun marginTotals(db: Db, fromMs: Long, toMs: Long): MarginTotals {
         subsidy = subsidy,
         noCost = noCost,
         outTax = lines.sumOf { it.outTax },
-        inTax = lines.sumOf { it.inTax },
+        // Section 16: credit is claimed when the goods are received, not when they are sold. The
+        // old line summed the tax inside the cost of what was sold, so a month that bought stock and
+        // did not sell it showed no credit at all - and "GST to pay" disagreed with the trial balance.
+        inTax = v("SELECT IFNULL(SUM(gst),0)/100.0 AS v FROM grn WHERE IFNULL(createdMs, 0) >= ? AND IFNULL(createdMs, 0) < ?")
         credited = creditedPaise / 100.0,
         creditedTax = creditedTaxPaise / 100.0,
         creditNotes = noteCount,
