@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -367,7 +368,10 @@ private fun Sidebar(current: Screen, user: UserRow, onLogout: () -> Unit, onPick
         Screen.entries.forEach { s ->
             val on = s == current
             Box(
-                Modifier.fillMaxWidth().padding(vertical = 1.dp)
+                // height(IntrinsicSize.Min) is what keeps the selection to the row it belongs to.
+                // Without it the rail's fillMaxHeight passes a "fill everything below me" constraint
+                // down, and the blue bar - and the pale blue tint - ran to the bottom of the window.
+                Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(vertical = 1.dp)
                     .ccFocusRing()
                     .background(if (on) SelectTint else Color.Transparent)
                     .clickable { onPick(s) }
