@@ -43,7 +43,7 @@ class ProbeTest {
                 costRupees = cost, hsn = "85171300", serials = serials))))
     }
 
-    private fun bill(db: Db, serial: String, rate: Double = 11800.0, t: Long = 1_800_000_000_000L) =
+    private fun bill(db: Db, serial: String, rate: Double = 11800.0, t: Long = 1_800_000_000_000L): String =
         Billing.saveBill(db, "S01", NewBill(buyerName = "Ramesh", buyerPhone = "9820000001",
             buyerState = "21", buyerAddr1 = "College Square", cash = rate,
             lines = listOf(NewBillLine(model = "GALAXY", qty = 1.0, rate = rate, cost = 10000.0,
@@ -108,7 +108,7 @@ class ProbeTest {
                 val inv = Billing.saveBill(db, "S01", NewBill(buyerName = "R", buyerPhone = "9820000001",
                     buyerState = "21", cash = rate,
                     lines = listOf(NewBillLine(model = "GALAXY", qty = 1.0, rate = rate, cost = 10000.0,
-                        serial = "35060000002" + (i + 1).toString().padStart(2, '0'), hsn = "85171300"))), t)
+                        serial = "35060000002" + (i + 1).toString().padStart(2, '0'), hsn = "85171300"))), t).inv
                 val b = BillView.byInv(db, inv)!!
                 val parts = b.taxablePaise + b.cgstPaise + b.sgstPaise + b.igstPaise
                 if (b.totalPaise != parts + b.roundOffPaise) {
@@ -124,7 +124,7 @@ class ProbeTest {
         val db = open()
         try {
             buy(db, 2)
-            val a = bill(db, "3506000000201")
+            val a: String = bill(db, "3506000000201")
             bill(db, "3506000000202")
             val before = Reports.month(db, 1_799_000_000_000L, 1_800_100_000_000L).salesPaise
             Billing.cancel(db, a, "returned")
@@ -147,14 +147,14 @@ class ProbeTest {
             val inv = Billing.saveBill(db, "S01", NewBill(buyerName = odia, buyerPhone = "9820000001",
                 buyerState = "21", cash = 11800.0,
                 lines = listOf(NewBillLine(model = "GALAXY", qty = 1.0, rate = 11800.0, cost = 10000.0,
-                    serial = "3506000000201", hsn = "85171300"))), 1_800_000_000_000L)
+                    serial = "3506000000201", hsn = "85171300"))), 1_800_000_000_000L).inv
             val back = BillView.byInv(db, inv)!!.buyer
             if (back != odia) fail("an Odia name did not survive the round trip", back)
 
             val blank = Billing.saveBill(db, "S01", NewBill(buyerName = "   ", buyerPhone = "",
                 buyerState = "21", cash = 11800.0,
                 lines = listOf(NewBillLine(model = "GALAXY", qty = 1.0, rate = 11800.0, cost = 10000.0,
-                    serial = "3506000000202", hsn = "85171300"))), 1_800_000_001_000L)
+                    serial = "3506000000202", hsn = "85171300"))), 1_800_000_001_000L).inv
             val b2 = BillView.byInv(db, blank)!!
             if (b2.buyer.trim().isNotEmpty()) fail("a blank buyer name was stored as something", "[" + b2.buyer + "]")
         } finally { db.close() }
@@ -171,7 +171,7 @@ class ProbeTest {
                 val inv = Billing.saveBill(db, "S01", NewBill(buyerName = "R", buyerPhone = "9820000001",
                     buyerState = "21", cash = 11800.0,
                     lines = listOf(NewBillLine(model = "GALAXY", qty = 1.0, rate = 11800.0, cost = 10000.0,
-                        serial = "350600000020" + i, hsn = "85171300"))), t)
+                        serial = "350600000020" + i, hsn = "85171300"))), t).inv
                 if (!seen.add(inv)) fail("an invoice number was handed out twice", inv)
                 t += 1000
             }
@@ -188,7 +188,7 @@ class ProbeTest {
             val at = Billing.saveBill(db, "S01", NewBill(buyerName = "R", buyerPhone = "9820000001",
                 buyerState = "21", cash = 250000.0,
                 lines = listOf(NewBillLine(model = "GALAXY", qty = 1.0, rate = 250000.0, cost = 200000.0,
-                    serial = "3506000000201", hsn = "85171300"))), 1_800_000_000_000L)
+                    serial = "3506000000201", hsn = "85171300"))), 1_800_000_000_000L).inv
             val b = BillView.byInv(db, at)!!
             if (b.totalPaise != 25_000_000L) fail("a 2,50,000 bill was stored as", b.totalPaise.toString() + " paise")
         } finally { db.close() }
@@ -200,11 +200,11 @@ class ProbeTest {
         try {
             db.update("INSERT INTO branches(code,name,state,series,nextSerial,gstin) VALUES('S02','M2','21','S02',1,'21ABCDE1234F1Z6')")
             buy(db, 2)
-            val a = bill(db, "3506000000201")
+            val a: String = bill(db, "3506000000201")
             val b = Billing.saveBill(db, "S02", NewBill(buyerName = "R", buyerPhone = "9820000001",
                 buyerState = "21", cash = 11800.0,
                 lines = listOf(NewBillLine(model = "GALAXY", qty = 1.0, rate = 11800.0, cost = 10000.0,
-                    serial = "3506000000202", hsn = "85171300"))), 1_800_000_001_000L)
+                    serial = "3506000000202", hsn = "85171300"))), 1_800_000_001_000L).inv
             if (!a.startsWith("S01/")) fail("outlet S01 produced", a)
             if (!b.startsWith("S02/")) fail("outlet S02 produced", b)
         } finally { db.close() }
