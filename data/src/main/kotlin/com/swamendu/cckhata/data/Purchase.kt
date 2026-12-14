@@ -12,6 +12,9 @@ data class GrnLine(
     val category: String = "mobile",
     val hsn: String = "",
     val variant: String = "",
+    /** The price printed on the box. Not a cost and never posted to the books - it is what the
+     *  shop will ask, and the Stock screen's MRP column read 0.00 on every unit without it. */
+    val mrpRupees: Double = 0.0,
     /** IMEIs or serials, separated by newline, comma or space. One per unit. */
     val serials: String = ""
 )
@@ -98,13 +101,15 @@ object Purchase {
                     // be recorded as one
                     db.update(
                         "INSERT INTO units(sku, serial1, cost, dateIn, status, billMs, branch, mrp, qty) VALUES(?,?,?,?,'IN_STOCK',0,?,?,?)",
-                        l.model, "", Math.round(l.costRupees * 100), draft.date, draft.branch, 0, l.qty.toInt()
+                        l.model, "", Math.round(l.costRupees * 100), draft.date, draft.branch,
+                        Math.round(l.mrpRupees * 100), l.qty.toInt()
                     )
                 } else {
                     for (s in serials) {
                         db.update(
                             "INSERT INTO units(sku, serial1, cost, dateIn, status, billMs, branch, mrp) VALUES(?,?,?,?,'IN_STOCK',0,?,?)",
-                            l.model, s, Math.round(l.costRupees * 100), draft.date, draft.branch, 0
+                            l.model, s, Math.round(l.costRupees * 100), draft.date, draft.branch,
+                            Math.round(l.mrpRupees * 100)
                         )
                     }
                 }

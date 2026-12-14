@@ -1414,12 +1414,12 @@ private fun StockScreen(db: Db, reload: Int, onChanged: () -> Unit, who: String 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Tile(Modifier.weight(1f), "Models", summary.models.toString())
             Tile(Modifier.weight(1f), "Units in hand", summary.units.toString())
-            Tile(Modifier.weight(1f), "Cost value (what you paid)", inr(summary.costPaise))
-            Tile(Modifier.weight(1f), "Taxable value (ex-GST)", inr(summary.taxablePaise))
+            Tile(Modifier.weight(1f), "Cash outlay (what you paid)", inr(summary.costPaise))
+            Tile(Modifier.weight(1f), "Balance-sheet value (ex-GST)", inr(summary.taxablePaise))
         }
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Tile(Modifier.weight(1f), "MRP value (shelf price)", inr(summary.mrpPaise))
+            Tile(Modifier.weight(1f), "MRP on the shelf (not a book value)", inr(summary.mrpPaise))
             Tile(Modifier.weight(1f), "Low stock (1 or less)", summary.lowCount.toString(),
                 if (summary.lowCount > 0) Bad else ShopGreen)
             Tile(Modifier.weight(1f), "Awaiting serials", summary.awaitingSerials.toString(),
