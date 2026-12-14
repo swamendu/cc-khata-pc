@@ -356,8 +356,12 @@ fun App(db: Db, dbPath: String, user: UserRow, onLogout: () -> Unit, initialScre
 @Composable
 private fun Sidebar(current: Screen, user: UserRow, onLogout: () -> Unit, onPick: (Screen) -> Unit) {
     // A near-black rail beside a near-white page forces the eye to re-adapt every time it crosses,
-    // all day. The rail is now the same family as the page, one step darker, and every one of the
-    // twenty destinations fits a 688 px window without the rail itself scrolling.
+    // all day. The rail is now the same family as the page, one step darker.
+    //
+    // The rail needs about 771 dp and a 1366x768 counter gives 688, so the destinations sit in their
+    // own scrolling column and Sign out stays pinned below it. Before this the last few fell off the
+    // bottom of the window with no scrollbar and no way to reach them.
+    val railScroll = rememberScrollState()
     Column(Modifier.width(210.dp).fillMaxHeight().background(Rail).padding(horizontal = 12.dp, vertical = 10.dp)) {
         Text("cc khata", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Text("Windows till  " + APP_VERSION, color = Muted, fontSize = 14.sp)
@@ -365,6 +369,7 @@ private fun Sidebar(current: Screen, user: UserRow, onLogout: () -> Unit, onPick
         Text(user.name, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         Text(user.role.label, color = Muted, fontSize = 14.sp)
         Spacer(Modifier.height(8.dp))
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(railScroll)) {
         Screen.entries.forEach { s ->
             val on = s == current
             Box(
@@ -382,7 +387,7 @@ private fun Sidebar(current: Screen, user: UserRow, onLogout: () -> Unit, onPick
                     fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
             }
         }
-        Spacer(Modifier.weight(1f))
+        }
         Box(Modifier.fillMaxWidth().clickable { onLogout() }.padding(vertical = 8.dp)) {
             Text("Sign out", color = Muted, fontSize = 14.sp)
         }
