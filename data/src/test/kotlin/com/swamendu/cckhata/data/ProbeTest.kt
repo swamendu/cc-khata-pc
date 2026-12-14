@@ -130,9 +130,13 @@ class ProbeTest {
             buy(db, 2)
             val a: String = bill(db, "3506000000201")
             bill(db, "3506000000202")
-            val before = Reports.month(db, 1_799_000_000_000L, 1_780_100_000_000L).salesPaise
+            val from = 1_770_000_000_000L
+            val to = 1_790_000_000_000L
+            require(from < to) { "the probe's own window is backwards" }
+            val before = Reports.month(db, from, to).salesPaise
+            if (before <= 0L) fail("the month window found no bills at all", before.toString() + " paise")
             Billing.cancel(db, a, "returned")
-            val after = Reports.month(db, 1_799_000_000_000L, 1_780_100_000_000L).salesPaise
+            val after = Reports.month(db, from, to).salesPaise
             val b = BillView.byInv(db, a)!!
             if (before - b.totalPaise != after) {
                 fail("a cancelled bill left the month's sales wrongly", before.toString() + " -> " + after + " expected " + (before - b.totalPaise))
