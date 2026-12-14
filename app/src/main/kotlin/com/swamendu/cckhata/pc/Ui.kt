@@ -2599,6 +2599,50 @@ private fun FinanceScreen(db: Db, reload: Int, onChanged: () -> Unit) {
         }
 
         Spacer(Modifier.height(12.dp))
+        // Rule 6, the settlement half: what each lender still owes, oldest bill first. The money was
+        // moved off the customer and onto the lender's ledger in PP-19.5; this is where the shop
+        // sees it and chases it.
+        ShopCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("Settlement queue", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text("What each lender still owes, oldest bill first.", fontSize = 14.sp, color = Muted)
+                Spacer(Modifier.height(6.dp))
+                val open = remember(reload) { rows.filter { !it.settled } }
+                if (open.isEmpty()) {
+                    Text("Every financed bill is settled.", fontSize = 14.sp, color = Success)
+                } else {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                        Text("Invoice", fontSize = 14.sp, color = Muted, modifier = Modifier.width(140.dp))
+                        Text("Lender", fontSize = 14.sp, color = Muted, modifier = Modifier.weight(1f))
+                        Text("Financed", fontSize = 14.sp, color = Muted, modifier = Modifier.width(110.dp), textAlign = TextAlign.End)
+                        Text("Received", fontSize = 14.sp, color = Muted, modifier = Modifier.width(110.dp), textAlign = TextAlign.End)
+                        Text("Still owed", fontSize = 14.sp, color = Muted, modifier = Modifier.width(110.dp), textAlign = TextAlign.End)
+                        Text("Age", fontSize = 14.sp, color = Muted, modifier = Modifier.width(70.dp), textAlign = TextAlign.End)
+                    }
+                    val now = System.currentTimeMillis()
+                    open.sortedBy { it.ms }.take(25).forEach { f ->
+                        val owed = f.financedPaise - f.receivedPaise
+                        val age = ((now - f.ms) / 86_400_000L).toInt()
+                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                            Text(f.inv.ifBlank { f.date }, fontSize = 14.sp, modifier = Modifier.width(140.dp))
+                            Text(f.lender.ifBlank { "Finance company" }, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                            Text(com.swamendu.cckhata.domain.Paise(f.financedPaise).format(), fontSize = 14.sp,
+                                modifier = Modifier.width(110.dp), textAlign = TextAlign.End)
+                            Text(com.swamendu.cckhata.domain.Paise(f.receivedPaise).format(), fontSize = 14.sp,
+                                modifier = Modifier.width(110.dp), textAlign = TextAlign.End)
+                            Text(com.swamendu.cckhata.domain.Paise(owed).format(), fontSize = 14.sp,
+                                color = if (age > 30) Warn else Ink,
+                                modifier = Modifier.width(110.dp), textAlign = TextAlign.End)
+                            Text(age.toString() + "d", fontSize = 14.sp,
+                                color = if (age > 30) Warn else Muted,
+                                modifier = Modifier.width(70.dp), textAlign = TextAlign.End)
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
         ShopCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
                 Text("Add a finance line", fontSize = 15.sp, fontWeight = FontWeight.Bold)
