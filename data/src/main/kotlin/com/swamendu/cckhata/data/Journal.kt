@@ -77,6 +77,9 @@ object Journal {
                WHERE ms >= ? AND ms < ? AND IFNULL(quote,0)=0 AND IFNULL(cancelled,0)=0
                ORDER BY ms""", fromMs, toMs
         ) { r ->
+            // A delivery challan is not a supply: goods have moved but nothing has been sold and no
+            // invoice exists, so there is no purchase and no credit to claim. CGST Rule 55. Posting
+            // it here put stock into the book that no invoice ever bought.
             val total = r.long("t")
             val taxable = r.long("tx")
             val tax = r.long("c") + r.long("sg") + r.long("ig")
@@ -105,7 +108,9 @@ object Journal {
         db.each(
             """SELECT IFNULL(no,'') AS n, IFNULL(date,'') AS d, IFNULL(distributor,'') AS s,
                       IFNULL(taxable,0) AS tx, IFNULL(gst,0) AS g, IFNULL(total,0) AS t
-               FROM grn WHERE id > 0 ORDER BY id"""
+               FROM grn WHERE id > 0
+                 AND IFNULL(docType,'INVOICE') <> 'CHALLAN'
+               ORDER BY id"""
         ) { r ->
             val total = r.long("t")
             val taxable = r.long("tx")
