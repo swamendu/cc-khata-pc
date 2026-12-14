@@ -50,8 +50,8 @@ class BrandMarginTest {
                 serial = "3506000000301", hsn = "85171300"))), t)
 
         if (schemeRupees > 0.0 || dealerRupees > 0.0) {
-            db.update("INSERT INTO schemes(name,brand,dealerShare,amount) VALUES('S','SAMSUNG',?,?)",
-                Math.round(dealerRupees * 100), Math.round(schemeRupees * 100))
+            db.update("INSERT INTO schemes(name,brand,dealerShare) VALUES('S','SAMSUNG',?)",
+                Math.round(dealerRupees * 100))
             val sid = (db.query("SELECT id FROM schemes LIMIT 1").first()["id"] as Number).toLong()
             db.update("INSERT INTO scheme_claims(schemeId,billMs,amount,qty) VALUES(?,?,?,1)",
                 sid, t, Math.round(schemeRupees * 100))
