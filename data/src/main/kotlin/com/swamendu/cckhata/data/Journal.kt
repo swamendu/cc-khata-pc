@@ -54,6 +54,9 @@ object Journal {
         /** What the brands owe the shop on their schemes - a receivable, not a sale. */
         val schemeReceivable: String = "Scheme Receivable",
         val schemeIncome: String = "Scheme Income",
+        /** Stock that is on the shelf but whose distributor invoice has not arrived. */
+        val unbilledStock: String = "Unbilled Stock",
+        val billsToCome: String = "Purchase Bills to Come",
         /** The part of a consumer loan's interest the shop itself funded. */
         val subsidyExpense: String = "Interest Subsidy",
         val financeReceivable: String = "Finance Company Receivable"
@@ -107,15 +110,27 @@ object Journal {
 
         db.each(
             """SELECT IFNULL(no,'') AS n, IFNULL(date,'') AS d, IFNULL(distributor,'') AS s,
-                      IFNULL(taxable,0) AS tx, IFNULL(gst,0) AS g, IFNULL(total,0) AS t
+                      IFNULL(taxable,0) AS tx, IFNULL(gst,0) AS g, IFNULL(total,0) AS t,
+                      IFNULL(docType,'INVOICE') AS k
                FROM grn WHERE id > 0
-                 AND IFNULL(docType,'INVOICE') <> 'CHALLAN'
                ORDER BY id"""
         ) { r ->
             val total = r.long("t")
             val taxable = r.long("tx")
             val gst = r.long("g")
             val lines = mutableListOf<Line>()
+            if (r.string("k") == "CHALLAN") {
+                // Goods are on the shelf, but no invoice exists: the stock is real, the bill is not,
+                // and there is no credit to claim until the distributor invoices it. CGST Rule 55,
+                // and the same convention as SAP's GRPO and Tally's receipt note.
+                if (taxable > 0) {
+                    lines.add(Line(ledgers.unbilledStock, taxable, 0))
+                    lines.add(Line(ledgers.billsToCome, 0, taxable))
+                }
+                out.add(Entry(r.string("d"), "Challan", r.string("n"),
+                    "On challan " + r.string("n") + " - " + r.string("s") + ", invoice awaited", lines))
+                return@each
+            }
             if (taxable > 0) lines.add(Line(ledgers.purchase, taxable, 0))
             if (gst > 0) {
                 lines.add(Line(ledgers.inputCgst, gst / 2, 0))
