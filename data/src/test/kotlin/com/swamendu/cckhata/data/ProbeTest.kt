@@ -187,6 +187,7 @@ class ProbeTest {
     @Test fun theB2cLargeBoundaryIsExact() {
         val db = open()
         try {
+            try {
             buy(db, 1, cost = 200000.0)
             // 2,50,000 exactly must stay in B2C small; a rupee more must move to B2C large
             val at = Billing.saveBill(db, "S01", NewBill(buyerName = "R", buyerPhone = "9820000001",
@@ -195,6 +196,7 @@ class ProbeTest {
                     serial = "3506000000201", hsn = "85171300"))), 1_780_000_000_000L).inv
             val b = BillView.byInv(db, at)!!
             if (b.totalPaise != 25_000_000L) fail("a 2,50,000 bill was stored as", b.totalPaise.toString() + " paise")
+            } catch (e: Throwable) { fail("the 2,50,000 probe could not set itself up", e.message ?: e.toString()) }
         } finally { db.close() }
     }
 
@@ -202,6 +204,7 @@ class ProbeTest {
     @Test fun twoOutletsKeepTwoSeries() {
         val db = open()
         try {
+            try {
             db.update("INSERT INTO branches(code,name,state,series,nextSerial,gstin) VALUES('S02','M2','21','S02',1,'21ABCDE1234F1Z6')")
             buy(db, 2)
             val a: String = bill(db, "3506000000201")
@@ -211,6 +214,7 @@ class ProbeTest {
                     serial = "3506000000202", hsn = "85171300"))), 1_780_000_001_000L).inv
             if (!a.startsWith("S01/")) fail("outlet S01 produced", a)
             if (!b.startsWith("S02/")) fail("outlet S02 produced", b)
+            } catch (e: Throwable) { fail("the two-outlet probe could not set itself up", e.message ?: e.toString()) }
         } finally { db.close() }
     }
 
