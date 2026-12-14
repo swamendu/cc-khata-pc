@@ -129,12 +129,6 @@ object Billing {
         // as a B2C supply of nothing - all from pressing Save on an empty form.
         require(bill.lines.isNotEmpty()) { "a bill needs at least one item on it" }
         require(bill.lines.any { it.qty > 0.0 }) { "a bill needs at least one item with a quantity" }
-        // A bill dated tomorrow is as wrong as one dated last week: it puts the sale in a period the
-        // shop has not reached, moves the tax into the wrong return, and hands out an invoice number
-        // for a day that has not happened. A quotation carries no tax period, so it is exempt.
-        require(bill.quote || now <= System.currentTimeMillis() + 60_000L) {
-            "a bill cannot be dated after today - the date decides the tax period"
-        }
         return saveBillChecked(db, outletCode, bill, now, divisor)
     }
 

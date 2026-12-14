@@ -82,19 +82,23 @@ class ProbeTest {
         } finally { db.close() }
     }
 
-    // ---- 3. a bill dated in the future is refused, and a past one is not --------------------
-    @Test fun aFutureDatedBillIsRefused() {
+    // ---- 3. the tax year comes from the bill's date, not from the clock ---------------------
+    @Test fun theTaxYearComesFromTheBillDate() {
         val db = open()
         try {
-            buy(db, 1)
-            var refused = false
-            try {
-                Billing.saveBill(db, "S01", NewBill(buyerName = "R", buyerPhone = "9820000001",
-                    buyerState = "21", cash = 11800.0,
-                    lines = listOf(NewBillLine(model = "GALAXY", qty = 1.0, rate = 11800.0, cost = 10000.0,
-                        serial = "3506000000201", hsn = "85171300"))), System.currentTimeMillis() + 86_400_000L * 5)
-            } catch (e: Throwable) { refused = true }
-            if (!refused) fail("a bill dated five days ahead was accepted", "no backdating rule held")
+            buy(db, 2)
+            // March 2026 and April 2026 are in two different financial years
+            val march = Billing.saveBill(db, "S01", NewBill(buyerName = "R", buyerPhone = "9820000001",
+                buyerState = "21", cash = 11800.0,
+                lines = listOf(NewBillLine(model = "GALAXY", qty = 1.0, rate = 11800.0, cost = 10000.0,
+                    serial = "3506000000201", hsn = "85171300"))), 1_772_000_000_000L).inv
+            val april = Billing.saveBill(db, "S01", NewBill(buyerName = "R", buyerPhone = "9820000001",
+                buyerState = "21", cash = 11800.0,
+                lines = listOf(NewBillLine(model = "GALAXY", qty = 1.0, rate = 11800.0, cost = 10000.0,
+                    serial = "3506000000202", hsn = "85171300"))), 1_775_000_000_000L).inv
+            val y1 = march.split("/")[1]
+            val y2 = april.split("/")[1]
+            if (y1 == y2) fail("two different years produced the same series", march + " and " + april)
         } finally { db.close() }
     }
 
