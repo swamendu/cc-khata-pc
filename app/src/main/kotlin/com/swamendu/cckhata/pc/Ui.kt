@@ -1754,12 +1754,14 @@ private fun TradeInScreen(db: Db, reload: Int, onChanged: () -> Unit) {
     var condition by remember { mutableStateOf("Used") }
     var seller by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
+    var vendor by remember { mutableStateOf("") }
+    var vendorRate by remember { mutableStateOf("") }
     var msg by remember { mutableStateOf("") }
     var ok by remember { mutableStateOf(true) }
     val rows = remember(reload) { com.swamendu.cckhata.data.TradeIn.list(db) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
-        Heading("Trade-in", "A phone taken from a customer enters stock as second-hand, taxed on the margin")
+        Heading("Trade-in", "The vendor quotes a price, you offer the customer less, and the gap is your spread.")
         Spacer(Modifier.height(12.dp))
         ShopCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
@@ -1773,12 +1775,17 @@ private fun TradeInScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(seller, { seller = it }, label = { Text("Seller name") }, singleLine = true, modifier = Modifier.weight(1f))
                     OutlinedTextField(phone, { phone = it }, label = { Text("Seller phone") }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(vendor, { vendor = it }, label = { Text("2nd-hand vendor") }, singleLine = true, modifier = Modifier.weight(1.2f))
+                    OutlinedTextField(vendorRate, { vendorRate = it }, label = { Text("Vendor quote") }, singleLine = true, modifier = Modifier.width(130.dp))
                     Button(onClick = {
                         try {
                             com.swamendu.cckhata.data.TradeIn.record(db, model, imei,
-                                buyback.toDoubleOrNull() ?: 0.0, condition, seller, phone, branch)
+                                buyback.toDoubleOrNull() ?: 0.0, condition, seller, phone, branch,
+                                System.currentTimeMillis(), vendor,
+                                vendorRate.toDoubleOrNull() ?: 0.0)
                             ok = true; msg = "Taken in: " + model
                             model = ""; imei = ""; buyback = ""; seller = ""; phone = ""
+                            vendor = ""; vendorRate = ""
                             onChanged()
                         } catch (e: Exception) {
                             ok = false; msg = "Could not record: " + (e.message ?: e.toString())
@@ -1795,13 +1802,27 @@ private fun TradeInScreen(db: Db, reload: Int, onChanged: () -> Unit) {
         ShopCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp)) {
                 if (rows.isEmpty()) Text("No trade-ins yet", fontSize = 14.sp, color = Muted, modifier = Modifier.padding(8.dp))
+                if (rows.isNotEmpty()) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
+                        Text("Model", fontSize = 14.sp, color = Muted, modifier = Modifier.weight(1.4f))
+                        Text("Vendor", fontSize = 14.sp, color = Muted, modifier = Modifier.weight(1.2f))
+                        Text("Quote", fontSize = 14.sp, color = Muted, modifier = Modifier.width(100.dp), textAlign = TextAlign.End)
+                        Text("To customer", fontSize = 14.sp, color = Muted, modifier = Modifier.width(110.dp), textAlign = TextAlign.End)
+                        Text("Spread", fontSize = 14.sp, color = Muted, modifier = Modifier.width(100.dp), textAlign = TextAlign.End)
+                    }
+                }
                 rows.forEach { t ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
                         Text(t.model, fontSize = 14.sp, modifier = Modifier.weight(1.4f))
-                        Text(t.imei, fontSize = 14.sp, color = Muted, modifier = Modifier.weight(1.6f))
-                        Text(com.swamendu.cckhata.domain.Paise(t.buybackPaise).format(), fontSize = 14.sp, modifier = Modifier.width(110.dp))
-                        Text(t.condition, fontSize = 14.sp, color = Muted, modifier = Modifier.width(90.dp))
-                        Text(t.sellerName, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        Text(t.vendor.ifBlank { "not quoted" }, fontSize = 14.sp,
+                            color = if (t.vendor.isBlank()) Warn else Muted, modifier = Modifier.weight(1.2f))
+                        Text(if (t.vendorRatePaise > 0) com.swamendu.cckhata.domain.Paise(t.vendorRatePaise).format() else "-",
+                            fontSize = 14.sp, modifier = Modifier.width(100.dp), textAlign = TextAlign.End)
+                        Text(com.swamendu.cckhata.domain.Paise(t.buybackPaise).format(), fontSize = 14.sp,
+                            modifier = Modifier.width(110.dp), textAlign = TextAlign.End)
+                        Text(com.swamendu.cckhata.domain.Paise(t.spreadPaise).format(), fontSize = 14.sp,
+                            color = if (t.spreadPaise > 0) Success else Bad, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.width(100.dp), textAlign = TextAlign.End)
                     }
                 }
             }
