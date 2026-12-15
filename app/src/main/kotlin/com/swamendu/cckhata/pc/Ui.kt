@@ -1823,6 +1823,28 @@ private fun TradeInScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                         Text(com.swamendu.cckhata.domain.Paise(t.spreadPaise).format(), fontSize = 14.sp,
                             color = if (t.spreadPaise > 0) Success else Bad, fontWeight = FontWeight.Bold,
                             modifier = Modifier.width(100.dp), textAlign = TextAlign.End)
+                        Box(Modifier.width(110.dp), contentAlignment = androidx.compose.ui.Alignment.CenterEnd) {
+                            if (t.handedOver) {
+                                Text("handed over", fontSize = 14.sp, color = Muted)
+                            } else if (t.vendorRatePaise <= 0L) {
+                                Text("no quote", fontSize = 14.sp, color = Warn)
+                            } else {
+                                Button(
+                                    onClick = {
+                                        try {
+                                            val spread = com.swamendu.cckhata.data.TradeIn.handOff(db, t.id)
+                                            ok = true
+                                            msg = "Handed to " + t.vendor + " - your spread " +
+                                                com.swamendu.cckhata.domain.Paise(spread).format()
+                                            onChanged()
+                                        } catch (e: Exception) {
+                                            ok = false; msg = "Could not hand over: " + (e.message ?: e.toString())
+                                        }
+                                    },
+                                    modifier = Modifier.testTag("handOver" + t.id)
+                                ) { Text("Hand over", fontSize = 14.sp) }
+                            }
+                        }
                     }
                 }
             }

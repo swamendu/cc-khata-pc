@@ -54,6 +54,8 @@ object Journal {
         /** What the brands owe the shop on their schemes - a receivable, not a sale. */
         val schemeReceivable: String = "Scheme Receivable",
         val schemeIncome: String = "Scheme Income",
+        /** A handset taken in against a bill: bought from the customer, not from a distributor. */
+        val tradeInPurchase: String = "Purchase - Second-hand",
         /** Stock that is on the shelf but whose distributor invoice has not arrived. */
         val unbilledStock: String = "Unbilled Stock",
         val billsToCome: String = "Purchase Bills to Come",
@@ -75,7 +77,7 @@ object Journal {
             """SELECT inv, IFNULL(date,'') AS d, IFNULL(buyer,'') AS b, IFNULL(taxable,0) AS tx,
                       IFNULL(cgst,0) AS c, IFNULL(sgst,0) AS sg, IFNULL(igst,0) AS ig,
                       IFNULL(total,0) AS t, IFNULL(cash,0) AS ca, IFNULL(upi,0) AS u,
-                      IFNULL(card,0) AS cd, IFNULL(finance,0) AS fin,
+                      IFNULL(card,0) AS cd, IFNULL(finance,0) AS fin, IFNULL(exchange,0) AS ex,
                       IFNULL((SELECT f.lender FROM finance f WHERE f.ms = bills.ms LIMIT 1),'') AS lender
                FROM bills
                WHERE ms >= ? AND ms < ? AND IFNULL(quote,0)=0 AND IFNULL(cancelled,0)=0
@@ -92,12 +94,17 @@ object Journal {
             // debt. Before this the whole shortfall sat under the customer's name and the lender
             // owed nothing on the books - the shop chased the wrong party.
             val financed = r.long("fin").coerceAtMost(total - paid)
+            // A handset taken in against the bill reduces what the customer pays, but it is not a
+            // discount: the shop bought it. Before this the exchange fell through to the round-off
+            // ledger, so a 7,000 trade-in was posted as a 7,000 "rounding".
+            val exchange = r.long("ex").coerceAtLeast(0L)
             val lender = r.string("lender").ifBlank { "Finance company" }
             val due = total - paid - financed
             val party = r.string("b").ifBlank { "Walk-in customer" }
             val lines = mutableListOf<Line>()
 
             if (paid > 0) lines.add(Line(ledgers.cash, paid, 0))
+            if (exchange > 0) lines.add(Line(ledgers.tradeInPurchase, exchange, 0))
             if (financed > 0) lines.add(Line(ledgers.financeReceivable + " - " + lender, financed, 0))
             if (due > 0) lines.add(Line(ledgers.debtors + " - " + party, due, 0))
             if (taxable > 0) lines.add(Line(ledgers.sales, 0, taxable))
@@ -107,7 +114,7 @@ object Journal {
 
             // the two sides are what was received (paid + still owed) against what was earned
             // (goods + tax). The bill's own rounding can leave a paisa; it is written off, not hidden
-            val diff = (paid + due) - (taxable + tax)
+            val diff = (paid + due + exchange) - (taxable + tax)
             if (diff != 0L) lines.add(
                 if (diff > 0) Line(ledgers.roundOff, 0, diff) else Line(ledgers.roundOff, -diff, 0))
 
