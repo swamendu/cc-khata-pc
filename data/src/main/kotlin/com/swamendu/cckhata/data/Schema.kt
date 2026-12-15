@@ -194,6 +194,9 @@ object Schema {
         // FINANCIAL - a commercial credit note, no input credit to reverse (Circular 251/08/2025)
         // GST - a Section 34 credit note, which reverses the input credit the shop claimed
         "ALTER TABLE scheme_claims ADD COLUMN mode TEXT DEFAULT 'FINANCIAL'",
+        // a traded handset usually leaves for a second-hand vendor the same day; vendorRate is what
+        // he quoted, buyback is what the customer was given, and the gap is the shop's spread
+        "ALTER TABLE trade_ins ADD COLUMN vendor TEXT DEFAULT ''",
         "ALTER TABLE users ADD COLUMN phone TEXT DEFAULT ''",
         "ALTER TABLE sales_day ADD COLUMN ms INTEGER DEFAULT 0",
         "ALTER TABLE units ADD COLUMN qty INTEGER DEFAULT 1",

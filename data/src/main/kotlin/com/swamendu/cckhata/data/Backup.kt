@@ -67,7 +67,7 @@ object Backup {
         "stock_adjust" to listOf("id", "ms", "model", "brand", "delta", "reason", "by", "branch"),
         "audits" to listOf("id", "ms", "date", "branch", "countedBy", "note", "bookUnits", "countedUnits", "varianceUnits"),
         "audit_lines" to listOf("id", "auditId", "model", "bookQty", "countedQty", "cost"),
-        "trade_ins" to listOf("id", "imei", "model", "buyback", "sellerName", "sellerPhone", "condition",
+        "trade_ins" to listOf("id", "imei", "model", "buyback", "sellerName", "sellerPhone", "condition", "vendor", "vendorRate",
             "declaration", "ms", "resaleMs", "resalePrice", "vendorId", "vendorRate", "note", "branch"),
         "hsn_tax_rates" to listOf("id", "hsn", "rate", "validFrom", "validTo", "note"),
         "sku_price_history" to listOf("id", "sku", "modelCode", "brand", "dp", "mop", "cashPrice",
