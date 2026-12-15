@@ -75,8 +75,9 @@ object TallyExport {
      * was never a sale either.
      */
     fun writeSales(db: Db, target: File, company: String, fromMs: Long, toMs: Long,
-                   ledgers: Ledgers = Ledgers()): File =
-        writeAtomically(target) { w ->
+                   ledgers: Ledgers = Ledgers()): File {
+        TallyCheck.requireClean(db, fromMs, toMs)
+        return writeAtomically(target) { w ->
             open(w, company)
             var n = 0
             db.each(
@@ -114,6 +115,7 @@ object TallyExport {
             close(w)
             n
         }
+    }
 
     /**
      * Purchase vouchers for a period: the distributor is credited, the purchase and the input tax
