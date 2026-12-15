@@ -3366,6 +3366,87 @@ private fun LedgerScreen(db: Db, reload: Int, onChanged: () -> Unit) {
         }
 
         Spacer(Modifier.height(10.dp))
+        // Rule 9: the customer's choice comes first, the shop's second, and oldest-first only when
+        // neither has chosen. So this suggests, the operator confirms, and the log remembers.
+        var allocParty by remember { mutableStateOf("") }
+        var allocInv by remember { mutableStateOf("") }
+        var allocAmount by remember { mutableStateOf("") }
+        var allocMsg by remember { mutableStateOf("") }
+        var allocOk by remember { mutableStateOf(true) }
+        val openBills = remember(reload, allocParty) {
+            if (allocParty.isBlank()) emptyList()
+            else com.swamendu.cckhata.data.Allocation.openBills(db, allocParty)
+        }
+        ShopCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp)) {
+                Text("Apply a payment", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text("The customer's choice comes first, your choice second, oldest first only if " +
+                     "nobody chose. Pick the bill.", fontSize = 14.sp, color = Muted)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(allocParty, { allocParty = it; allocInv = "" },
+                        label = { Text("Customer name or phone") }, singleLine = true,
+                        modifier = Modifier.weight(1.4f).testTag("allocParty"))
+                    Button(
+                        onClick = {
+                            val oldest = com.swamendu.cckhata.data.Allocation.suggestOldest(db, allocParty)
+                            if (oldest == null) {
+                                allocOk = false; allocMsg = "No open bill for " + allocParty
+                            } else {
+                                allocInv = oldest.inv
+                                allocAmount = (oldest.balancePaise / 100.0).toString()
+                                allocOk = true
+                                allocMsg = "Oldest is " + oldest.inv + " - confirm and apply"
+                            }
+                        },
+                        modifier = Modifier.testTag("allocOldest")
+                    ) { Text("Suggest oldest") }
+                }
+                if (openBills.isNotEmpty()) {
+                    Spacer(Modifier.height(6.dp))
+                    openBills.forEach { b ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                            Text(b.inv, fontSize = 14.sp, modifier = Modifier.width(150.dp))
+                            Text(b.date, fontSize = 14.sp, color = Muted, modifier = Modifier.width(110.dp))
+                            Text(b.ageDays.toString() + "d", fontSize = 14.sp, color = Muted,
+                                modifier = Modifier.width(60.dp), textAlign = TextAlign.End)
+                            Text(com.swamendu.cckhata.domain.Paise(b.balancePaise).format(), fontSize = 14.sp,
+                                modifier = Modifier.weight(1f), textAlign = TextAlign.End)
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(allocInv, { allocInv = it }, label = { Text("Bill") },
+                            singleLine = true, modifier = Modifier.weight(1.4f).testTag("allocInv"))
+                        OutlinedTextField(allocAmount, { allocAmount = it }, label = { Text("Amount") },
+                            singleLine = true, modifier = Modifier.width(140.dp).testTag("allocAmount"))
+                        Button(
+                            onClick = {
+                                try {
+                                    val paise = Math.round((allocAmount.toDoubleOrNull() ?: 0.0) * 100)
+                                    com.swamendu.cckhata.data.Allocation.apply(db, allocInv, paise, "counter",
+                                        "Payment received")
+                                    allocOk = true
+                                    allocMsg = "Applied to " + allocInv + " - receipt shows this bill"
+                                    allocInv = ""; allocAmount = ""
+                                    onChanged()
+                                } catch (e: Exception) {
+                                    allocOk = false
+                                    allocMsg = "Not applied: " + (e.message ?: e.toString())
+                                }
+                            },
+                            modifier = Modifier.testTag("allocApply")
+                        ) { Text("Apply") }
+                    }
+                }
+                if (allocMsg.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    OutcomeLine(allocMsg, allocOk)
+                }
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
         ShopCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp)) {
                 Text("Oldest unpaid bills", fontSize = 15.sp, fontWeight = FontWeight.Bold)
