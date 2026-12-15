@@ -197,6 +197,9 @@ object Schema {
         // a traded handset usually leaves for a second-hand vendor the same day; vendorRate is what
         // he quoted, buyback is what the customer was given, and the gap is the shop's spread
         "ALTER TABLE trade_ins ADD COLUMN vendor TEXT DEFAULT ''",
+        // a handset taken in against a bill. Without this column the exchange silently fell into
+        // the round-off ledger, so a 7,000 trade-in was posted as a 7,000 "rounding".
+        "ALTER TABLE bills ADD COLUMN exchange INTEGER DEFAULT 0",
         "ALTER TABLE users ADD COLUMN phone TEXT DEFAULT ''",
         "ALTER TABLE sales_day ADD COLUMN ms INTEGER DEFAULT 0",
         "ALTER TABLE units ADD COLUMN qty INTEGER DEFAULT 1",
