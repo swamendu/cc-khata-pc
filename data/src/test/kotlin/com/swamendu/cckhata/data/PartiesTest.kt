@@ -26,7 +26,7 @@ class PartiesTest {
     @Test fun aDistributorIsStoredWithItsCredit() {
         val db = open()
         try {
-            Parties.addDistributor(db, "Sri Mobiles", gstin = "21abcde1234f1z5", phone = "9876543210",
+            Parties.addDistributor(db, "Sri Mobiles", gstin = "21abcde1234f1zC", phone = "9876543210",
                 creditLimitRupees = 200000.0, creditDays = 21, brands = "Samsung, Vivo")
             val d = Parties.distributors(db).first()
             assertEquals("Sri Mobiles", d.name)
