@@ -3264,18 +3264,18 @@ fun OnboardingScreen(db: Db, onDone: () -> Unit) {
                     fontSize = 14.sp, color = Muted)
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(name, { name = it; err = "" }, label = { Text("Shop name") },
-                    singleLine = true, modifier = Modifier.fillMaxWidth())
+                    singleLine = true, modifier = Modifier.fillMaxWidth().testTag("setupName"))
                 Spacer(Modifier.height(6.dp))
                 OutlinedTextField(address, { address = it; err = "" }, label = { Text("Address") },
-                    singleLine = true, modifier = Modifier.fillMaxWidth())
+                    singleLine = true, modifier = Modifier.fillMaxWidth().testTag("setupAddress"))
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(gstin, { gstin = it.uppercase().take(15); err = "" },
-                        label = { Text("GSTIN") }, singleLine = true, modifier = Modifier.weight(2f))
+                        label = { Text("GSTIN") }, singleLine = true, modifier = Modifier.weight(2f).testTag("setupGstin"))
                     OutlinedTextField(phone, { phone = it }, label = { Text("Phone") },
                         singleLine = true, modifier = Modifier.weight(1f))
                     OutlinedTextField(prefix, { prefix = it.uppercase().take(3); err = "" },
-                        label = { Text("Invoice prefix") }, singleLine = true, modifier = Modifier.width(150.dp))
+                        label = { Text("Invoice prefix") }, singleLine = true, modifier = Modifier.width(150.dp).testTag("setupPrefix"))
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -3295,7 +3295,7 @@ fun OnboardingScreen(db: Db, onDone: () -> Unit) {
                     } catch (e: Exception) {
                         err = e.message ?: e.toString()
                     }
-                }, modifier = Modifier.fillMaxWidth()) { Text("Save and start") }
+                }, modifier = Modifier.fillMaxWidth().testTag("setupSave")) { Text("Save and start") }
                 if (err.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
                     Text(err, fontSize = 14.sp, color = Bad)
