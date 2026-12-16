@@ -42,6 +42,8 @@ object Onboarding {
         require(s.name.isNotBlank()) { "the shop needs a name" }
         val g = s.gstin.trim().uppercase()
         require(g.length == 15) { "a GSTIN is 15 characters" }
+        // the State test only reads two characters; the check digit is what catches a typo
+        com.swamendu.cckhata.domain.Gstin.problem(g)?.let { throw IllegalArgumentException(it) }
         val st = stateFromGstin(g) ?: throw IllegalArgumentException("the GSTIN does not begin with a State code")
         val typed = s.state.trim()
         if (typed.isNotBlank() && typed != st) {

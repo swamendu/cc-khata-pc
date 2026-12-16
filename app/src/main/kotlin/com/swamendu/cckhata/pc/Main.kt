@@ -17,7 +17,7 @@ import com.swamendu.cckhata.data.Db
 import com.swamendu.cckhata.data.Schema
 import java.io.File
 
-const val APP_VERSION = "1.0.0-PP19.8b"
+const val APP_VERSION = "1.0.0-PP19.9"
 
 fun dbFile(): File {
     val base = System.getenv("APPDATA")?.let { File(it) }
@@ -82,10 +82,16 @@ fun main(args: Array<String>) {
             // and it must not be shrunk below the point where the app stops working
             LaunchedEffect(Unit) { window.minimumSize = java.awt.Dimension(1000, 620) }
             val signedIn = user
+            // The setup screen used to finish by assigning the same user back to itself, which is
+            // not a state change - so Compose never re-rendered and the app sat on the setup screen
+            // until it was closed and reopened. A counter that the callback increments is the state
+            // that actually changes.
+            var setupTick by remember { mutableStateOf(0) }
+            val shopIsSetUp = remember(setupTick) { com.swamendu.cckhata.data.Onboarding.isSetUp(db) }
             if (signedIn == null) {
                 LoginScreen(db, file.absolutePath) { user = it }
-            } else if (!com.swamendu.cckhata.data.Onboarding.isSetUp(db)) {
-                OnboardingScreen(db) { user = signedIn }
+            } else if (!shopIsSetUp) {
+                OnboardingScreen(db) { setupTick++ }
             } else {
                 App(db, file.absolutePath, signedIn, onLogout = { user = null })
             }
