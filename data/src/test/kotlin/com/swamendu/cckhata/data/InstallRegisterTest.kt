@@ -22,7 +22,7 @@ class InstallRegisterTest {
         val db = Db.open(file.absolutePath)
         Schema.create(db)
         Schema.migrateToPaise(db)
-        db.update("INSERT INTO branches(code,name,state,series,nextSerial,gstin) VALUES('S01','M','21','S01',1,'21ATOHY8756F1Z5')")
+        db.update("INSERT INTO branches(code,name,state,series,nextSerial,gstin) VALUES('S01','M','21','S01',1,'21ATOHY8756F1ZI')")
         Master.addModel(db, "SAMSUNG", "mobile", "GALAXY A57", hsn = "85171300")
         Purchase.receive(db, GrnDraft(distributor = "D", invoiceNo = "1", branch = "S01",
             lines = listOf(GrnLine(model = "GALAXY A57", qty = 1.0, costRupees = 10000.0,
@@ -37,7 +37,7 @@ class InstallRegisterTest {
 
     private val shop = Shop(code = "S01", name = "MOBILE MANIA", address = "COLLEGE SQUARE",
         address2 = "STATION ROAD", landmark = "", pincode = "753003", phone = "9776172542",
-        email = "", gstin = "21ATOHY8756F1Z5", state = "21", upi = "", bank = "PNB",
+        email = "", gstin = "21ATOHY8756F1ZI", state = "21", upi = "", bank = "PNB",
         ifsc = "PUNB0024420", jurisdiction = "CUTTACK", defaultTax = 18.0, invoicePrefix = "S01")
 
     @Test fun theRegisterHasTheHeaderBlockTheClaimTeamAsksFor() {
@@ -46,7 +46,7 @@ class InstallRegisterTest {
             val rows = InstallRegister.rows(db, shop, 0L, System.currentTimeMillis() + 86_400_000L)
             assertEquals("MOBILE MANIA", rows[0].first())
             assertTrue(rows[1].first().startsWith("REGD OFFICE :"))
-            assertTrue(rows[2].first().contains("(GSTIN : 21ATOHY8756F1Z5)"))
+            assertTrue(rows[2].first().contains("(GSTIN : 21ATOHY8756F1ZI)"))
             assertEquals("Installation Register", rows[4].first())
             assertTrue(rows[5].first().startsWith("Period :"))
         } finally { db.close() }

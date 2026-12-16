@@ -27,7 +27,7 @@ object Demos {
             Schema.migrateToPaise(db)
 
             val name = "Mobile Mania"
-            val gstin = "21ATOHY8756F1Z5"
+            val gstin = "21ATOHY8756F1ZI"
             db.update(
                 """INSERT OR REPLACE INTO branches(code, name, address, pincode, gstin, phone, state, series,
                    nextSerial, invCode, serialMonth) VALUES('S01',?,?,?,?,?,?,?,1,?,'')""",
@@ -135,13 +135,13 @@ object Demos {
                 Schema.create(xdb); Schema.migrateToPaise(xdb)
                 xdb.update("""INSERT OR REPLACE INTO branches(code, name, address, pincode, gstin, phone, state,
                     series, nextSerial, invCode, serialMonth) VALUES('S01',?,?,?,?,?,?,?,1,?,'')""",
-                    "MOBILE MANIA", "COLLEGE SQUARE", "753003", "21ATOHY8756F1Z5", "9776172542", "21", "S01", "S01")
+                    "MOBILE MANIA", "COLLEGE SQUARE", "753003", "21ATOHY8756F1ZI", "9776172542", "21", "S01", "S01")
                 com.swamendu.cckhata.data.ShopSettings.save(xdb, com.swamendu.cckhata.data.Shop(
                     code = "S01", name = "MOBILE MANIA", address = "COLLEGE SQUARE",
                     address2 = "STATION ROAD CUTTACK",
                     landmark = "INFRONT OF RAVENSHAW UNIVERSITY", pincode = "753003",
                     phone = "9776172542", email = "mobilemaniashop11@gmail.com",
-                    gstin = "21ATOHY8756F1Z5", state = "21", upi = "",
+                    gstin = "21ATOHY8756F1ZI", state = "21", upi = "",
                     bank = "PUNJAB NATIONAL BANK", ifsc = "PUNB0024420",
                     jurisdiction = "CUTTACK", defaultTax = 18.0, invoicePrefix = "S01",
                     pricesIncludeGst = false

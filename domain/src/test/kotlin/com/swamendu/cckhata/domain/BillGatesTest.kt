@@ -17,7 +17,7 @@ class BillGatesTest {
     }
 
     @Test fun aRegisteredBuyerSkipsRule46e() {
-        assertTrue(gates(taxable = 80000.0, total = 94400.0, gst = "21ATOHY8756F1Z5").isEmpty())
+        assertTrue(gates(taxable = 80000.0, total = 94400.0, gst = "21ATOHY8756F1ZI").isEmpty())
     }
 
     @Test fun anUnregisteredBuyerOverFiftyThousandMustBeNamed() {

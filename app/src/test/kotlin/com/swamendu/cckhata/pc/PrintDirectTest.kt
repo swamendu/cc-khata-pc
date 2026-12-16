@@ -13,7 +13,7 @@ class PrintDirectTest {
     private val shop = Shop(
         code = "S01", name = "MOBILE MANIA", address = "COLLEGE SQUARE", address2 = "STATION ROAD CUTTACK",
         landmark = "INFRONT OF RAVENSHAW UNIVERSITY", pincode = "753003", phone = "9776172542",
-        email = "mobilemaniashop11@gmail.com", gstin = "21ATOHY8756F1Z5", state = "21",
+        email = "mobilemaniashop11@gmail.com", gstin = "21ATOHY8756F1ZI", state = "21",
         upi = "", bank = "PUNJAB NATIONAL BANK", ifsc = "PUNB0024420", jurisdiction = "CUTTACK",
         defaultTax = 18.0, invoicePrefix = "S01"
     )

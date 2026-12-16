@@ -23,7 +23,7 @@ class PlaceOfSupplyTest {
     }
 
     @Test fun theGstinDecidesFirst() {
-        val p = resolvePlaceOfSupply("700001", "21ABCDE1234F1Z5", "", "21", pins)
+        val p = resolvePlaceOfSupply("700001", "21ABCDE1234F1ZC", "", "21", pins)
         assertEquals("21", p.state, "a registered buyer's GSTIN outranks the delivery pincode")
         assertEquals("gstin", p.source)
     }
@@ -74,8 +74,8 @@ class PlaceOfSupplyTest {
     }
 
     @Test fun theGstinCarriesTheStateInItsFirstTwoDigits() {
-        assertEquals("21", stateFromGstin("21ABCDE1234F1Z5"))
-        assertEquals(null, stateFromGstin("99ABCDE1234F1Z5"), "99 is not a State code")
+        assertEquals("21", stateFromGstin("21ABCDE1234F1ZC"))
+        assertEquals(null, stateFromGstin("99ABCDE1234F1ZP"), "99 is not a State code")
         assertEquals(null, stateFromGstin(""))
     }
 }

@@ -37,7 +37,7 @@ class B2cLimitTest {
     }
 
     @Test fun aRegisteredBuyerIsAlwaysB2b() {
-        assertEquals("B2B", gstrSection("21ABCDE1234F1Z5", 900_000.0, true, month(2026, 12)))
+        assertEquals("B2B", gstrSection("21ABCDE1234F1ZC", 900_000.0, true, month(2026, 12)))
     }
 
     @Test fun theThresholdIsTheFirstOfAugust() {

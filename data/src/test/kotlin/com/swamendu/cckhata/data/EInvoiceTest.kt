@@ -25,7 +25,7 @@ class EInvoiceTest {
         Schema.create(db)
         Schema.migrateToPaise(db)
         db.update("INSERT INTO branches(code,name,address,pincode,gstin,phone,state,series,nextSerial) " +
-            "VALUES('S01','Mobile Mania','College Street','700073','21ABCDE1234F1Z5','9830000000','21','S01',1)")
+            "VALUES('S01','Mobile Mania','College Street','700073','21ABCDE1234F1ZC','9830000000','21','S01',1)")
         Master.addModel(db, "SAMSUNG", "mobile", "GALAXY", hsn = "85171300")
         return db
     }
@@ -56,7 +56,7 @@ class EInvoiceTest {
         val db = open()
         try {
             stock(db, "350600000000301")
-            val b = sell(db, "350600000000301", 1_800_000_000_000L, gstin = "29ABCDE1234F1Z5")
+            val b = sell(db, "350600000000301", 1_800_000_000_000L, gstin = "29ABCDE1234F1ZW")
             assertTrue(EInvoice.required(db, b.inv), "a B2B sale by a registered seller")
         } finally { db.close() }
     }
@@ -65,7 +65,7 @@ class EInvoiceTest {
         val db = open()
         try {
             stock(db, "350600000000301\n350600000000302")
-            val b = sell(db, "350600000000301", 1_800_000_000_000L, gstin = "29ABCDE1234F1Z5")
+            val b = sell(db, "350600000000301", 1_800_000_000_000L, gstin = "29ABCDE1234F1ZW")
             Billing.cancel(db, b.inv, "customer changed their mind")
             assertTrue(!EInvoice.required(db, b.inv), "a cancelled bill is not a supply")
         } finally { db.close() }
@@ -75,7 +75,7 @@ class EInvoiceTest {
         val db = open()
         try {
             stock(db, "350600000000301")
-            val b = sell(db, "350600000000301", 1_800_000_000_000L, gstin = "29ABCDE1234F1Z5", state = "29")
+            val b = sell(db, "350600000000301", 1_800_000_000_000L, gstin = "29ABCDE1234F1ZW", state = "29")
             val (json, why) = EInvoice.payload(db, b.inv)
             assertTrue(why.isEmpty(), why)
 
@@ -83,8 +83,8 @@ class EInvoiceTest {
             assertEquals("1.1", o.getString("Version"))
             assertEquals("B2B", o.getJSONObject("TranDtls").getString("SupTyp"))
             assertEquals(b.inv, o.getJSONObject("DocDtls").getString("No"))
-            assertEquals("21ABCDE1234F1Z5", o.getJSONObject("SellerDtls").getString("Gstin"))
-            assertEquals("29ABCDE1234F1Z5", o.getJSONObject("BuyerDtls").getString("Gstin"))
+            assertEquals("21ABCDE1234F1ZC", o.getJSONObject("SellerDtls").getString("Gstin"))
+            assertEquals("29ABCDE1234F1ZW", o.getJSONObject("BuyerDtls").getString("Gstin"))
             assertEquals("29", o.getJSONObject("BuyerDtls").getString("Pos"))
             assertEquals(1, o.getJSONArray("ItemList").length())
             assertEquals("85171300", o.getJSONArray("ItemList").getJSONObject(0).getString("HsnCd"))
@@ -98,7 +98,7 @@ class EInvoiceTest {
         try {
             db.update("UPDATE branches SET gstin = '' WHERE code = 'S01'")
             stock(db, "350600000000301")
-            val b = sell(db, "350600000000301", 1_800_000_000_000L, gstin = "29ABCDE1234F1Z5", state = "29")
+            val b = sell(db, "350600000000301", 1_800_000_000_000L, gstin = "29ABCDE1234F1ZW", state = "29")
             val (json, why) = EInvoice.payload(db, b.inv)
             assertTrue(json.isEmpty())
             assertTrue(why.contains("no GSTIN"), why)
@@ -109,7 +109,7 @@ class EInvoiceTest {
         val db = open()
         try {
             stock(db, "350600000000301")
-            val b = sell(db, "350600000000301", 1_800_000_000_000L, gstin = "29ABCDE1234F1Z5")
+            val b = sell(db, "350600000000301", 1_800_000_000_000L, gstin = "29ABCDE1234F1ZW")
             val r = EInvoice.submit(db, b.inv)
             assertTrue(!r.ok)
             assertTrue(r.error.contains("No e-invoice account"), r.error)
@@ -121,7 +121,7 @@ class EInvoiceTest {
         val db = open()
         try {
             stock(db, "350600000000301")
-            val b = sell(db, "350600000000301", 1_800_000_000_000L, gstin = "29ABCDE1234F1Z5")
+            val b = sell(db, "350600000000301", 1_800_000_000_000L, gstin = "29ABCDE1234F1ZW")
             val fake = object : EInvoice.Gateway {
                 override fun generate(payload: String) =
                     EInvoice.Gateway.Result("a".repeat(64), "1122334455", "12/12/2026", "signed-qr-here")
@@ -141,7 +141,7 @@ class EInvoiceTest {
         try {
             db.update("UPDATE branches SET name = 'R & D Mobiles' WHERE code = 'S01'")
             stock(db, "350600000000301")
-            val b = sell(db, "350600000000301", 1_800_000_000_000L, gstin = "29ABCDE1234F1Z5", state = "29")
+            val b = sell(db, "350600000000301", 1_800_000_000_000L, gstin = "29ABCDE1234F1ZW", state = "29")
             val (json, why) = EInvoice.payload(db, b.inv)
             assertTrue(why.isEmpty(), why)
             assertEquals("R & D Mobiles", JSONObject(json).getJSONObject("SellerDtls").getString("LglNm"))

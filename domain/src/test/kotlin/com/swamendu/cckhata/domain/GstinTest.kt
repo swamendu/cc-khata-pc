@@ -17,8 +17,8 @@ class GstinTest {
 
     @Test fun oneWrongCharacterIsCaught() {
         // the same number with a 1 turned into a 2 - still 15 characters, still State 29
-        assertFalse(Gstin.isValid("29AAACH7409R2ZX"))
-        val why = Gstin.problem("29AAACH7409R2ZX")
+        assertFalse(Gstin.isValid("29AAACH7409R2ZW"))
+        val why = Gstin.problem("29AAACH7409R2ZW")
         assertNotNull(why)
         assertTrue(why!!.contains("should be"), why)
     }

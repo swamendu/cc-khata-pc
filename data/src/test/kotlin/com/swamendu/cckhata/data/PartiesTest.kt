@@ -30,7 +30,7 @@ class PartiesTest {
                 creditLimitRupees = 200000.0, creditDays = 21, brands = "Samsung, Vivo")
             val d = Parties.distributors(db).first()
             assertEquals("Sri Mobiles", d.name)
-            assertEquals("21ABCDE1234F1Z5", d.gstin, "a GSTIN is stored upper case")
+            assertEquals("21ABCDE1234F1ZC", d.gstin, "a GSTIN is stored upper case")
             assertEquals(20000000L, d.creditLimitPaise, "credit limit in paise")
             assertEquals(21, d.creditDays)
             assertTrue(d.active)

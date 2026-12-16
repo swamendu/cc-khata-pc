@@ -71,7 +71,7 @@ class ScaleTest {
         try {
             // ---- the shop
             Branches.save(db, Branch(code = "S01", name = "Mobile Mania", state = "21",
-                gstin = "21ABCDE1234F1Z5", series = "S01", nextSerial = 1))
+                gstin = "21ABCDE1234F1ZC", series = "S01", nextSerial = 1))
             Master.addModel(db, "SAMSUNG", "mobile", "GALAXY", hsn = "85171300")
             Master.addModel(db, "SAMSUNG", "accessories", "GUARD", hsn = "3926")
 

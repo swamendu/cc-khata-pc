@@ -59,7 +59,7 @@ object SelfTest {
             val db = Db.open(file.absolutePath)
             Schema.create(db)
             Schema.migrateToPaise(db)
-            db.update("INSERT INTO branches(code,name,state,series,nextSerial,gstin) VALUES('S01','Mobile Mania','21','S01',1,'21ABCDE1234F1Z5')")
+            db.update("INSERT INTO branches(code,name,state,series,nextSerial,gstin) VALUES('S01','Mobile Mania','21','S01',1,'21ABCDE1234F1ZC')")
 
             // 1. a person
             Users.create(db, "Ramesh", "1234", Role.OWNER)
@@ -103,7 +103,7 @@ object SelfTest {
 
             // 6. the receipt bytes
             val receipt = Receipt(
-                outletName = "Mobile Mania", gstin = "21ABCDE1234F1Z5", inv = saved.inv,
+                outletName = "Mobile Mania", gstin = "21ABCDE1234F1ZC", inv = saved.inv,
                 date = Billing.today(), buyer = "Sunita", buyerPhone = "", buyerGst = "",
                 lines = listOf(ReceiptLine("REDMI NOTE 15", 1.0, Paise.ofRupees(15999), Paise.ofRupees(15999))),
                 taxable = saved.totals.taxable, cgst = saved.totals.cgst, sgst = saved.totals.sgst,

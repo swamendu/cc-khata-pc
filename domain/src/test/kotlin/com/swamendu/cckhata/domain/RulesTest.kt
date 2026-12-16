@@ -71,7 +71,7 @@ class RulesTest {
         val beforeChange = java.util.Calendar.getInstance().apply {
             clear(); set(2024, java.util.Calendar.JUNE, 1, 0, 0, 0)
         }.timeInMillis
-        assertEquals("B2B", gstrSection("21ATOHY8756F1Z5", 5000.0, false, now), "a buyer with a GSTIN is B2B")
+        assertEquals("B2B", gstrSection("21ATOHY8756F1ZI", 5000.0, false, now), "a buyer with a GSTIN is B2B")
         assertEquals("B2C small", gstrSection("", 5000.0, false, now), "a walk-in is B2C small")
         assertEquals("B2C large", gstrSection("", 300000.0, true, beforeChange), "inter-state over 2.5 lakh was large")
         assertEquals("B2C small", gstrSection("", 300000.0, false, now), "intra-state stays B2C small")

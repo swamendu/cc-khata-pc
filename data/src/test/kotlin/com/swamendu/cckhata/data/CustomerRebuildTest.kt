@@ -85,14 +85,14 @@ class CustomerRebuildTest {
         try {
             bill(db, 1000L, "9820000001", "Ramesh", 11800)
             db.update("""INSERT INTO customers(phone, name, addr1, pin, gst, state, firstMs, lastMs, bills)
-                         VALUES('9820000001','Ramesh','12 MG Road','700001','19AAACR1234F1Z5','21',1,1,1)""")
+                         VALUES('9820000001','Ramesh','12 MG Road','700001','19AAACR1234F1ZQ','21',1,1,1)""")
             bill(db, 2000L, "9820000001", "Ramesh", 23600)
             Repair.customers(db)
 
             val row = db.query("SELECT addr1, pin, gst FROM customers WHERE phone = '9820000001'").first()
             assertEquals("12 MG Road", row["addr1"], "the address the shopkeeper typed is not the bills'")
             assertEquals("700001", row["pin"])
-            assertEquals("19AAACR1234F1Z5", row["gst"], "nor the GSTIN they entered by hand")
+            assertEquals("19AAACR1234F1ZQ", row["gst"], "nor the GSTIN they entered by hand")
         } finally { db.close() }
     }
 

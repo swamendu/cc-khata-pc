@@ -31,7 +31,7 @@ class ProbeTest {
         n++
         val db = Db.open(File(root, "shop$n.db").absolutePath)
         Schema.create(db); Schema.migrateToPaise(db)
-        db.update("INSERT INTO branches(code,name,state,series,nextSerial,gstin) VALUES('S01','M','21','S01',1,'21ABCDE1234F1Z5')")
+        db.update("INSERT INTO branches(code,name,state,series,nextSerial,gstin) VALUES('S01','M','21','S01',1,'21ABCDE1234F1ZC')")
         Master.addModel(db, "SAMSUNG", "mobile", "GALAXY", hsn = "85171300")
         return db
     }
@@ -209,7 +209,7 @@ class ProbeTest {
         val db = open()
         try {
             try {
-            db.update("INSERT INTO branches(code,name,state,series,nextSerial,gstin) VALUES('S02','M2','21','S02',1,'21ABCDE1234F1Z6')")
+            db.update("INSERT INTO branches(code,name,state,series,nextSerial,gstin) VALUES('S02','M2','21','S02',1,'21ABCDE1234F1ZC')")
             buy(db, 2)
             val a: String = bill(db, "3506000000201")
             val b = Billing.saveBill(db, "S02", NewBill(buyerName = "R", buyerPhone = "9820000001",

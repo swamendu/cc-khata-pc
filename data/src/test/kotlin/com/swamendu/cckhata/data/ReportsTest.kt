@@ -54,7 +54,7 @@ class ReportsTest {
     @Test fun b2bAndB2cAreSplitByTheBuyersGstin() {
         val db = open()
         try {
-            sell(db, "350600000000301", "PHONE", 11800.0, gstin = "21ABCDE1234F1Z5")
+            sell(db, "350600000000301", "PHONE", 11800.0, gstin = "21ABCDE1234F1ZC")
             sell(db, "350600000000302", "PHONE", 5900.0)
             val now = System.currentTimeMillis()
             val r = Reports.month(db, Reports.monthStart(now), Reports.monthEnd(now))

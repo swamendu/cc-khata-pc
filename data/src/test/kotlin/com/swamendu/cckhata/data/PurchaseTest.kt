@@ -22,7 +22,7 @@ class PurchaseTest {
         val db = Db.open(file.absolutePath)
         Schema.create(db)
         Schema.migrateToPaise(db)
-        db.update("INSERT INTO branches(code,name,state,series,nextSerial,gstin) VALUES('S01','Mobile Mania','21','S01',1,'21ABCDE1234F1Z5')")
+        db.update("INSERT INTO branches(code,name,state,series,nextSerial,gstin) VALUES('S01','Mobile Mania','21','S01',1,'21ABCDE1234F1ZC')")
         return db
     }
 

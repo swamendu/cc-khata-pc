@@ -1238,7 +1238,7 @@ private fun SettingsScreen(db: Db) {
                         msg = try {
                             val r = com.swamendu.cckhata.domain.Receipt(
                                 outletName = "TEST PRINT",
-                                gstin = "21ABCDE1234F1Z5",
+                                gstin = "21ABCDE1234F1ZC",
                                 inv = "S01/2627/00000",
                                 date = com.swamendu.cckhata.data.Billing.today(),
                                 buyer = "Test", buyerPhone = "", buyerGst = "",

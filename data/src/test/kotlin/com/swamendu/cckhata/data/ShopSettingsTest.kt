@@ -28,7 +28,7 @@ class ShopSettingsTest {
     private val shop = Shop(
         code = "S01", name = "Mobile Mania", address = "College Square", address2 = "Station Road",
         landmark = "Near Bus Stand", pincode = "753003", phone = "9776172542", email = "shop@x.in",
-        gstin = "21ATOHY8756F1Z5", state = "21", upi = "mobilemania@upi", bank = "SBI 12345",
+        gstin = "21ATOHY8756F1ZI", state = "21", upi = "mobilemania@upi", bank = "SBI 12345",
         ifsc = "sbin0001234", jurisdiction = "Cuttack I", defaultTax = 18.0, invoicePrefix = "S01"
     )
 

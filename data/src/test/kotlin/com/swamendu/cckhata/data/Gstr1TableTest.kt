@@ -85,7 +85,7 @@ class Gstr1TableTest {
     @Test fun theExportClassifiesEachBill() {
         val db = open()
         try {
-            Billing.saveBill(db, "S01", NewBill(buyerGst = "21ABCDE1234F1Z5", cash = 1180.0, lines = listOf(
+            Billing.saveBill(db, "S01", NewBill(buyerGst = "21ABCDE1234F1ZC", cash = 1180.0, lines = listOf(
                 NewBillLine(model = "NOTE 15", qty = 1.0, rate = 1180.0, serial = "350600000000301", hsn = "8517")
             )))
             Billing.saveBill(db, "S01", NewBill(cash = 590.0, lines = listOf(

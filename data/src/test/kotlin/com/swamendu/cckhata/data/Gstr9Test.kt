@@ -51,7 +51,7 @@ class Gstr9Test {
         try {
             stock(db, "350600000000301")
             val now = 1_800_000_000_000L
-            sell(db, "350600000000301", now, gstin = "21ABCDE1234F1Z5")
+            sell(db, "350600000000301", now, gstin = "21ABCDE1234F1ZC")
             val (from, to) = fy(now)
             val r = Gstr9.summary(db, from, to)
 
@@ -180,7 +180,7 @@ class Gstr9Test {
         try {
             stock(db, "350600000000301")
             val now = 1_800_000_000_000L
-            sell(db, "350600000000301", now, gstin = "21ABCDE1234F1Z5")
+            sell(db, "350600000000301", now, gstin = "21ABCDE1234F1ZC")
             val (from, to) = fy(now)
             val f = File(root, "gstr9.csv")
             Gstr9.writeCsv(db, f, from, to)

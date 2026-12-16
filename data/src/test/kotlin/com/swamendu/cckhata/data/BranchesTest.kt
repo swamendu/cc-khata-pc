@@ -29,7 +29,7 @@ class BranchesTest {
         Schema.create(db)
         Schema.migrateToPaise(db)
         Branches.save(db, Branch(code = "S01", name = "Mobile Mania", state = "21",
-            gstin = "21ABCDE1234F1Z5", series = "S01", nextSerial = 1))
+            gstin = "21ABCDE1234F1ZC", series = "S01", nextSerial = 1))
         Master.addModel(db, "SAMSUNG", "mobile", "GALAXY A57", hsn = "85171300")
         Purchase.receive(db, GrnDraft(distributor = "D", invoiceNo = "1", branch = "S01",
             lines = listOf(GrnLine(model = "GALAXY A57", qty = 4.0, costRupees = 10000.0,
@@ -69,7 +69,7 @@ class BranchesTest {
     private fun aSecondOutletGetsItsOwnSeries_body() {
         val db = open()
         try {
-            Branches.add(db, "S02", "Mobile Mania - Link Road", gstin = "21ABCDE1234F2Z4", state = "21")
+            Branches.add(db, "S02", "Mobile Mania - Link Road", gstin = "21ABCDE1234F2ZB", state = "21")
             stockFor(db, "S02", "350600000000401")
             assertEquals(2, Branches.list(db).size)
             val a = sell(db, "S01", "350600000000301")
@@ -87,7 +87,7 @@ class BranchesTest {
     private fun switchingTheOutletChangesWhatTheNextBillIsNumbered_body() {
         val db = open()
         try {
-            Branches.add(db, "S02", "Link Road", gstin = "21ABCDE1234F2Z4", state = "21")
+            Branches.add(db, "S02", "Link Road", gstin = "21ABCDE1234F2ZB", state = "21")
             stockFor(db, "S02", "350600000000401")
             sell(db, "S01", "350600000000301")
             assertEquals("S01", Branches.active(db)?.code)
@@ -104,7 +104,7 @@ class BranchesTest {
     private fun aBillRemembersTheOutletThatIssuedIt_body() {
         val db = open()
         try {
-            Branches.add(db, "S02", "Link Road", gstin = "21ABCDE1234F2Z4", state = "21")
+            Branches.add(db, "S02", "Link Road", gstin = "21ABCDE1234F2ZB", state = "21")
             stockFor(db, "S02", "350600000000401")
             sell(db, "S01", "350600000000301")
             sell(db, "S02", "350600000000401")

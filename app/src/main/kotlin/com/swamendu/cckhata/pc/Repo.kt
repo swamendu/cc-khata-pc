@@ -66,7 +66,7 @@ object Repo {
         db.tx {
             db.update(
                 "INSERT OR IGNORE INTO branches(code,name,state,series,nextSerial,gstin) VALUES(?,?,?,?,?,?)",
-                "S01", "Mobile Mania", "21", "S01", 4, "21ABCDE1234F1Z5"
+                "S01", "Mobile Mania", "21", "S01", 4, "21ABCDE1234F1ZC"
             )
             val sample = listOf(
                 Triple("S01/2627/00001", 79999L, 71000L),
@@ -93,7 +93,7 @@ object Repo {
                     now - (3 - i) * 3_600_000L, inv, "08/12/2026",
                     total, taxable, half, tax - half, tax,
                     cogsR * 100, total - cogsR * 100, total, total,
-                    "Walk-in customer", "S01", "S01/2627", "21ABCDE1234F1Z5", seededLines
+                    "Walk-in customer", "S01", "S01/2627", "21ABCDE1234F1ZC", seededLines
                 )
             }
             db.update("INSERT OR IGNORE INTO schemes(id,name,brand,kind,perUnit,dealerShare,status) VALUES(1,'Diwali slab','SAMSUNG','SLAB',70000,70000,'OPEN')")

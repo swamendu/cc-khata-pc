@@ -22,7 +22,7 @@ class BillingTest {
         val db = Db.open(file.absolutePath)
         Schema.create(db)
         Schema.migrateToPaise(db)
-        db.update("INSERT INTO branches(code,name,state,series,nextSerial,gstin) VALUES('S01','Mobile Mania','21','S01',1,'21ABCDE1234F1Z5')")
+        db.update("INSERT INTO branches(code,name,state,series,nextSerial,gstin) VALUES('S01','Mobile Mania','21','S01',1,'21ABCDE1234F1ZC')")
         return db
     }
 
@@ -72,7 +72,7 @@ class BillingTest {
                 "the two halves add to the tax exactly")
             assertEquals(7100000L, (row["cogs"] as Number).toLong())
             assertEquals("S01/2627", row["series"], "the series is what Table 13 groups on")
-            assertEquals("21ABCDE1234F1Z5", row["gstin"])
+            assertEquals("21ABCDE1234F1ZC", row["gstin"])
         } finally { db.close() }
     }
 

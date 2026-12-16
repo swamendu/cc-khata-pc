@@ -28,7 +28,7 @@ class ReconcileTest {
         val db = Db.open(File(root, "shop" + counter + ".db").absolutePath)
         Schema.create(db)
         Schema.migrateToPaise(db)
-        db.update("INSERT INTO branches(code,name,state,series,nextSerial,gstin) VALUES('S01','M','21','S01',1,'21ABCDE1234F1Z5')")
+        db.update("INSERT INTO branches(code,name,state,series,nextSerial,gstin) VALUES('S01','M','21','S01',1,'21ABCDE1234F1ZC')")
         Master.addModel(db, "SAMSUNG", "mobile", "GALAXY", hsn = "85171300")
         return db
     }
@@ -53,7 +53,7 @@ class ReconcileTest {
                 NewBillLine(model = "GALAXY", qty = 1.0, rate = 11800.0, cost = 10000.0,
                     serial = "35060000000105", hsn = "85171300"))), t); t += 1000
         Billing.saveBill(db, "S01", NewBill(buyerName = "Mahesh", buyerPhone = "9820000003",
-            buyerGst = "29ABCDE1234F1Z5", buyerState = "29", buyerAddr1 = "MG Road", cash = 11800.0,
+            buyerGst = "29ABCDE1234F1ZW", buyerState = "29", buyerAddr1 = "MG Road", cash = 11800.0,
             lines = listOf(NewBillLine(model = "GALAXY", qty = 1.0, rate = 11800.0, cost = 10000.0,
                 serial = "35060000000104", hsn = "85171300"))), t); t += 1000
         return t

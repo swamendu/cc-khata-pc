@@ -44,8 +44,8 @@ class ShopWeekTest {
         try {
             // ---- Monday: the shop is set up, and a second counter opens
             Branches.save(db, Branch(code = "S01", name = "Mobile Mania", state = "21",
-                gstin = "21ABCDE1234F1Z5", series = "S01", nextSerial = 1))
-            Branches.add(db, "S02", "Mobile Mania - Link Road", gstin = "21ABCDE1234F2Z4", state = "21")
+                gstin = "21ABCDE1234F1ZC", series = "S01", nextSerial = 1))
+            Branches.add(db, "S02", "Mobile Mania - Link Road", gstin = "21ABCDE1234F2ZB", state = "21")
             assertEquals(2, Branches.list(db).size, "two counters")
 
             Master.addModel(db, "SAMSUNG", "mobile", "GALAXY A57", hsn = "85171300")

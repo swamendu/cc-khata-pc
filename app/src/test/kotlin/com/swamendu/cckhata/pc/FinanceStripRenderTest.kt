@@ -11,7 +11,7 @@ class FinanceStripRenderTest {
     private val shop = Shop(
         code = "S01", name = "MOBILE MANIA", address = "COLLEGE SQUARE", address2 = "STATION ROAD",
         landmark = "", pincode = "753003", phone = "9776172542", email = "m@example.com",
-        gstin = "21ATOHY8756F1Z5", state = "21", upi = "", bank = "PNB", ifsc = "PUNB0024420",
+        gstin = "21ATOHY8756F1ZI", state = "21", upi = "", bank = "PNB", ifsc = "PUNB0024420",
         jurisdiction = "CUTTACK", defaultTax = 18.0, invoicePrefix = "S01"
     )
 

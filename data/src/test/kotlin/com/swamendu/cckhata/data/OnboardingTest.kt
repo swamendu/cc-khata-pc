@@ -25,7 +25,7 @@ class OnboardingTest {
     }
 
     private val good = ShopSetup(
-        name = "Mobile Mania", address = "Main Road, Cuttack", gstin = "21ABCDE1234F1Z5",
+        name = "Mobile Mania", address = "Main Road, Cuttack", gstin = "21ABCDE1234F1ZC",
         state = "21", invoicePrefix = "S01", phone = "9876543210"
     )
 

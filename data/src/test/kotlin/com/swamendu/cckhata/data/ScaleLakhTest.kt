@@ -64,7 +64,7 @@ class ScaleLakhTest {
             // two outlets: one outlet can only issue 99,999 numbers a year, and 27 years of that
             // is 26.9 lakh - not enough for fifty.
             for (n in 1..8) {
-                db.update("INSERT INTO branches(code,name,state,series,nextSerial,gstin) VALUES(?,'Outlet ' || ?, '21', ?, 1, '21ABCDE1234F1Z5')",
+                db.update("INSERT INTO branches(code,name,state,series,nextSerial,gstin) VALUES(?,'Outlet ' || ?, '21', ?, 1, '21ABCDE1234F1ZC')",
                     "S0" + n, n.toString(), "S0" + n)
             }
             Master.addModel(db, "SAMSUNG", "mobile", "GALAXY", hsn = "85171300")

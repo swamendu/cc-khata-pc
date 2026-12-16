@@ -9,7 +9,7 @@ class EscPosTest {
 
     private fun sample() = Receipt(
         outletName = "Mobile Mania",
-        gstin = "21ABCDE1234F1Z5",
+        gstin = "21ABCDE1234F1ZC",
         inv = "S01/2627/00001",
         date = "08/12/2026",
         buyer = "Ramesh",

@@ -23,7 +23,7 @@ class BackupTest {
         val db = Db.open(file.absolutePath)
         Schema.create(db)
         Schema.migrateToPaise(db)
-        db.update("INSERT INTO branches(code,name,state,series,nextSerial,gstin) VALUES('S01','Mobile Mania','21','S01',2,'21ABCDE1234F1Z5')")
+        db.update("INSERT INTO branches(code,name,state,series,nextSerial,gstin) VALUES('S01','Mobile Mania','21','S01',2,'21ABCDE1234F1ZC')")
         val now = Calendar.getInstance().apply { clear(); set(2026, 11, 8, 12, 0, 0) }.timeInMillis
         Stock.receive(db, "Samsung A57", "350600000000310", 71000.0, 79999.0, "S01")
         val b = Billing.saveBill(db, "S01", NewBill(
@@ -112,7 +112,7 @@ class BackupTest {
          "invoices":[{"ms":1000,"quote":0,"inv":"MM/2627/0612/001","date":"08/12/2026",
                       "total":79999.0,"taxable":67795.76,"cgst":6101.62,"sgst":6101.62,"igst":0,"tax":12203.24,
                       "cogs":71000.0,"paid":79999.0,"balance":0,"lines":"[]","cancelled":0}],
-         "branches":[{"code":"MM","name":"Mobile Mania","state":"21","series":"MM","nextSerial":2,"gstin":"21ABCDE1234F1Z5"}]}
+         "branches":[{"code":"MM","name":"Mobile Mania","state":"21","series":"MM","nextSerial":2,"gstin":"21ABCDE1234F1ZC"}]}
         """.trimIndent()
         val dst = blank()
         try {

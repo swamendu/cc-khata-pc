@@ -18,7 +18,7 @@ class PaperSizeTest {
     private val shop = Shop(
         code = "S01", name = "MOBILE MANIA", address = "COLLEGE SQUARE", address2 = "STATION ROAD",
         landmark = "", pincode = "753003", phone = "9776172542", email = "",
-        gstin = "21ATOHY8756F1Z5", state = "21", upi = "mobilemania@okhdfcbank",
+        gstin = "21ATOHY8756F1ZI", state = "21", upi = "mobilemania@okhdfcbank",
         bank = "PUNJAB NATIONAL BANK", ifsc = "PUNB0024420", jurisdiction = "CUTTACK",
         defaultTax = 18.0, invoicePrefix = "S01"
     )
@@ -55,7 +55,7 @@ class PaperSizeTest {
 
     @Test fun theInvoiceCarriesTheParticularsTheLawWants() {
         val html = InvoiceA4.render(bill(), shop, paper = "A4")
-        assertTrue(html.contains("21ATOHY8756F1Z5"), "the seller's GSTIN")
+        assertTrue(html.contains("21ATOHY8756F1ZI"), "the seller's GSTIN")
         assertTrue(html.contains("S01/2627/00001"), "the invoice number")
         assertTrue(html.contains("CGST"), "the tax split")
         assertTrue(html.contains("85171300"), "the HSN on the line")
