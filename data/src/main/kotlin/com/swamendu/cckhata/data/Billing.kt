@@ -181,6 +181,21 @@ object Billing {
                 throw IllegalStateException("line " + (unnamed + 1) + " has no product name")
             }
 
+            // The same handset listed twice on one invoice. Each line passed the stock gate on its
+            // own, because both were in stock when the bill was checked - the duplicate only became
+            // visible when the shelf was written back. A phone sold twice on one bill is a phone the
+            // shop has promised twice.
+            val seen = HashMap<String, Int>()
+            for ((i, l) in bill.lines.withIndex()) {
+                val sn = l.serial.trim().uppercase()
+                if (sn.isEmpty()) continue
+                val first = seen.putIfAbsent(sn, i)
+                if (first != null) {
+                    throw IllegalStateException("the same handset is on line " + (first + 1) +
+                        " and line " + (i + 1) + ": " + sn)
+                }
+            }
+
             // the one rule that blocks: no serial in stock, no bill
             val entries = Stock.entries(db, outletCode)
             for (l in bill.lines) {

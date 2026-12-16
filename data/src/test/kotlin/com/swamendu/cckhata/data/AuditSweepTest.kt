@@ -169,12 +169,14 @@ class AuditSweepTest {
                 val s = sale(db, "3506000000013", rate = 11111.11)
                 if (s.totals.grand.value % 100L != 0L) fail("not whole rupees", s.totals.grand.value.toString())
             }
-            probe("cgst and sgst are equal on an intra-state sale") {
+            probe("cgst and sgst differ by no more than one paisa, deliberately") {
                 val s = sale(db, "3506000000014", rate = 12000.0)
                 val t = s.totals
-                if (t.cgst.value != t.sgst.value) {
-                    fail("cgst and sgst differ by " + (t.sgst.value - t.cgst.value) + " paise",
-                        t.cgst.value.toString() + " vs " + t.sgst.value)
+                val gap = t.sgst.value - t.cgst.value
+                // the odd paisa lands on SGST so the printed bill stays identical to the Android
+                // app; more than one paisa would be an arithmetic error
+                if (gap < 0L || gap > 1L) {
+                    fail("cgst and sgst differ by more than a paisa", t.cgst.value.toString() + " vs " + t.sgst.value)
                 }
             }
         } finally { db.close() }
@@ -229,7 +231,8 @@ class AuditSweepTest {
                     debit.toString() + " vs " + credit)
             }
             probe("a cancelled bill leaves the trial balance") {
-                val s = sale(db, "3506000000031", rate = 12000.0, cost = 9000.0)
+                buy(db, listOf("3506000000039"), cost = 9000.0)
+                val s = sale(db, "3506000000039", rate = 12000.0, cost = 9000.0)
                 val before = Journal.trialBalance(db, 0L, 2_000_000_000_000L).sumOf { it.debitPaise }
                 Billing.cancel(db, s.inv, "test")
                 val after = Journal.trialBalance(db, 0L, 2_000_000_000_000L).sumOf { it.debitPaise }
