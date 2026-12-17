@@ -136,7 +136,9 @@ object SelfTest {
                 HttpResponse.BodyHandlers.ofString()
             )
             check("the hub answers over HTTPS", health.statusCode() == 200, health.statusCode().toString())
-            check("and says it is alive", health.body().contains("\"ok\":true"), health.body())
+            // and nothing else: the version is no longer on the open port
+            check("and says it is alive", health.body().contains("\"status\":\"ok\""), health.body())
+            check("and announces nothing about itself", !health.body().contains("version"), health.body())
 
             val pair = client.send(
                 HttpRequest.newBuilder(URI("https://127.0.0.1:" + port + "/pair"))
