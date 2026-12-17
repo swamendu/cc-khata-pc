@@ -499,6 +499,8 @@ private fun Bills(db: Db, reload: Int) {
     var quoteNote by remember { mutableStateOf("") }
     val bills = remember(reload, local) { Repo.recentBills(db) }
     val outletCode = remember { com.swamendu.cckhata.data.Branches.active(db)?.code ?: "S01" }
+    // a parked quote holds a handset; when it has held it too long it lets go on its own
+    val expiredNow = remember(reload) { com.swamendu.cckhata.data.Quotes.expireDue(db) }
     val who = remember { com.swamendu.cckhata.data.Branches.active(db)?.name ?: "Manager" }
     val detail = remember(selected, local) { selected?.let { com.swamendu.cckhata.data.BillView.byInv(db, it) } }
 
@@ -541,6 +543,10 @@ private fun Bills(db: Db, reload: Int) {
                 ShopCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp)) {
                         Text("Waiting at this counter", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        if (expiredNow.isNotEmpty()) {
+                            Text(expiredNow.size.toString() + " quote(s) expired and released their handset: " +
+                                expiredNow.joinToString(", "), fontSize = 14.sp, color = Warn)
+                        }
                         Text("Sent up from the floor. Turn one into a bill when the customer pays.",
                             fontSize = 14.sp, color = Muted)
                         Spacer(Modifier.height(6.dp))

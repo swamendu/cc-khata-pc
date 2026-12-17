@@ -247,4 +247,56 @@ class QuoteFlowTest {
             if (!refused) fail("an empty quote was billed", "a bill with nothing on it")
         } finally { db.close() }
     }
+
+    @Test fun aParkedQuoteLetsGoOfItsHandsetAfterTheHold() {
+        val db = open()
+        try {
+            val day = 86_400_000L
+            val base = 1_780_000_000_000L
+            val id = Quotes.create(db, "S01", "21ABCDE1234F1ZC", "rep", "Ramesh", "9820000001", 18000.0, base)
+            Quotes.push(db, id, "rep", "S01")
+            Quotes.park(db, id, "Manager", "thinking", "S01")
+
+            // one hour inside a 48-hour hold: still waiting
+            val early = Quotes.expireDue(db, base + 47 * 3_600_000L, 48)
+            if (early.isNotEmpty()) fail("a quote expired inside its hold", early.joinToString(","))
+            if (Quotes.list(db, "S01").first { it.id == id }.state != Quotes.State.PARKED) {
+                fail("the quote left PARKED too soon", "")
+            }
+
+            // one hour past it: released
+            val late = Quotes.expireDue(db, base + 49 * 3_600_000L, 48)
+            if (late.isEmpty()) fail("a quote held past the limit did not expire", "the handset stays blocked")
+            if (Quotes.list(db, "S01").first { it.id == id }.state != Quotes.State.EXPIRED) {
+                fail("the quote did not reach EXPIRED", "")
+            }
+            if (day > 0L && Quotes.list(db, "S01").none { it.id == id }) fail("the expired quote was deleted", "")
+        } finally { db.close() }
+    }
+
+    @Test fun theShopSetsItsOwnHold() {
+        val db = open()
+        try {
+            if (Quotes.Hold.hours(db) != 48) fail("the default hold is not 48 hours", Quotes.Hold.hours(db).toString())
+            Quotes.Hold.setHours(db, 24)
+            if (Quotes.Hold.hours(db) != 24) fail("the shop could not change its hold", Quotes.Hold.hours(db).toString())
+            var refused = false
+            try { Quotes.Hold.setHours(db, 0) } catch (e: Exception) { refused = true }
+            if (!refused) fail("a zero-hour hold was accepted", "it would expire every quote at once")
+        } finally { db.close() }
+    }
+
+    @Test fun anInvoicedQuoteIsNeverExpired() {
+        val db = open()
+        try {
+            val id = aQuote(db)
+            Quotes.push(db, id, "rep", "S01")
+            Quotes.invoice(db, id, "S01/2627/00020", "Manager", "S01")
+            val far = 1_780_000_000_000L + 400L * 86_400_000L
+            Quotes.expireDue(db, far, 1)
+            if (Quotes.list(db, "S01").first { it.id == id }.state != Quotes.State.INVOICED) {
+                fail("an invoiced quote was expired", "the bill would vanish from the counter")
+            }
+        } finally { db.close() }
+    }
 }

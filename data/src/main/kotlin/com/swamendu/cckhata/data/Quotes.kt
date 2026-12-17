@@ -217,6 +217,54 @@ object Quotes {
         return saved.inv
     }
 
+    /**
+     * How long a parked quote may keep a handset out of reach.
+     *
+     * A parked quote holds the phone it quotes: while it lives, that IMEI cannot be sold to anyone
+     * else. Left forever, one forgotten quote quietly takes a handset off the shelf. The shop sets
+     * the number of hours; the default is 48 - long enough for a customer to think it over, short
+     * enough that a phone is not dead for a week.
+     */
+    object Hold {
+        const val DEFAULT_HOURS = 48
+        private const val KEY = "quote.holdHours"
+
+        fun hours(db: Db): Int =
+            (db.query("SELECT v FROM meta WHERE k = ?", KEY).firstOrNull()?.get("v") as? String)
+                ?.toIntOrNull()?.takeIf { it in 1..720 } ?: DEFAULT_HOURS
+
+        fun setHours(db: Db, hours: Int) {
+            require(hours in 1..720) { "a hold is between 1 hour and 30 days" }
+            db.update("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", KEY, hours.toString())
+        }
+    }
+
+    /**
+     * Expires every parked quote that has held its handset past the shop's limit.
+     *
+     * Returns the references it closed, so the caller can say what happened rather than silently
+     * changing a screen.
+     */
+    fun expireDue(db: Db, now: Long = System.currentTimeMillis(), hours: Int = -1): List<String> {
+        val hold = if (hours > 0) hours else Hold.hours(db)
+        val cutoff = now - hold * 3_600_000L
+        val due = db.query(
+            "SELECT id, ref, IFNULL(parkedMs,0) AS p, IFNULL(createdMs,0) AS c FROM quotes " +
+            "WHERE state = 'PARKED'").mapNotNull { r ->
+            val id = (r["id"] as? Number)?.toLong() ?: return@mapNotNull null
+            val since = ((r["parkedMs"] as? Number)?.toLong() ?: 0L).let { if (it > 0L) it else (r["createdMs"] as? Number)?.toLong() ?: 0L }
+            if (since > 0L && since < cutoff) Triple(id, r["ref"] as? String ?: "", since) else null
+        }
+        val closed = mutableListOf<String>()
+        for ((id, ref, since) in due) {
+            db.update("UPDATE quotes SET state='EXPIRED', expiredMs=? WHERE id=?", now, id)
+            val days = Math.max(1, ((now - since) / 86_400_000L).toInt())
+            event(db, id, "EXPIRED", "system", "held " + days + " day(s), limit is " + hold + " hour(s)")
+            closed.add(ref)
+        }
+        return closed
+    }
+
     /** What is waiting at this counter, oldest first. */
     fun atCounter(db: Db, outlet: String): List<Quote> =
         db.query("SELECT $COLS FROM quotes WHERE outlet = ? AND state IN ('AT_COUNTER','PARKED') ORDER BY createdMs", outlet)
