@@ -70,12 +70,17 @@ class Hub(private val db: Db) {
         val s = if (!useTls) {
             embeddedServer(Netty, port = requestedPort, host = "0.0.0.0") { routes() }
         } else {
-            val ks = Tls.selfSigned(password = TLS_PASSWORD)
+            // the key is kept across restarts, so the fingerprint a phone pinned yesterday is the
+            // same fingerprint it meets today
+            val identity = com.swamendu.cckhata.data.HubIdentity.ensure()
+            identityRef = identity
+            val ks = identity.keystore
+            val ksPassword = identity.password
             val config: ServerConfig = serverConfig { module { routes() } }
             embeddedServer(Netty, config) {
-                sslConnector(ks, Tls.ALIAS,
-                    { TLS_PASSWORD.toCharArray() },
-                    { TLS_PASSWORD.toCharArray() }) {
+                sslConnector(ks, com.swamendu.cckhata.data.HubIdentity.ALIAS,
+                    { ksPassword.toCharArray() },
+                    { ksPassword.toCharArray() }) {
                     host = "0.0.0.0"
                     port = requestedPort
                 }
@@ -276,7 +281,15 @@ class Hub(private val db: Db) {
 
     companion object {
         const val DEFAULT_PORT = 8787
-        private const val TLS_PASSWORD = "cckhata-hub"
+        /** The pin the phone will remember, and when the certificate behind it runs out. */
+        @Volatile var identityRef: com.swamendu.cckhata.data.HubIdentity.Identity? = null
+            private set
+
+        fun pin(): String = identityRef?.pin ?: ""
+        fun daysLeft(): Long {
+            val i = identityRef ?: return 0L
+            return com.swamendu.cckhata.data.HubIdentity.daysLeft(i.keystore)
+        }
 
         /** Every IPv4 address this machine answers on, so the screen can show the right one. */
         fun lanAddresses(): List<String> = try {
