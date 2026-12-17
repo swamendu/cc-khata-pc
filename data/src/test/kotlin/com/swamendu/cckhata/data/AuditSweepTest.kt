@@ -17,6 +17,7 @@ class AuditSweepTest {
 
     private val root: File = File.createTempFile("cckhata-sweep", "").also { it.delete(); it.mkdirs() }
     private var n = 0
+    private var grn = 0
     private val findings = StringBuilder()
     private var checked = 0
 
@@ -48,7 +49,8 @@ class AuditSweepTest {
     }
 
     private fun buy(db: Db, serials: List<String>, cost: Double = 10000.0) {
-        Purchase.receive(db, GrnDraft(distributor = "Mobiworld", invoiceNo = "G1", branch = "S01",
+        grn++
+        Purchase.receive(db, GrnDraft(distributor = "Mobiworld", invoiceNo = "G" + grn, branch = "S01",
             date = "01/06/2026", lines = listOf(GrnLine(model = "GALAXY", qty = serials.size.toDouble(),
                 costRupees = cost, hsn = "85171300", serials = serials.joinToString("\n")))))
     }
