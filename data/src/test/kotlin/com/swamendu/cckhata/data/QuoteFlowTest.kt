@@ -255,7 +255,7 @@ class QuoteFlowTest {
             val base = 1_780_000_000_000L
             val id = Quotes.create(db, "S01", "21ABCDE1234F1ZC", "rep", "Ramesh", "9820000001", 18000.0, base)
             Quotes.push(db, id, "rep", "S01")
-            Quotes.park(db, id, "Manager", "thinking", "S01")
+            Quotes.park(db, id, "Manager", "thinking", "S01", base)
 
             // one hour inside a 48-hour hold: still waiting
             val early = Quotes.expireDue(db, base + 47 * 3_600_000L, 48)

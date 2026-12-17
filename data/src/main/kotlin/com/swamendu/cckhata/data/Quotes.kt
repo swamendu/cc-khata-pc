@@ -96,11 +96,10 @@ object Quotes {
     }
 
     /** The rep sends it to the counter. */
-    fun push(db: Db, id: Long, by: String, atOutlet: String) {
+    fun push(db: Db, id: Long, by: String, atOutlet: String, now: Long = System.currentTimeMillis()) {
         val q = get(db, id); requireSameOutlet(q, atOutlet)
         if (q.state != State.DRAFT) throw IllegalStateException("only a draft can be sent to the counter")
-        db.update("UPDATE quotes SET state='AT_COUNTER', pushedMs=? WHERE id=?",
-            System.currentTimeMillis(), id)
+        db.update("UPDATE quotes SET state='AT_COUNTER', pushedMs=? WHERE id=?", now, id)
         event(db, id, "PUSHED", by, "")
     }
 
@@ -119,10 +118,11 @@ object Quotes {
     }
 
     /** The customer walked out. The quote is parked, never deleted - he may come back. */
-    fun park(db: Db, id: Long, by: String, note: String, atOutlet: String) {
+    fun park(db: Db, id: Long, by: String, note: String, atOutlet: String,
+             now: Long = System.currentTimeMillis()) {
         val q = get(db, id); requireSameOutlet(q, atOutlet)
         if (!q.live) throw IllegalStateException("a " + q.state.name.lowercase() + " quote cannot be parked")
-        db.update("UPDATE quotes SET state='PARKED', parkedMs=? WHERE id=?", System.currentTimeMillis(), id)
+        db.update("UPDATE quotes SET state='PARKED', parkedMs=? WHERE id=?", now, id)
         event(db, id, "PARKED", by, note)
     }
 
