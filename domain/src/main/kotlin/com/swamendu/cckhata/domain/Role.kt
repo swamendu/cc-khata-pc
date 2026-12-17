@@ -2,6 +2,7 @@ package com.swamendu.cckhata.domain
 
 enum class Role(val label: String) {
     OWNER("Owner"),
+    CLUSTER_MANAGER("Cluster manager"),
     MANAGER("Manager"),
     CASHIER("Cashier"),
     AUDITOR("Auditor"),
@@ -30,6 +31,8 @@ enum class Action(val label: String) {
  */
 fun Role.can(action: Action): Boolean = when (this) {
     Role.OWNER -> true
+    // a cluster manager runs several outlets but does not add or remove people
+    Role.CLUSTER_MANAGER -> action != Action.MANAGE_USERS
     Role.MANAGER -> action != Action.MANAGE_USERS
     Role.CASHIER -> action == Action.BILL
     Role.AUDITOR -> action == Action.AUDIT || action == Action.VIEW_ALL_BILLS

@@ -200,6 +200,27 @@ object Quotes {
 
         // the price the customer is charged: the manager's if he set one, otherwise the rep's
         val agreed = if (q.finalRupees > 0.0) q.finalRupees else q.quotedRupees
+
+        // A discount below the list price needs an approval that is still live, and the manager may
+        // never bill under the figure that was approved - otherwise one approval becomes a licence.
+        val approval = Discounts.byQuote(db, id)
+        val ceiling = Discounts.ceilingPaise(db, id, now)
+        val askedPaise = (agreed * 100).toLong()
+        if (approval != null) {
+            if (approval.state == Discounts.State.DECLINED) {
+                throw IllegalStateException("the owner declined this price - bill at the list price or ask again")
+            }
+            if (approval.state == Discounts.State.PENDING) {
+                throw IllegalStateException("this price is still waiting for approval")
+            }
+            if (ceiling == null) {
+                throw IllegalStateException("the approval for this price has expired - ask again")
+            }
+            if (askedPaise < ceiling) {
+                throw IllegalStateException("this price is below the " +
+                    com.swamendu.cckhata.domain.Paise(ceiling).format() + " that was approved")
+            }
+        }
         val wasTotal = lines.sumOf { it.rate * it.qty }
         val scaled = if (wasTotal > 0.0 && Math.abs(wasTotal - agreed) > 0.005) agreed / wasTotal else 1.0
         val billed = lines.map { it.copy(rate = if (scaled == 1.0) it.rate else it.rate * scaled) }

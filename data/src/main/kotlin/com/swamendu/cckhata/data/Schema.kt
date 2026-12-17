@@ -79,6 +79,13 @@ object Schema {
            buyerAddr TEXT DEFAULT '', lines TEXT DEFAULT '', quotedRupees REAL DEFAULT 0,
            finalRupees REAL DEFAULT 0, editedBy TEXT DEFAULT '', editedMs INTEGER DEFAULT 0,
            note TEXT DEFAULT '')""",
+        // A discount large enough to need the owner's agreement. The approval is a ceiling, not a
+        // target, and it expires - a price agreed at 11 is not good at 6.
+        """CREATE TABLE IF NOT EXISTS discounts(id INTEGER PRIMARY KEY AUTOINCREMENT,
+           quoteId INTEGER, outlet TEXT DEFAULT '', model TEXT DEFAULT '', serial TEXT DEFAULT '',
+           listPaise INTEGER DEFAULT 0, askedPaise INTEGER DEFAULT 0, state TEXT DEFAULT 'PENDING',
+           requestedBy TEXT DEFAULT '', requestedMs INTEGER DEFAULT 0, decidedBy TEXT DEFAULT '',
+           decidedMs INTEGER DEFAULT 0, approvedPaise INTEGER DEFAULT 0, note TEXT DEFAULT '')""",
         """CREATE TABLE IF NOT EXISTS quote_events(id INTEGER PRIMARY KEY AUTOINCREMENT,
            quoteId INTEGER, ms INTEGER, kind TEXT DEFAULT '', who TEXT DEFAULT '',
            detail TEXT DEFAULT '')""",

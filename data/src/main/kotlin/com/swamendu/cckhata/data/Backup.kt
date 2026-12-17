@@ -40,6 +40,8 @@ object Backup {
         "quotes" to listOf("id", "ref", "state", "outlet", "gstin", "createdBy", "createdMs",
             "pushedMs", "parkedMs", "invoicedMs", "expiredMs", "inv", "buyerName", "buyerPhone",
             "buyerAddr", "lines", "quotedRupees", "finalRupees", "editedBy", "editedMs", "note"),
+        "discounts" to listOf("id", "quoteId", "outlet", "model", "serial", "listPaise", "askedPaise",
+            "state", "requestedBy", "requestedMs", "decidedBy", "decidedMs", "approvedPaise", "note"),
         "quote_events" to listOf("id", "quoteId", "ms", "kind", "who", "detail"),
         "allocation_events" to listOf("id", "inv", "ms", "amount", "kind", "operator", "reason"),
         "scheme_claims" to listOf("id", "schemeId", "billMs", "inv", "day", "modelCode", "imei", "qty", "amount", "status", "note", "createdMs", "mode"),
