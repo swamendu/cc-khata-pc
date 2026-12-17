@@ -7,7 +7,9 @@ data class DeviceRow(
     val name: String,
     val pairedMs: Long,
     val lastSeenMs: Long,
-    val revoked: Boolean
+    val revoked: Boolean,
+    /** What this phone may do; set from the person it belongs to, checked on every route. */
+    val role: com.swamendu.cckhata.domain.Role = com.swamendu.cckhata.domain.Role.CASHIER
 )
 
 /**
@@ -41,7 +43,7 @@ object Devices {
     fun find(db: Db, token: String): DeviceRow? {
         if (token.isBlank()) return null
         val r = db.query(
-            "SELECT id, name, pairedMs, lastSeenMs, revoked FROM devices WHERE tokenHash = ?",
+            "SELECT id, name, pairedMs, lastSeenMs, revoked, IFNULL(role,'CASHIER') AS r FROM devices WHERE tokenHash = ?",
             hash(token)
         ).firstOrNull() ?: return null
         val revoked = ((r["revoked"] as? Number)?.toInt() ?: 0) != 0
@@ -51,7 +53,8 @@ object Devices {
             r["name"] as? String ?: "",
             (r["pairedMs"] as? Number)?.toLong() ?: 0L,
             (r["lastSeenMs"] as? Number)?.toLong() ?: 0L,
-            false
+            false,
+            HubAccess.roleOf(r["r"] as? String)
         )
     }
 
@@ -64,14 +67,15 @@ object Devices {
     }
 
     fun list(db: Db): List<DeviceRow> =
-        db.query("SELECT id, name, pairedMs, lastSeenMs, revoked FROM devices ORDER BY pairedMs DESC")
+        db.query("SELECT id, name, pairedMs, lastSeenMs, revoked, IFNULL(role,'CASHIER') AS r FROM devices ORDER BY pairedMs DESC")
             .map {
                 DeviceRow(
                     (it["id"] as? Number)?.toLong() ?: 0L,
                     it["name"] as? String ?: "",
                     (it["pairedMs"] as? Number)?.toLong() ?: 0L,
                     (it["lastSeenMs"] as? Number)?.toLong() ?: 0L,
-                    ((it["revoked"] as? Number)?.toInt() ?: 0) != 0
+                    ((it["revoked"] as? Number)?.toInt() ?: 0) != 0,
+                    HubAccess.roleOf(it["r"] as? String)
                 )
             }
 

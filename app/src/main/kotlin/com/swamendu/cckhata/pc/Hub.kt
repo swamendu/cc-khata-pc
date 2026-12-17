@@ -158,11 +158,92 @@ class Hub(private val db: Db) {
                     }
                 }
 
+                // ---- what the floor may prepare, and who may decide the price
+
+                get("/quotes") {
+                    val dev = authorised(call.request.headers["Authorization"])
+                    if (dev == null) {
+                        val o = JSONObject(); o.put("error", "pair first")
+                        call.respondText(o.toString(), ContentType.Application.Json, HttpStatusCode.Unauthorized)
+                    } else if (!HubAccess.allowed(dev.role, HubAccess.Call.READ_QUOTES)) {
+                        val o = JSONObject(); o.put("error", HubAccess.refusal(dev.role, HubAccess.Call.READ_QUOTES))
+                        call.respondText(o.toString(), ContentType.Application.Json, HttpStatusCode.Forbidden)
+                    } else {
+                        val outlet = com.swamendu.cckhata.data.Branches.active(db)?.code ?: "S01"
+                        val arr = JSONArray()
+                        for (q in com.swamendu.cckhata.data.Quotes.atCounter(db, outlet)) {
+                            val o = JSONObject()
+                            o.put("ref", q.ref)
+                            o.put("buyer", q.buyerName)
+                            o.put("phone", q.buyerPhone)
+                            o.put("quoted", q.quotedRupees)
+                            o.put("final", q.finalRupees)
+                            o.put("state", q.state.name)
+                            arr.put(o)
+                        }
+                        call.respondText(arr.toString(), ContentType.Application.Json)
+                    }
+                }
+
+                // the floor sends a quote up; no invoice number is touched
+                post("/quotes") {
+                    val dev = authorised(call.request.headers["Authorization"])
+                    if (dev == null) {
+                        val o = JSONObject(); o.put("error", "pair first")
+                        call.respondText(o.toString(), ContentType.Application.Json, HttpStatusCode.Unauthorized)
+                    } else if (!HubAccess.allowed(dev.role, HubAccess.Call.WRITE_QUOTE)) {
+                        val o = JSONObject(); o.put("error", HubAccess.refusal(dev.role, HubAccess.Call.WRITE_QUOTE))
+                        call.respondText(o.toString(), ContentType.Application.Json, HttpStatusCode.Forbidden)
+                    } else {
+                        try {
+                            val body = call.receiveText()
+                            val j = JSONObject(body)
+                            val outlet = com.swamendu.cckhata.data.Branches.active(db)?.code ?: "S01"
+                            val gstin = com.swamendu.cckhata.data.Branches.active(db)?.gstin ?: ""
+                            val id = com.swamendu.cckhata.data.Quotes.create(db, outlet, gstin,
+                                dev.name, j.optString("buyer"), j.optString("phone"),
+                                j.optDouble("price", 0.0))
+                            com.swamendu.cckhata.data.Quotes.push(db, id, dev.name, outlet)
+                            val o = JSONObject(); o.put("ok", true); o.put("id", id)
+                            call.respondText(o.toString(), ContentType.Application.Json)
+                        } catch (e: Exception) {
+                            val o = JSONObject(); o.put("error", e.message ?: "that quote could not be taken")
+                            call.respondText(o.toString(), ContentType.Application.Json, HttpStatusCode.BadRequest)
+                        }
+                    }
+                }
+
+                // the owner or a cluster manager decides a discount from the phone
+                post("/discounts/decide") {
+                    val dev = authorised(call.request.headers["Authorization"])
+                    if (dev == null) {
+                        val o = JSONObject(); o.put("error", "pair first")
+                        call.respondText(o.toString(), ContentType.Application.Json, HttpStatusCode.Unauthorized)
+                    } else if (!HubAccess.allowed(dev.role, HubAccess.Call.DECIDE_DISCOUNT)) {
+                        val o = JSONObject(); o.put("error", HubAccess.refusal(dev.role, HubAccess.Call.DECIDE_DISCOUNT))
+                        call.respondText(o.toString(), ContentType.Application.Json, HttpStatusCode.Forbidden)
+                    } else {
+                        try {
+                            val j = JSONObject(call.receiveText())
+                            com.swamendu.cckhata.data.Discounts.decide(db, j.optLong("id"),
+                                j.optBoolean("approve"), dev.name, dev.role, j.optString("note"))
+                            val o = JSONObject(); o.put("ok", true)
+                            call.respondText(o.toString(), ContentType.Application.Json)
+                        } catch (e: Exception) {
+                            val o = JSONObject(); o.put("error", e.message ?: "that decision could not be taken")
+                            call.respondText(o.toString(), ContentType.Application.Json, HttpStatusCode.BadRequest)
+                        }
+                    }
+                }
+
                 get("/devices") {
                     val dev = authorised(call.request.headers["Authorization"])
                     if (dev == null) {
                         val o = JSONObject(); o.put("error", "pair first")
                         call.respondText(o.toString(), ContentType.Application.Json, HttpStatusCode.Unauthorized)
+                    } else if (!HubAccess.allowed(dev.role, HubAccess.Call.READ_DEVICES)) {
+                        val o = JSONObject(); o.put("error", HubAccess.refusal(dev.role, HubAccess.Call.READ_DEVICES))
+                        call.respondText(o.toString(), ContentType.Application.Json, HttpStatusCode.Forbidden)
                     } else {
                         val arr = JSONArray()
                         for (d in Devices.list(db)) {

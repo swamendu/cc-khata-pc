@@ -192,6 +192,8 @@ object Schema {
     }
 
     private val ADDED_COLUMNS = listOf(
+        // what the paired phone is allowed to do, decided by the person it belongs to
+        "ALTER TABLE devices ADD COLUMN role TEXT DEFAULT 'CASHIER'",
         "ALTER TABLE units ADD COLUMN mrp INTEGER DEFAULT 0",
         "ALTER TABLE units ADD COLUMN branch TEXT DEFAULT ''",
         "ALTER TABLE bills ADD COLUMN gstin TEXT DEFAULT ''",
