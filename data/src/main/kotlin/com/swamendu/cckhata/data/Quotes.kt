@@ -1,0 +1,164 @@
+package com.swamendu.cckhata.data
+
+import com.swamendu.cckhata.domain.Action
+import com.swamendu.cckhata.domain.Role
+import com.swamendu.cckhata.domain.can
+
+/**
+ * A quote is not an invoice.
+ *
+ * The floor staff and the brand's sales rep build a quote on a phone; the manager at the counter
+ * opens it, may change the price, and only then does it become an invoice. Because a quote never
+ * takes an invoice number, none of this touches the GST series - which is why a phone can prepare a
+ * sale without the shop's numbering ever being at risk.
+ */
+object Quotes {
+
+    /** Where a quote is, and what may happen to it next. */
+    enum class State { DRAFT, AT_COUNTER, PARKED, INVOICED, EXPIRED }
+
+    data class Quote(
+        val id: Long,
+        val ref: String,
+        val state: State,
+        val outlet: String,
+        val gstin: String,
+        val createdBy: String,
+        val createdMs: Long,
+        val buyerName: String,
+        val buyerPhone: String,
+        val quotedRupees: Double,
+        val finalRupees: Double,
+        val inv: String
+    ) {
+        /** The manager changed the price the rep quoted. */
+        val priceChanged: Boolean get() = finalRupees > 0.0 && finalRupees != quotedRupees
+        val live: Boolean get() = state == State.DRAFT || state == State.AT_COUNTER || state == State.PARKED
+    }
+
+    private fun stateOf(s: String?): State =
+        State.entries.firstOrNull { it.name == (s ?: "") } ?: State.DRAFT
+
+    private fun row(m: Map<String, Any?>): Quote = Quote(
+        id = (m["id"] as? Number)?.toLong() ?: 0L,
+        ref = m["ref"] as? String ?: "",
+        state = stateOf(m["state"] as? String),
+        outlet = m["outlet"] as? String ?: "",
+        gstin = m["gstin"] as? String ?: "",
+        createdBy = m["createdBy"] as? String ?: "",
+        createdMs = (m["createdMs"] as? Number)?.toLong() ?: 0L,
+        buyerName = m["buyerName"] as? String ?: "",
+        buyerPhone = m["buyerPhone"] as? String ?: "",
+        quotedRupees = (m["quotedRupees"] as? Number)?.toDouble() ?: 0.0,
+        finalRupees = (m["finalRupees"] as? Number)?.toDouble() ?: 0.0,
+        inv = m["inv"] as? String ?: ""
+    )
+
+    private const val COLS =
+        "id, ref, state, outlet, gstin, createdBy, createdMs, buyerName, buyerPhone, quotedRupees, finalRupees, inv"
+
+    private fun get(db: Db, id: Long): Quote =
+        db.query("SELECT $COLS FROM quotes WHERE id = ?", id).firstOrNull()?.let { row(it) }
+            ?: throw IllegalArgumentException("no such quote: " + id)
+
+    private fun event(db: Db, id: Long, kind: String, who: String, detail: String) {
+        db.update("INSERT INTO quote_events(quoteId, ms, kind, who, detail) VALUES(?,?,?,?,?)",
+            id, System.currentTimeMillis(), kind, who.trim(), detail.trim())
+    }
+
+    /** The outlet rule, in one place: a person works at one outlet and cannot reach another. */
+    private fun requireSameOutlet(q: Quote, atOutlet: String) {
+        if (q.outlet != atOutlet) {
+            throw IllegalStateException("this quote belongs to outlet " + q.outlet + ", not " + atOutlet)
+        }
+    }
+
+    /** A rep builds a quote. Nothing is numbered, nothing is owed, nothing is filed. */
+    fun create(db: Db, outlet: String, gstin: String, by: String, buyerName: String,
+               buyerPhone: String, quotedRupees: Double, now: Long = System.currentTimeMillis()): Long {
+        require(buyerName.isNotBlank()) { "a quote needs a customer name" }
+        require(quotedRupees > 0.0) { "a quote needs a price" }
+        val id = db.tx {
+            db.update(
+                """INSERT INTO quotes(ref, state, outlet, gstin, createdBy, createdMs, buyerName,
+                   buyerPhone, quotedRupees, finalRupees, inv) VALUES('','DRAFT',?,?,?,?,?,?,?,0,'')""",
+                outlet, gstin, by.trim(), now, buyerName.trim(), buyerPhone.trim(), quotedRupees
+            )
+            (db.query("SELECT last_insert_rowid() AS id").firstOrNull()?.get("id") as? Number)?.toLong() ?: 0L
+        }
+        val ref = "Q" + outlet + "-" + id.toString().padStart(4, '0')
+        db.update("UPDATE quotes SET ref = ? WHERE id = ?", ref, id)
+        event(db, id, "CREATED", by, "quoted " + quotedRupees)
+        return id
+    }
+
+    /** The rep sends it to the counter. */
+    fun push(db: Db, id: Long, by: String, atOutlet: String) {
+        val q = get(db, id); requireSameOutlet(q, atOutlet)
+        if (q.state != State.DRAFT) throw IllegalStateException("only a draft can be sent to the counter")
+        db.update("UPDATE quotes SET state='AT_COUNTER', pushedMs=? WHERE id=?",
+            System.currentTimeMillis(), id)
+        event(db, id, "PUSHED", by, "")
+    }
+
+    /**
+     * The manager sets the price. This is his call even over a discount a brand rep already gave,
+     * and the old figure is kept so the question "why is this 19,500 and not 18,000?" has an answer.
+     */
+    fun setPrice(db: Db, id: Long, rupees: Double, by: String, role: Role, atOutlet: String) {
+        if (!role.can(Action.EDIT_PRICE)) throw IllegalStateException(role.label + " may not change a price")
+        require(rupees > 0.0) { "a price must be more than nothing" }
+        val q = get(db, id); requireSameOutlet(q, atOutlet)
+        if (!q.live) throw IllegalStateException("a " + q.state.name.lowercase() + " quote cannot be repriced")
+        db.update("UPDATE quotes SET finalRupees=?, editedBy=?, editedMs=? WHERE id=?",
+            rupees, by.trim(), System.currentTimeMillis(), id)
+        event(db, id, "REPRICED", by, q.quotedRupees.toString() + " -> " + rupees)
+    }
+
+    /** The customer walked out. The quote is parked, never deleted - he may come back. */
+    fun park(db: Db, id: Long, by: String, note: String, atOutlet: String) {
+        val q = get(db, id); requireSameOutlet(q, atOutlet)
+        if (!q.live) throw IllegalStateException("a " + q.state.name.lowercase() + " quote cannot be parked")
+        db.update("UPDATE quotes SET state='PARKED', parkedMs=? WHERE id=?", System.currentTimeMillis(), id)
+        event(db, id, "PARKED", by, note)
+    }
+
+    /** Too old to hold a handset any longer: it expires and the IMEI is free again. */
+    fun expire(db: Db, id: Long, by: String, atOutlet: String) {
+        val q = get(db, id); requireSameOutlet(q, atOutlet)
+        if (q.state == State.INVOICED) throw IllegalStateException("an invoiced quote cannot expire")
+        if (q.state == State.EXPIRED) return
+        db.update("UPDATE quotes SET state='EXPIRED', expiredMs=? WHERE id=?", System.currentTimeMillis(), id)
+        event(db, id, "EXPIRED", by, "")
+    }
+
+    /** The manager turns it into a bill. The invoice number is allocated by the bill, not here. */
+    fun invoice(db: Db, id: Long, inv: String, by: String, atOutlet: String) {
+        val q = get(db, id); requireSameOutlet(q, atOutlet)
+        if (q.state != State.AT_COUNTER) {
+            throw IllegalStateException("only a quote at the counter can be invoiced, this one is " +
+                q.state.name.lowercase())
+        }
+        require(inv.isNotBlank()) { "an invoiced quote needs the bill it became" }
+        db.update("UPDATE quotes SET state='INVOICED', inv=?, invoicedMs=? WHERE id=?",
+            inv.trim(), System.currentTimeMillis(), id)
+        event(db, id, "INVOICED", by, inv)
+    }
+
+    /** What is waiting at this counter, oldest first. */
+    fun atCounter(db: Db, outlet: String): List<Quote> =
+        db.query("SELECT $COLS FROM quotes WHERE outlet = ? AND state = 'AT_COUNTER' ORDER BY createdMs", outlet)
+            .map { row(it) }
+
+    fun list(db: Db, outlet: String, limit: Int = 100): List<Quote> =
+        db.query("SELECT $COLS FROM quotes WHERE outlet = ? ORDER BY createdMs DESC LIMIT ?", outlet, limit)
+            .map { row(it) }
+
+    /** Everything that happened to a quote, in order - the proof of who changed what. */
+    fun history(db: Db, id: Long): List<String> =
+        db.query("SELECT ms, kind, who, detail FROM quote_events WHERE quoteId = ? ORDER BY id", id)
+            .map {
+                Period.iso((it["ms"] as? Number)?.toLong() ?: 0L) + "  " + (it["kind"] as? String ?: "") +
+                    "  " + (it["who"] as? String ?: "") + "  " + (it["detail"] as? String ?: "")
+            }
+}
