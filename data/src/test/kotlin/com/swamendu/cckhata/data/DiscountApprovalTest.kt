@@ -47,9 +47,15 @@ class DiscountApprovalTest {
     }
 
     @Test fun theTaxableValueIsThePriceLessItsTax() {
-        if (Discount.taxablePaise(1_730_769L, 18.0) != 1_466_754L) {
-            fail("taxable value wrong", Discount.taxablePaise(1_730_769L, 18.0).toString())
+        // 1730769 / 1.18 = 1466753.39. Recomputing the taxable from an already-rounded gross can
+        // land a paisa either side of the figure the formula produced on the way in, so the check
+        // allows one paisa - it is not a licence for more.
+        val taxable = Discount.taxablePaise(1_730_769L, 18.0)
+        if (Math.abs(taxable - 1_466_754L) > 1L) {
+            fail("taxable value wrong", taxable.toString())
         }
+        val tax = 1_730_769L - taxable
+        if (Math.abs(tax - 264_015L) > 1L) fail("the tax inside the price is wrong", tax.toString())
     }
 
     @Test fun anOutletManagerMayNotApproveHisOwnDiscount() {
