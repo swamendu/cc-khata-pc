@@ -70,7 +70,7 @@ object HubIdentity {
         val sealed = File(dir, "hub.p12.seal")
 
         if (p12.exists() && sealed.exists()) {
-            val pw = try { unseal(sealed) } catch (e: Exception) { null }
+            val pw = try { unseal(sealed.readBytes()) } catch (e: Exception) { null }
             if (pw != null) {
                 val ks = try { Tls.load(p12, pw) } catch (e: Exception) { null }
                 if (ks != null) {
@@ -150,7 +150,8 @@ object HubIdentity {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(d)
     }
 
-    fun notAfter(ks: KeyStore): Long = ks.getCertificate(ALIAS).notAfter.time
+    fun notAfter(ks: KeyStore): Long =
+        (ks.getCertificate(ALIAS) as java.security.cert.X509Certificate).notAfter.time
 
     fun daysLeft(ks: KeyStore, now: Long = System.currentTimeMillis()): Long =
         (notAfter(ks) - now) / 86_400_000L
