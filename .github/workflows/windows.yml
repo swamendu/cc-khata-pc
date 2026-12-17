@@ -52,6 +52,27 @@ jobs:
           $c = "app/build/cosmetic-failures.txt"
           if (Test-Path $c) { Get-Content $c } else { Write-Host "cosmetic: nothing to report" }
 
+      # Printing a finding is not the same as acting on one. Every sweep writes its findings to a
+      # file; this step refuses to package a build when any of those files still holds a finding.
+      - name: refuse to ship when a sweep found something
+        shell: pwsh
+        run: |
+          $bad = @()
+          foreach ($f in @("domain/build/golden-failures.txt",
+                           "data/build/data-failures.txt",
+                           "app/build/cosmetic-failures.txt")) {
+            if (Test-Path $f) {
+              $lines = Get-Content $f | Where-Object { $_ -match '^\s+-\s' -or $_ -match 'column gaps' }
+              if ($lines) { $bad += ("$f" + "`n" + ($lines -join "`n")) }
+            }
+          }
+          if ($bad.Count -gt 0) {
+            Write-Host "::error::a sweep found something - this build is not shippable"
+            $bad | ForEach-Object { Write-Host $_ }
+            exit 1
+          }
+          Write-Host "every sweep is clean"
+
       - name: package exe and msi
         run: gradle :app:packageExe :app:packageMsi --no-daemon --console=plain
 
