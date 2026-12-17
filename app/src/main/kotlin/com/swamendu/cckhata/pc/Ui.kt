@@ -520,6 +520,62 @@ private fun Bills(db: Db, reload: Int) {
         Heading("Bills", bills.size.toString() + " shown - tap a bill to open it")
         Spacer(Modifier.height(10.dp))
 
+        // What the floor has sent up and the counter has not billed yet. A quotation is not a sale:
+        // it takes no invoice number, promises no stock, and the goods leave the shelf only when
+        // the manager turns it into a bill.
+        run {
+            val waiting = remember(reload, local) {
+                db.query(
+                    """SELECT inv, IFNULL(buyer,'') AS b, IFNULL(bphone,'') AS p, IFNULL(total,0) AS t,
+                              IFNULL(date,'') AS d
+                       FROM bills
+                       WHERE IFNULL(quote,0)=1 AND IFNULL(cancelled,0)=0 AND IFNULL(convertedTo,'')=''
+                       ORDER BY ms""").map { it }
+            }
+            if (waiting.isNotEmpty()) {
+                ShopCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text("Waiting at this counter", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text("Sent up from the floor. Turn one into a bill when the customer pays.",
+                            fontSize = 14.sp, color = Muted)
+                        Spacer(Modifier.height(6.dp))
+                        waiting.forEach { w ->
+                            val inv = w["inv"] as? String ?: ""
+                            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                                Text(inv, fontSize = 14.sp, modifier = Modifier.width(150.dp))
+                                Text(((w["b"] as? String) ?: "").ifBlank { "Walk-in" },
+                                    fontSize = 14.sp, modifier = Modifier.weight(1f))
+                                Text(((w["p"] as? String) ?: "").ifBlank { "-" }, fontSize = 14.sp,
+                                    color = Muted, modifier = Modifier.width(120.dp))
+                                Text(com.swamendu.cckhata.domain.Paise(
+                                    (w["t"] as? Number)?.toLong() ?: 0L).format(), fontSize = 14.sp,
+                                    modifier = Modifier.width(120.dp), textAlign = TextAlign.End)
+                                Box(Modifier.width(130.dp), contentAlignment = androidx.compose.ui.Alignment.CenterEnd) {
+                                    Button(
+                                        onClick = {
+                                            val r = com.swamendu.cckhata.data.Quotations.convert(db, inv)
+                                            if (r.contains("/")) {
+                                                ok = true; msg = "Billed as " + r; selected = r
+                                            } else {
+                                                ok = false; msg = r
+                                            }
+                                            local++
+                                        },
+                                        modifier = Modifier.testTag("convert" + inv)
+                                    ) { Text("Bill it", fontSize = 14.sp) }
+                                }
+                            }
+                        }
+                        if (msg.isNotBlank()) {
+                            Spacer(Modifier.height(6.dp))
+                            OutcomeLine(msg, ok)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+            }
+        }
+
         val d = detail
         if (d != null) {
             ShopCard(Modifier.fillMaxWidth()) {
