@@ -103,8 +103,23 @@ object HubIdentity {
         tmpSeal.writeBytes(seal(pw))
         // read back before replacing: a keystore that cannot be reloaded is worse than none
         Tls.load(tmpP12, pw)
-        if (!tmpP12.renameTo(p12)) throw IllegalStateException("the keystore could not be put in place")
-        if (!tmpSeal.renameTo(sealed)) throw IllegalStateException("the key password could not be put in place")
+        // File.renameTo does not replace an existing file on Windows, so a re-sign over a keystore
+        // that was already there silently failed. Files.move with REPLACE_EXISTING is the only
+        // portable way to put one file in another's place.
+        move(tmpP12, p12)
+        move(tmpSeal, sealed)
+    }
+
+    private fun move(from: File, to: File) {
+        try {
+            java.nio.file.Files.move(from.toPath(), to.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+        } catch (e: Exception) {
+            // some filesystems refuse an atomic move; a plain replace is still whole-file
+            java.nio.file.Files.move(from.toPath(), to.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        }
     }
 
     private fun make(pw: String, cn: String, now: Long): KeyStore {
