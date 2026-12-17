@@ -14,6 +14,7 @@ import javax.net.ssl.X509TrustManager
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -42,8 +43,10 @@ class HubTest {
             HttpResponse.BodyHandlers.ofString()
         )
         assertEquals(200, r.statusCode())
-        assertTrue(r.body().contains("\"ok\":true"), "the hub says it is alive: " + r.body())
-        assertTrue(r.body().contains("cc-khata-pc"))
+        // the hub says it is alive and nothing else: a version on an open port is a gift to a scanner
+        assertTrue(r.body().contains("\"status\":\"ok\""), "the hub says it is alive: " + r.body())
+        assertFalse(r.body().contains("cc-khata-pc"), "the hub announced itself: " + r.body())
+        assertFalse(r.body().contains("version"), "the hub announced its version: " + r.body())
     }
 
     @Test fun healthAnswersOverHttps() {
@@ -65,7 +68,7 @@ class HubTest {
             HttpResponse.BodyHandlers.ofString()
         )
         assertEquals(200, r.statusCode(), "a real TLS handshake completed")
-        assertTrue(r.body().contains("\"ok\":true"))
+        assertTrue(r.body().contains("\"status\":\"ok\""))
     }
 
     @Test fun anUnpairedCallerIsRefused() {
