@@ -79,7 +79,8 @@ class DevicesTest {
             val token = "33333333333333333333333333333333"
             val id = Devices.pair(db, "Pixel", token, 1000L)
             Devices.touch(db, id, 5000L)
-            assertEquals(5000L, Devices.find(db, token)?.lastSeenMs)
+            // the test keeps its own clock: a device seen at 5000 is fresh at 5001, not in 2026
+            assertEquals(5000L, Devices.find(db, token, 5001L)?.lastSeenMs)
         } finally { db.close() }
     }
 }

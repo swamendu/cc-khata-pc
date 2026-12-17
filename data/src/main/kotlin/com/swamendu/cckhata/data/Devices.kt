@@ -40,7 +40,7 @@ object Devices {
     }
 
     /** The device this token belongs to, or null when it is unknown or revoked. */
-    fun find(db: Db, token: String): DeviceRow? {
+    fun find(db: Db, token: String, now: Long = System.currentTimeMillis()): DeviceRow? {
         if (token.isBlank()) return null
         val r = db.query(
             "SELECT id, name, pairedMs, lastSeenMs, revoked, IFNULL(role,'CASHIER') AS r FROM devices WHERE tokenHash = ?",
@@ -50,7 +50,7 @@ object Devices {
         if (revoked) return null
         // a phone silent for months is a phone that was lost, sold, or left in a drawer
         val lastSeen = (r["lastSeenMs"] as? Number)?.toLong() ?: 0L
-        if (DeviceTrust.isStale(lastSeen)) return null
+        if (DeviceTrust.isStale(lastSeen, now)) return null
         return DeviceRow(
             (r["id"] as? Number)?.toLong() ?: 0L,
             r["name"] as? String ?: "",
