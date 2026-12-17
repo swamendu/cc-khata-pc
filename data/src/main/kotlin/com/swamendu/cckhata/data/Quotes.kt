@@ -75,14 +75,17 @@ object Quotes {
 
     /** A rep builds a quote. Nothing is numbered, nothing is owed, nothing is filed. */
     fun create(db: Db, outlet: String, gstin: String, by: String, buyerName: String,
-               buyerPhone: String, quotedRupees: Double, now: Long = System.currentTimeMillis()): Long {
+               buyerPhone: String, quotedRupees: Double, now: Long = System.currentTimeMillis(),
+               lines: List<NewBillLine> = emptyList(), buyerAddr: String = ""): Long {
         require(buyerName.isNotBlank()) { "a quote needs a customer name" }
         require(quotedRupees > 0.0) { "a quote needs a price" }
         val id = db.tx {
             db.update(
                 """INSERT INTO quotes(ref, state, outlet, gstin, createdBy, createdMs, buyerName,
-                   buyerPhone, quotedRupees, finalRupees, inv) VALUES('','DRAFT',?,?,?,?,?,?,?,0,'')""",
-                outlet, gstin, by.trim(), now, buyerName.trim(), buyerPhone.trim(), quotedRupees
+                   buyerPhone, quotedRupees, finalRupees, inv, lines, buyerAddr)
+                   VALUES('','DRAFT',?,?,?,?,?,?,?,0,'',?,?)""",
+                outlet, gstin, by.trim(), now, buyerName.trim(), buyerPhone.trim(), quotedRupees,
+                Billing.linesJson(lines), buyerAddr.trim()
             )
             (db.query("SELECT last_insert_rowid() AS id").firstOrNull()?.get("id") as? Number)?.toLong() ?: 0L
         }
@@ -171,9 +174,52 @@ object Quotes {
         event(db, id, "INVOICED", by, inv)
     }
 
+    /**
+     * The manager turns the quote into a real bill.
+     *
+     * This is the only moment a quotation becomes a sale: the invoice number is allocated here, the
+     * goods leave the shelf here, and the manager's price - not the rep's - is what the customer is
+     * charged. If he changed the price, every line is scaled to the new total so the bill's own
+     * arithmetic still adds up.
+     */
+    fun toBill(db: Db, id: Long, by: String, atOutlet: String, now: Long = System.currentTimeMillis()): String {
+        val q = get(db, id); requireSameOutlet(q, atOutlet)
+        if (q.state == State.CANCELLED) throw IllegalStateException("this quote was cancelled: " + q.ref)
+        if (q.state != State.AT_COUNTER && q.state != State.PARKED) {
+            throw IllegalStateException("only a quote at the counter or parked can be billed, this one is " +
+                q.state.name.lowercase())
+        }
+        val stored = db.query("SELECT lines, buyerAddr, note FROM quotes WHERE id = ?", id).firstOrNull()
+        val raw = stored?.get("lines") as? String ?: ""
+        val lines = BillView.parseLines(raw).map {
+            NewBillLine(model = it.model, brand = it.brand, serial = it.serial, hsn = it.hsn,
+                qty = it.qty, rate = it.ratePaise / 100.0, discount = it.discount,
+                gstRate = it.gstRate, marginCost = it.marginCost)
+        }
+        if (lines.isEmpty()) throw IllegalStateException("this quote has no items to bill")
+
+        // the price the customer is charged: the manager's if he set one, otherwise the rep's
+        val agreed = if (q.finalRupees > 0.0) q.finalRupees else q.quotedRupees
+        val wasTotal = lines.sumOf { it.rate * it.qty }
+        val scaled = if (wasTotal > 0.0 && Math.abs(wasTotal - agreed) > 0.005) agreed / wasTotal else 1.0
+        val billed = lines.map { it.copy(rate = if (scaled == 1.0) it.rate else it.rate * scaled) }
+
+        val saved = Billing.saveBill(db, atOutlet, NewBill(
+            buyerName = q.buyerName, buyerPhone = q.buyerPhone,
+            buyerAddr1 = stored?.get("buyerAddr") as? String ?: "",
+            buyerState = com.swamendu.cckhata.domain.stateFromGstin(q.gstin) ?: "",
+            cash = agreed, lines = billed
+        ), now)
+
+        db.update("UPDATE quotes SET state='INVOICED', inv=?, invoicedMs=? WHERE id=?",
+            saved.inv, now, id)
+        event(db, id, "INVOICED", by, saved.inv + " at " + agreed)
+        return saved.inv
+    }
+
     /** What is waiting at this counter, oldest first. */
     fun atCounter(db: Db, outlet: String): List<Quote> =
-        db.query("SELECT $COLS FROM quotes WHERE outlet = ? AND state = 'AT_COUNTER' ORDER BY createdMs", outlet)
+        db.query("SELECT $COLS FROM quotes WHERE outlet = ? AND state IN ('AT_COUNTER','PARKED') ORDER BY createdMs", outlet)
             .map { row(it) }
 
     fun list(db: Db, outlet: String, limit: Int = 100): List<Quote> =

@@ -497,6 +497,8 @@ private fun Bills(db: Db, reload: Int) {
     var local by remember { mutableStateOf(0) }
     var shareMsg by remember { mutableStateOf("") }
     val bills = remember(reload, local) { Repo.recentBills(db) }
+    val outletCode = remember { com.swamendu.cckhata.data.Branches.active(db)?.code ?: "S01" }
+    val who = remember { com.swamendu.cckhata.data.Branches.active(db)?.name ?: "Manager" }
     val detail = remember(selected, local) { selected?.let { com.swamendu.cckhata.data.BillView.byInv(db, it) } }
 
     fun printRow(inv: String) {
@@ -524,13 +526,15 @@ private fun Bills(db: Db, reload: Int) {
         // it takes no invoice number, promises no stock, and the goods leave the shelf only when
         // the manager turns it into a bill.
         run {
+            // the quotes table, not bills.quote: a quotation is its own document with its own
+            // states, and the counter reads only what is waiting or parked
             val waiting = remember(reload, local) {
                 db.query(
-                    """SELECT inv, IFNULL(buyer,'') AS b, IFNULL(bphone,'') AS p, IFNULL(total,0) AS t,
-                              IFNULL(date,'') AS d
-                       FROM bills
-                       WHERE IFNULL(quote,0)=1 AND IFNULL(cancelled,0)=0 AND IFNULL(convertedTo,'')=''
-                       ORDER BY ms""").map { it }
+                    """SELECT id, ref, IFNULL(buyerName,'') AS b, IFNULL(buyerPhone,'') AS p,
+                              IFNULL(quotedRupees,0) AS q, IFNULL(finalRupees,0) AS f, state
+                       FROM quotes
+                       WHERE outlet = ? AND state IN ('AT_COUNTER','PARKED')
+                       ORDER BY createdMs""", outletCode).map { it }
             }
             if (waiting.isNotEmpty()) {
                 ShopCard(Modifier.fillMaxWidth()) {
@@ -540,28 +544,37 @@ private fun Bills(db: Db, reload: Int) {
                             fontSize = 14.sp, color = Muted)
                         Spacer(Modifier.height(6.dp))
                         waiting.forEach { w ->
-                            val inv = w["inv"] as? String ?: ""
+                            val qid = (w["id"] as? Number)?.toLong() ?: 0L
+                            val ref = w["ref"] as? String ?: ""
+                            val quoted = (w["q"] as? Number)?.toDouble() ?: 0.0
+                            val final = (w["f"] as? Number)?.toDouble() ?: 0.0
+                            val price = if (final > 0.0) final else quoted
                             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                                Text(inv, fontSize = 14.sp, modifier = Modifier.width(150.dp))
+                                Text(ref, fontSize = 14.sp, modifier = Modifier.width(150.dp))
                                 Text(((w["b"] as? String) ?: "").ifBlank { "Walk-in" },
                                     fontSize = 14.sp, modifier = Modifier.weight(1f))
                                 Text(((w["p"] as? String) ?: "").ifBlank { "-" }, fontSize = 14.sp,
                                     color = Muted, modifier = Modifier.width(120.dp))
-                                Text(com.swamendu.cckhata.domain.Paise(
-                                    (w["t"] as? Number)?.toLong() ?: 0L).format(), fontSize = 14.sp,
-                                    modifier = Modifier.width(120.dp), textAlign = TextAlign.End)
-                                Box(Modifier.width(130.dp), contentAlignment = androidx.compose.ui.Alignment.CenterEnd) {
+                                // when the manager has changed the price, both figures are shown
+                                Text(
+                                    if (final > 0.0 && final != quoted)
+                                        com.swamendu.cckhata.domain.Paise((quoted * 100).toLong()).format() +
+                                            " → " + com.swamendu.cckhata.domain.Paise((final * 100).toLong()).format()
+                                    else com.swamendu.cckhata.domain.Paise((price * 100).toLong()).format(),
+                                    fontSize = 14.sp, color = if (final > 0.0 && final != quoted) Warn else Ink,
+                                    modifier = Modifier.width(190.dp), textAlign = TextAlign.End)
+                                Box(Modifier.width(110.dp), contentAlignment = androidx.compose.ui.Alignment.CenterEnd) {
                                     Button(
                                         onClick = {
-                                            val r = com.swamendu.cckhata.data.Quotations.convert(db, inv)
-                                            if (r.contains("/")) {
-                                                ok = true; msg = "Billed as " + r; selected = r
-                                            } else {
-                                                ok = false; msg = r
+                                            try {
+                                                val inv = com.swamendu.cckhata.data.Quotes.toBill(db, qid, who, outletCode)
+                                                ok = true; msg = "Billed as " + inv; selected = inv
+                                            } catch (e: Exception) {
+                                                ok = false; msg = e.message ?: e.toString()
                                             }
                                             local++
                                         },
-                                        modifier = Modifier.testTag("convert" + inv)
+                                        modifier = Modifier.testTag("bill" + ref)
                                     ) { Text("Bill it", fontSize = 14.sp) }
                                 }
                             }

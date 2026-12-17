@@ -205,4 +205,46 @@ class QuoteFlowTest {
             if (!refused) fail("outlet S01 cancelled outlet S12's quote", "the outlet rule is open")
         } finally { db.close() }
     }
+
+    @Test fun aQuoteBecomesARealBillWithTheManagersPrice() {
+        val db = open()
+        try {
+            Purchase.receive(db, GrnDraft(distributor = "Mobiworld", invoiceNo = "Q1", branch = "S01",
+                date = "01/06/2026", lines = listOf(GrnLine(model = "GALAXY", qty = 1.0,
+                    costRupees = 10000.0, hsn = "85171300", serials = "3506000000201"))))
+            Master.addModel(db, "SAMSUNG", "mobile", "GALAXY", hsn = "85171300")
+            val id = Quotes.create(db, "S01", "21ABCDE1234F1ZC", "Rehan (rep)", "Ramesh", "9820000001",
+                18000.0, 1_780_000_000_000L,
+                lines = listOf(NewBillLine(model = "GALAXY", qty = 1.0, rate = 18000.0,
+                    cost = 10000.0, serial = "3506000000201", hsn = "85171300")))
+            Quotes.push(db, id, "Rehan (rep)", "S01")
+            Quotes.setPrice(db, id, 19500.0, "Manager", Role.MANAGER, "S01")
+            val inv = Quotes.toBill(db, id, "Manager", "S01", 1_780_000_000_000L)
+
+            if (!inv.contains("/")) fail("no invoice number came back", inv)
+            val q = Quotes.list(db, "S01").first { it.id == id }
+            if (q.state != Quotes.State.INVOICED) fail("the quote did not become an invoice", q.state.name)
+            if (q.inv != inv) fail("the quote does not remember the bill it became", q.inv)
+
+            val bill = BillView.byInv(db, inv) ?: error("the bill was not written: " + inv)
+            val grand = bill.totals.grandPaise / 100.0
+            if (Math.abs(grand - 19500.0) > 1.0) {
+                fail("the customer was not charged the manager's price", grand.toString() + " instead of 19500")
+            }
+            val shelf = db.query("SELECT COUNT(*) AS n FROM units WHERE status='IN_STOCK'").firstOrNull()
+                ?.get("n") as? Number
+            if ((shelf?.toInt() ?: 0) != 0) fail("the handset did not leave the shelf", shelf.toString())
+        } finally { db.close() }
+    }
+
+    @Test fun aQuoteWithNoItemsCannotBecomeABill() {
+        val db = open()
+        try {
+            val id = aQuote(db)
+            Quotes.push(db, id, "rep", "S01")
+            var refused = false
+            try { Quotes.toBill(db, id, "Manager", "S01") } catch (e: Exception) { refused = true }
+            if (!refused) fail("an empty quote was billed", "a bill with nothing on it")
+        } finally { db.close() }
+    }
 }
