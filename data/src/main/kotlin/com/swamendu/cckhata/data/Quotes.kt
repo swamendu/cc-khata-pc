@@ -135,8 +135,11 @@ object Quotes {
     /** The manager turns it into a bill. The invoice number is allocated by the bill, not here. */
     fun invoice(db: Db, id: Long, inv: String, by: String, atOutlet: String) {
         val q = get(db, id); requireSameOutlet(q, atOutlet)
-        if (q.state != State.AT_COUNTER) {
-            throw IllegalStateException("only a quote at the counter can be invoiced, this one is " +
+        // A parked quote is a customer who went away to think, not a customer who left for good.
+        // He comes back, the handset is still there, and the manager invoices it - so PARKED is a
+        // valid place to invoice from, and the history keeps the park and the return.
+        if (q.state != State.AT_COUNTER && q.state != State.PARKED) {
+            throw IllegalStateException("only a quote at the counter or parked can be invoiced, this one is " +
                 q.state.name.lowercase())
         }
         require(inv.isNotBlank()) { "an invoiced quote needs the bill it became" }
