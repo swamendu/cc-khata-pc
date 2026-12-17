@@ -134,4 +134,75 @@ class QuoteFlowTest {
             }
         } finally { db.close() }
     }
+
+    @Test fun aManagerMayCancelAnyQuoteAtHisOutlet() {
+        val db = open()
+        try {
+            val id = aQuote(db)
+            Quotes.push(db, id, "rep", "S01")
+            Quotes.cancel(db, id, "Manager", Role.MANAGER, "customer bought elsewhere", "S01")
+            val q = Quotes.list(db, "S01").first { it.id == id }
+            if (q.state != Quotes.State.CANCELLED) fail("the manager could not cancel", q.state.name)
+            if (Quotes.list(db, "S01").none { it.id == id }) fail("the cancelled quote was deleted", "it must stay")
+        } finally { db.close() }
+    }
+
+    @Test fun aPersonOnTheFloorMayCancelOnlyHisOwnQuote() {
+        val db = open()
+        try {
+            val mine = aQuote(db)
+            Quotes.cancel(db, mine, "Rehan (rep)", Role.CASHIER, "customer walked", "S01")
+            val q = Quotes.list(db, "S01").first { it.id == mine }
+            if (q.state != Quotes.State.CANCELLED) fail("a rep could not cancel his own quote", q.state.name)
+
+            val someoneElses = Quotes.create(db, "S01", "21ABCDE1234F1ZC", "Other rep", "Sita", "9820000002", 9000.0)
+            var refused = false
+            try { Quotes.cancel(db, someoneElses, "Rehan (rep)", Role.CASHIER, "not mine", "S01") } catch (e: Exception) { refused = true }
+            if (!refused) fail("a rep cancelled another person's quote", "the ownership gate is open")
+        } finally { db.close() }
+    }
+
+    @Test fun aCancellationNeedsAReason() {
+        val db = open()
+        try {
+            val id = aQuote(db)
+            var refused = false
+            try { Quotes.cancel(db, id, "Manager", Role.MANAGER, "  ", "S01") } catch (e: Exception) { refused = true }
+            if (!refused) fail("a quote was cancelled with no reason", "why was this cancelled?")
+        } finally { db.close() }
+    }
+
+    @Test fun aCancelledQuoteCannotBeInvoiced() {
+        val db = open()
+        try {
+            val id = aQuote(db)
+            Quotes.push(db, id, "rep", "S01")
+            Quotes.cancel(db, id, "Manager", Role.MANAGER, "dead", "S01")
+            var refused = false
+            try { Quotes.invoice(db, id, "S01/2627/00009", "Manager", "S01") } catch (e: Exception) { refused = true }
+            if (!refused) fail("a cancelled quote was invoiced", "it must not become a bill")
+        } finally { db.close() }
+    }
+
+    @Test fun anInvoicedQuoteCannotBeCancelled() {
+        val db = open()
+        try {
+            val id = aQuote(db)
+            Quotes.push(db, id, "rep", "S01")
+            Quotes.invoice(db, id, "S01/2627/00010", "Manager", "S01")
+            var refused = false
+            try { Quotes.cancel(db, id, "Manager", Role.MANAGER, "too late", "S01") } catch (e: Exception) { refused = true }
+            if (!refused) fail("an invoiced quote was cancelled", "credit the bill instead")
+        } finally { db.close() }
+    }
+
+    @Test fun oneOutletCannotCancelAnotherOutletsQuote() {
+        val db = open()
+        try {
+            val id = aQuote(db, outlet = "S12")
+            var refused = false
+            try { Quotes.cancel(db, id, "Manager", Role.MANAGER, "wrong outlet", "S01") } catch (e: Exception) { refused = true }
+            if (!refused) fail("outlet S01 cancelled outlet S12's quote", "the outlet rule is open")
+        } finally { db.close() }
+    }
 }

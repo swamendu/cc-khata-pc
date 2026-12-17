@@ -15,7 +15,7 @@ import com.swamendu.cckhata.domain.can
 object Quotes {
 
     /** Where a quote is, and what may happen to it next. */
-    enum class State { DRAFT, AT_COUNTER, PARKED, INVOICED, EXPIRED }
+    enum class State { DRAFT, AT_COUNTER, PARKED, INVOICED, EXPIRED, CANCELLED }
 
     data class Quote(
         val id: Long,
@@ -123,6 +123,28 @@ object Quotes {
         event(db, id, "PARKED", by, note)
     }
 
+    /**
+     * Somebody decided this quote is dead.
+     *
+     * A manager may cancel any quote at his outlet; a person on the floor may cancel only the one
+     * he wrote himself. A reason is required, because "why was this cancelled?" is the question
+     * asked when a customer says he was promised a price. The row is never deleted - the shop keeps
+     * what it offered.
+     */
+    fun cancel(db: Db, id: Long, by: String, role: Role, reason: String, atOutlet: String) {
+        require(reason.isNotBlank()) { "a cancellation needs a reason" }
+        val q = get(db, id); requireSameOutlet(q, atOutlet)
+        if (q.state == State.INVOICED) throw IllegalStateException("an invoiced quote cannot be cancelled - credit the bill instead")
+        if (q.state == State.CANCELLED) return
+        val manager = role.can(Action.CANCEL_BILL)
+        if (!manager && !q.createdBy.equals(by.trim(), ignoreCase = true)) {
+            throw IllegalStateException(role.label + " may only cancel his own quote, this one is " +
+                q.createdBy + "'s")
+        }
+        db.update("UPDATE quotes SET state='CANCELLED', note=? WHERE id=?", reason.trim(), id)
+        event(db, id, "CANCELLED", by, reason)
+    }
+
     /** Too old to hold a handset any longer: it expires and the IMEI is free again. */
     fun expire(db: Db, id: Long, by: String, atOutlet: String) {
         val q = get(db, id); requireSameOutlet(q, atOutlet)
@@ -138,6 +160,7 @@ object Quotes {
         // A parked quote is a customer who went away to think, not a customer who left for good.
         // He comes back, the handset is still there, and the manager invoices it - so PARKED is a
         // valid place to invoice from, and the history keeps the park and the return.
+        if (q.state == State.CANCELLED) throw IllegalStateException("this quote was cancelled: " + q.ref)
         if (q.state != State.AT_COUNTER && q.state != State.PARKED) {
             throw IllegalStateException("only a quote at the counter or parked can be invoiced, this one is " +
                 q.state.name.lowercase())
