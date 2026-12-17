@@ -227,7 +227,7 @@ class QuoteFlowTest {
             if (q.inv != inv) fail("the quote does not remember the bill it became", q.inv)
 
             val bill = BillView.byInv(db, inv) ?: error("the bill was not written: " + inv)
-            val grand = bill.totals.grandPaise / 100.0
+            val grand = bill.totalPaise / 100.0
             if (Math.abs(grand - 19500.0) > 1.0) {
                 fail("the customer was not charged the manager's price", grand.toString() + " instead of 19500")
             }
