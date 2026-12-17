@@ -252,7 +252,11 @@ object Quotes {
             "SELECT id, ref, IFNULL(parkedMs,0) AS p, IFNULL(createdMs,0) AS c FROM quotes " +
             "WHERE state = 'PARKED'").mapNotNull { r ->
             val id = (r["id"] as? Number)?.toLong() ?: return@mapNotNull null
-            val since = ((r["parkedMs"] as? Number)?.toLong() ?: 0L).let { if (it > 0L) it else (r["createdMs"] as? Number)?.toLong() ?: 0L }
+            // the query aliases these as p and c; reading them by their real names returned null
+            // and every parked quote looked brand new, so nothing ever expired
+            val parked = (r["p"] as? Number)?.toLong() ?: 0L
+            val created = (r["c"] as? Number)?.toLong() ?: 0L
+            val since = if (parked > 0L) parked else created
             if (since > 0L && since < cutoff) Triple(id, r["ref"] as? String ?: "", since) else null
         }
         val closed = mutableListOf<String>()
