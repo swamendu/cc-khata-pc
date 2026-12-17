@@ -48,6 +48,9 @@ object Devices {
         ).firstOrNull() ?: return null
         val revoked = ((r["revoked"] as? Number)?.toInt() ?: 0) != 0
         if (revoked) return null
+        // a phone silent for months is a phone that was lost, sold, or left in a drawer
+        val lastSeen = (r["lastSeenMs"] as? Number)?.toLong() ?: 0L
+        if (DeviceTrust.isStale(lastSeen)) return null
         return DeviceRow(
             (r["id"] as? Number)?.toLong() ?: 0L,
             r["name"] as? String ?: "",

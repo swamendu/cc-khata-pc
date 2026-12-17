@@ -96,11 +96,10 @@ class Hub(private val db: Db) {
     private fun io.ktor.server.application.Application.routes() {
             routing {
 
+                // says it is alive and nothing else: a version on an open port is a gift to a scanner
                 get("/health") {
                     val o = JSONObject()
-                    o.put("ok", true)
-                    o.put("app", "cc-khata-pc")
-                    o.put("version", APP_VERSION)
+                    for ((k, v) in com.swamendu.cckhata.data.DeviceTrust.health()) o.put(k, v)
                     call.respondText(o.toString(), ContentType.Application.Json)
                 }
 
