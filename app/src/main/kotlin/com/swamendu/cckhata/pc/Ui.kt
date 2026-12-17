@@ -496,6 +496,7 @@ private fun Bills(db: Db, reload: Int) {
     var ok by remember { mutableStateOf(true) }
     var local by remember { mutableStateOf(0) }
     var shareMsg by remember { mutableStateOf("") }
+    var quoteNote by remember { mutableStateOf("") }
     val bills = remember(reload, local) { Repo.recentBills(db) }
     val outletCode = remember { com.swamendu.cckhata.data.Branches.active(db)?.code ?: "S01" }
     val who = remember { com.swamendu.cckhata.data.Branches.active(db)?.name ?: "Manager" }
@@ -543,6 +544,10 @@ private fun Bills(db: Db, reload: Int) {
                         Text("Sent up from the floor. Turn one into a bill when the customer pays.",
                             fontSize = 14.sp, color = Muted)
                         Spacer(Modifier.height(6.dp))
+                        OutlinedTextField(quoteNote, { quoteNote = it },
+                            label = { Text("Reason, for parking or cancelling") }, singleLine = true,
+                            modifier = Modifier.fillMaxWidth().testTag("quoteNote"))
+                        Spacer(Modifier.height(6.dp))
                         waiting.forEach { w ->
                             val qid = (w["id"] as? Number)?.toLong() ?: 0L
                             val ref = w["ref"] as? String ?: ""
@@ -563,25 +568,93 @@ private fun Bills(db: Db, reload: Int) {
                                     else com.swamendu.cckhata.domain.Paise((price * 100).toLong()).format(),
                                     fontSize = 14.sp, color = if (final > 0.0 && final != quoted) Warn else Ink,
                                     modifier = Modifier.width(190.dp), textAlign = TextAlign.End)
-                                Box(Modifier.width(110.dp), contentAlignment = androidx.compose.ui.Alignment.CenterEnd) {
-                                    Button(
-                                        onClick = {
-                                            try {
-                                                val inv = com.swamendu.cckhata.data.Quotes.toBill(db, qid, who, outletCode)
-                                                ok = true; msg = "Billed as " + inv; selected = inv
-                                            } catch (e: Exception) {
-                                                ok = false; msg = e.message ?: e.toString()
-                                            }
-                                            local++
-                                        },
-                                        modifier = Modifier.testTag("bill" + ref)
-                                    ) { Text("Bill it", fontSize = 14.sp) }
+                                Box(Modifier.width(310.dp), contentAlignment = androidx.compose.ui.Alignment.CenterEnd) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Button(
+                                            onClick = {
+                                                try {
+                                                    val inv = com.swamendu.cckhata.data.Quotes.toBill(db, qid, who, outletCode)
+                                                    ok = true; msg = "Billed as " + inv; selected = inv
+                                                } catch (e: Exception) {
+                                                    ok = false; msg = e.message ?: e.toString()
+                                                }
+                                                local++
+                                            },
+                                            modifier = Modifier.testTag("bill" + ref)
+                                        ) { Text("Bill it", fontSize = 14.sp) }
+                                        // parked, not deleted: the customer may come back
+                                        OutlinedButton(
+                                            onClick = {
+                                                if (quoteNote.isBlank()) {
+                                                    ok = false; msg = "Type a reason first - it is kept with the quote."
+                                                } else {
+                                                    try {
+                                                        com.swamendu.cckhata.data.Quotes.park(db, qid, who, quoteNote, outletCode)
+                                                        ok = true; msg = ref + " parked"; quoteNote = ""
+                                                    } catch (e: Exception) {
+                                                        ok = false; msg = e.message ?: e.toString()
+                                                    }
+                                                }
+                                                local++
+                                            },
+                                            modifier = Modifier.testTag("park" + ref)
+                                        ) { Text("Park", fontSize = 14.sp) }
+                                        OutlinedButton(
+                                            onClick = {
+                                                if (quoteNote.isBlank()) {
+                                                    ok = false; msg = "Type a reason first - why was it cancelled?"
+                                                } else {
+                                                    try {
+                                                        com.swamendu.cckhata.data.Quotes.cancel(
+                                                            db, qid, who, com.swamendu.cckhata.domain.Role.MANAGER,
+                                                            quoteNote, outletCode)
+                                                        ok = true; msg = ref + " cancelled"; quoteNote = ""
+                                                    } catch (e: Exception) {
+                                                        ok = false; msg = e.message ?: e.toString()
+                                                    }
+                                                }
+                                                local++
+                                            },
+                                            modifier = Modifier.testTag("cancel" + ref)
+                                        ) { Text("Cancel", fontSize = 14.sp) }
+                                    }
                                 }
                             }
                         }
                         if (msg.isNotBlank()) {
                             Spacer(Modifier.height(6.dp))
                             OutcomeLine(msg, ok)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+            }
+
+            // What was closed, and why. A cancelled or expired quote is never deleted, so the shop
+            // can always answer "what happened to the phone Ramesh was quoted?"
+            val closed = remember(reload, local) {
+                db.query(
+                    """SELECT ref, IFNULL(buyerName,'') AS b, state, IFNULL(note,'') AS n
+                       FROM quotes
+                       WHERE outlet = ? AND state IN ('CANCELLED','EXPIRED','INVOICED')
+                       ORDER BY createdMs DESC LIMIT 6""", outletCode).map { it }
+            }
+            if (closed.isNotEmpty()) {
+                ShopCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text("Recently closed", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(4.dp))
+                        closed.forEach { c ->
+                            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                                Text(c["ref"] as? String ?: "", fontSize = 14.sp, modifier = Modifier.width(150.dp))
+                                Text(((c["b"] as? String) ?: "").ifBlank { "Walk-in" },
+                                    fontSize = 14.sp, modifier = Modifier.weight(1f))
+                                Text(c["state"] as? String ?: "", fontSize = 14.sp,
+                                    color = if ((c["state"] as? String) == "INVOICED") ShopGreen else Warn,
+                                    modifier = Modifier.width(110.dp))
+                                Text(((c["n"] as? String) ?: ""), fontSize = 14.sp, color = Muted,
+                                    modifier = Modifier.weight(1.2f))
+                            }
                         }
                     }
                 }
