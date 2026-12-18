@@ -239,9 +239,18 @@ class Hub(private val db: Db) {
                             val j = JSONObject(body)
                             val outlet = com.swamendu.cckhata.data.Branches.active(db)?.code ?: "S01"
                             val gstin = com.swamendu.cckhata.data.Branches.active(db)?.gstin ?: ""
+                            // the floor sends what it is quoting, not only a price: a quote with no
+                            // item on it cannot become a bill, so the manager would have to retype it
+                            val model = j.optString("model")
+                            val serial = j.optString("serial")
+                            val price = j.optDouble("price", 0.0)
+                            val lines = if (model.isBlank() && serial.isBlank()) emptyList()
+                            else listOf(com.swamendu.cckhata.data.NewBillLine(
+                                model = model.ifBlank { "Phone" }, qty = 1.0, rate = price,
+                                serial = serial, hsn = "85171300"))
                             val id = com.swamendu.cckhata.data.Quotes.create(db, outlet, gstin,
                                 dev.name, j.optString("buyer"), j.optString("phone"),
-                                j.optDouble("price", 0.0))
+                                price, System.currentTimeMillis(), lines)
                             com.swamendu.cckhata.data.Quotes.push(db, id, dev.name, outlet)
                             val o = JSONObject(); o.put("ok", true); o.put("id", id)
                             call.respondText(o.toString(), ContentType.Application.Json)
