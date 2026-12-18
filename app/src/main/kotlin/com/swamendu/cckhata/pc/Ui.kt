@@ -2092,6 +2092,8 @@ private fun ServerScreen(db: Db) {
     var code by remember { mutableStateOf(hub.code) }
     var msg by remember { mutableStateOf("") }
     val addresses = remember { Hub.lanAddresses() }
+    var modeCfg by remember { mutableStateOf(com.swamendu.cckhata.data.HubMode.load(db)) }
+    var modeMsg by remember { mutableStateOf("") }
 
     androidx.compose.runtime.DisposableEffect(Unit) {
         onDispose { hub.stop() }
@@ -2100,15 +2102,68 @@ private fun ServerScreen(db: Db) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Heading("Hub", "Phones on this shop's network talk to this PC, and only after the code is read out")
         Spacer(Modifier.height(14.dp))
+        // Where the book lives decides what a phone must check, so the shop states it plainly
+        // rather than discovering it when a phone will not connect.
+        ShopCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp)) {
+                Text("Where this hub runs", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { modeCfg = modeCfg.copy(mode = com.swamendu.cckhata.data.HubMode.LAN); modeMsg = "" },
+                        modifier = Modifier.testTag("modeLan")
+                    ) { Text(if (modeCfg.mode == com.swamendu.cckhata.data.HubMode.LAN) "● This counter PC" else "This counter PC") }
+                    OutlinedButton(
+                        onClick = { modeCfg = modeCfg.copy(mode = com.swamendu.cckhata.data.HubMode.HOSTED); modeMsg = "" },
+                        modifier = Modifier.testTag("modeHosted")
+                    ) { Text(if (modeCfg.hosted) "● A server" else "A server") }
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    if (modeCfg.hosted)
+                        "Phones reach this hub over the internet. The certificate comes from an authority, so a phone checks it the ordinary way - nothing is pinned."
+                    else
+                        "Phones reach this hub on the shop's own Wi-Fi. It signs its own certificate, so a phone pins the fingerprint it scanned.",
+                    fontSize = 14.sp, color = Muted)
+                if (modeCfg.hosted) {
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedTextField(modeCfg.hostName, { modeCfg = modeCfg.copy(hostName = it); modeMsg = "" },
+                        label = { Text("Name phones dial, like shop.example.in") }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("hostName"))
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedTextField(modeCfg.keystorePath, { modeCfg = modeCfg.copy(keystorePath = it); modeMsg = "" },
+                        label = { Text("Certificate file, like /etc/cckhata/hub.p12") }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("keystorePath"))
+                    Spacer(Modifier.height(6.dp))
+                    Text("Set CCKHATA_KEYSTORE_PASSWORD before starting - the password is not kept in a file.",
+                        fontSize = 13.sp, color = Muted)
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = {
+                            com.swamendu.cckhata.data.HubMode.save(db, modeCfg)
+                            val p = com.swamendu.cckhata.data.HubMode.validate(modeCfg)
+                            modeMsg = if (p.isEmpty()) "This is a complete setting." else p.first()
+                        },
+                        modifier = Modifier.testTag("modeSave")
+                    ) { Text("Save this choice") }
+                }
+                if (modeMsg.isNotBlank()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(modeMsg, fontSize = 14.sp, color = Warn)
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
         ShopCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(onClick = {
                         if (!running) {
                             try {
-                                port = hub.start(port)
+                                port = if (modeCfg.hosted) hub.startHosted(modeCfg) else hub.start(port)
                                 running = true
-                                msg = "Listening on port " + port
+                                msg = (if (modeCfg.hosted) "Serving at " + modeCfg.hostName + " on port " else "Listening on port ") + port
                             } catch (e: Exception) {
                                 running = false
                                 msg = "Could not start: " + (e.message ?: e.toString())
@@ -2135,7 +2190,9 @@ private fun ServerScreen(db: Db) {
                     val host = addresses.firstOrNull() ?: "127.0.0.1"
                     if (pin.isNotBlank()) {
                         val link = try {
-                            com.swamendu.cckhata.data.PairPayload.uri(host, port, "S01", pin, code)
+                            val shownHost = com.swamendu.cckhata.data.HubMode.pairingHost(modeCfg, host)
+                            com.swamendu.cckhata.data.PairPayload.uri(shownHost, port, "S01", pin, code,
+                                modeCfg.trust)
                         } catch (e: Exception) { "" }
                         if (link.isNotBlank()) {
                             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {

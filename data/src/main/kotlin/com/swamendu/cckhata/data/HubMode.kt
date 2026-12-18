@@ -56,6 +56,34 @@ object HubMode {
         if (p.isNotEmpty()) throw IllegalStateException(p.first())
     }
 
+    private const val K_MODE = "hub.mode"
+    private const val K_NAME = "hub.hostName"
+    private const val K_PORT = "hub.port"
+    private const val K_KS = "hub.keystore"
+
+    /** What the shop chose last time, so a restart does not silently fall back to the counter PC. */
+    fun load(db: Db): Config {
+        fun m(k: String): String =
+            db.query("SELECT v FROM meta WHERE k = ?", k).firstOrNull()?.get("v") as? String ?: ""
+        val mode = m(K_MODE).ifBlank { LAN }
+        return Config(
+            mode = mode,
+            hostName = m(K_NAME),
+            port = m(K_PORT).toIntOrNull() ?: 8787,
+            keystorePath = m(K_KS)
+        )
+    }
+
+    fun save(db: Db, c: Config) {
+        fun put(k: String, v: String) {
+            db.update("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", k, v)
+        }
+        put(K_MODE, c.mode)
+        put(K_NAME, c.hostName)
+        put(K_PORT, c.port.toString())
+        put(K_KS, c.keystorePath)
+    }
+
     /** What the square carries: a hosted hub needs no fingerprint, a LAN hub needs nothing else. */
     fun pairingHost(c: Config, lanAddress: String): String =
         if (c.hosted) c.hostName else lanAddress
