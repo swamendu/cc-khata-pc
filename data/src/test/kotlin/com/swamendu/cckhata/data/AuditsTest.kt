@@ -114,7 +114,7 @@ class AuditsTest {
             BrandAudit.scan(db, id, "111111111111111", 1L)
             val why = BrandAudit.verify(db, id, "Ramesh", true, "counted", 2L)
             if (why != null) fail("a manager could not verify", why)
-            if (BrandAudit.stateOf(db, id) != Audits.VERIFIED) fail("the audit did not close", BrandAudit.stateOf(db, id) ?: "?")
+            if (BrandAudit.stateOf(db, id) != BrandAudit.VERIFIED) fail("the audit did not close", BrandAudit.stateOf(db, id) ?: "?")
             val after = BrandAudit.scan(db, id, "111111111111111", 3L)
             if (after.ok) fail("a closed audit still accepted a scan", after.text)
         } finally { db.close() }
