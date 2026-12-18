@@ -2127,6 +2127,42 @@ private fun ServerScreen(db: Db) {
                 Text("Pairing code", fontSize = 14.sp, color = Muted)
                 Text(code.chunked(3).joinToString(" "), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Ink)
                 Spacer(Modifier.height(10.dp))
+
+                // The phone scans this and learns the address, the port and the hub's fingerprint in
+                // one go, so it never has to believe what the network tells it.
+                run {
+                    val pin = com.swamendu.cckhata.pc.Hub.pin()
+                    val host = addresses.firstOrNull() ?: "127.0.0.1"
+                    if (pin.isNotBlank()) {
+                        val link = try {
+                            com.swamendu.cckhata.data.PairPayload.uri(host, port, "S01", pin, code)
+                        } catch (e: Exception) { "" }
+                        if (link.isNotBlank()) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                QrCode(link, 200)
+                                Column(Modifier.weight(1f)) {
+                                    Text("Scan this on the phone", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                    Text("It carries the address, the port, this hub's fingerprint and the code.",
+                                        fontSize = 14.sp, color = Muted)
+                                    Spacer(Modifier.height(6.dp))
+                                    Text("Address " + host + ":" + port, fontSize = 14.sp)
+                                    Text("Fingerprint " + pin, fontSize = 12.sp, color = Muted)
+                                    Spacer(Modifier.height(4.dp))
+                                    Text("Camera broken? Read out the six digits above.",
+                                        fontSize = 14.sp, color = Muted)
+                                    val left = com.swamendu.cckhata.pc.Hub.daysLeft()
+                                    if (left > 0) Text("Certificate good for " + left + " more days",
+                                        fontSize = 12.sp, color = Muted)
+                                }
+                            }
+                            Spacer(Modifier.height(10.dp))
+                        }
+                    } else {
+                        Text("Connect first - the fingerprint appears once the hub has a key.",
+                            fontSize = 14.sp, color = Muted)
+                        Spacer(Modifier.height(10.dp))
+                    }
+                }
                 Text("Port", fontSize = 14.sp, color = Muted)
                 Text(port.toString(), fontSize = 14.sp)
                 Spacer(Modifier.height(8.dp))
