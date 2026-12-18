@@ -392,7 +392,10 @@ class Hub(private val db: Db) {
         }
         val alias = ks.aliases().asSequence().firstOrNull { ks.isKeyEntry(it) }
             ?: throw IllegalStateException("that file holds no key and certificate")
-        val s = embeddedServer(Netty, port = cfg.port, host = "0.0.0.0") {
+        // the same shape the counter PC uses for its self-signed hub, so there is one way to start
+        // a TLS hub in this code and not two
+        val config: ServerConfig = serverConfig { module { routes() } }
+        val s = embeddedServer(Netty, config) {
             sslConnector(ks, alias, { pw.toCharArray() }, { pw.toCharArray() }) {
                 host = "0.0.0.0"
                 port = cfg.port
