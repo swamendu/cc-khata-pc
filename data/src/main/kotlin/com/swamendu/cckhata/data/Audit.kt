@@ -162,8 +162,10 @@ object BrandAudit {
 
     /** What the shelf should hold for that brand, so the manager sees what the rep never reached. */
     fun expected(db: Db, branch: String, brand: String): Int =
-        (db.query("SELECT COUNT(*) AS c FROM units WHERE branch = ? AND status <> 'SOLD' " +
-                  "AND UPPER(IFNULL(brand,'')) = UPPER(?)", branch, brand)
+        // again: the brand lives on the model, not on the unit
+        (db.query("SELECT COUNT(*) AS c FROM units u LEFT JOIN models m ON m.name = u.sku " +
+                  "WHERE u.branch = ? AND u.status <> 'SOLD' AND UPPER(IFNULL(m.brand,'')) = UPPER(?)",
+                  branch, brand)
             .firstOrNull()?.get("c") as? Number)?.toInt() ?: 0
 
     /**
