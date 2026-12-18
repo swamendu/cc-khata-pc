@@ -777,6 +777,8 @@ private fun Bills(db: Db, reload: Int) {
                                 val err = PrintDirect.print(d, shop, a5 = false)
                                 msg = err ?: ("Sent " + d.inv + " to the printer on A4")
                                 ok = err == null
+                                com.swamendu.cckhata.data.Diag.note("print",
+                                    (if (err == null) "sent " else "refused ") + d.inv + " A4" + (err?.let { ": " + it } ?: ""))
                             }
                         }) { Text("Print A4 \u2192", fontSize = 14.sp) }
                         OutlinedButton(onClick = {
@@ -4411,6 +4413,9 @@ private fun DeveloperScreen(db: Db, reload: Int, who: String, dbPath: String, on
         RepairCard(db) { onChanged() }
 
         Spacer(Modifier.height(12.dp))
+        TrailCard()
+
+        Spacer(Modifier.height(12.dp))
         CrashCard(java.io.File(dbPath).absoluteFile.parentFile ?: java.io.File("."))
 
         Spacer(Modifier.height(12.dp))
@@ -5730,6 +5735,51 @@ private fun PenDriveCard(db: Db) {
             if (msg.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
                 OutcomeLine(msg, ok)
+            }
+        }
+    }
+}
+
+/**
+ * The last things that happened, newest first.
+ *
+ * A crash report says why the window vanished. This says why the shop pressed Print three times and
+ * got nothing - which is the question that actually gets asked on a counter.
+ */
+@Composable
+fun TrailCard() {
+    var tick by remember { mutableStateOf(0) }
+    var msg by remember { mutableStateOf("") }
+    val events = remember(tick) { com.swamendu.cckhata.data.Diag.recent(80) }
+    ShopCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp)) {
+            Text("What happened", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text("The last " + events.size + " event(s). A refused print, a bill that would not save, a phone that could not be reached.",
+                fontSize = 13.sp, color = Muted)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { tick++ }, modifier = Modifier.testTag("trailRefresh")) { Text("Refresh") }
+                Button(onClick = {
+                    try {
+                        val out = java.io.File(System.getProperty("java.io.tmpdir"), "cc-khata-what-happened.txt")
+                        val n = com.swamendu.cckhata.data.Diag.export(out, "1.0.0", "PP24")
+                        msg = "Wrote " + n + " event(s) to " + out.absolutePath
+                    } catch (e: Exception) {
+                        msg = "Could not write the file: " + (e.message ?: e.toString())
+                    }
+                }, modifier = Modifier.testTag("trailExport")) { Text("Save what happened") }
+                OutlinedButton(onClick = {
+                    com.swamendu.cckhata.data.Diag.clear(); tick++
+                }) { Text("Clear") }
+            }
+            if (msg.isNotBlank()) { Spacer(Modifier.height(6.dp)); Text(msg, fontSize = 13.sp) }
+            Spacer(Modifier.height(8.dp))
+            if (events.isEmpty()) {
+                Text("Nothing has been recorded yet.", fontSize = 13.sp, color = Muted)
+            } else {
+                events.forEach { e ->
+                    Text(e.line(), fontSize = 12.sp, color = Ink)
+                }
             }
         }
     }

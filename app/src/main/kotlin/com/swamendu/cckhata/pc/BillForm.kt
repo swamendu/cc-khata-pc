@@ -473,6 +473,9 @@ fun BillScreen(db: Db, userName: String, onSaved: () -> Unit) {
                             onSaved()
                         } catch (e: Exception) {
                             message = "Could not save: " + (e.message ?: e.toString())
+                            // the shop sees a sentence; the trail keeps the detail for whoever reads it later
+                            com.swamendu.cckhata.data.Diag.note("bill",
+                                "save failed for " + buyer.ifBlank { "(no name)" } + ": " + (e.message ?: e.toString()))
                         }
                     },
                     modifier = Modifier.height(52.dp).testTag("saveBill")
