@@ -66,7 +66,10 @@ object InvoiceA4 {
     private fun day(ms: Long): String =
         SimpleDateFormat("dd-MMM-yyyy", Locale.ENGLISH).format(Date(ms))
 
-    fun render(d: BillDetail, shop: Shop, quotation: Boolean = false, paper: String = "A4",
+    // The paper decides for itself: a bill row that is a quotation prints as a QUOTATION even if
+    // the caller forgets to say so. A quotation that looks like a tax invoice is not a small
+    // mistake - it is a document a customer could hand to a GST officer.
+    fun render(d: BillDetail, shop: Shop, quotation: Boolean = d.quote, paper: String = "A4",
                showQr: Boolean = false, ledger: Boolean = false): String {
         val a5 = paper.equals("A5", true)
         val sellerState = shop.state.ifBlank { com.swamendu.cckhata.domain.stateFromGstin(shop.gstin) ?: "" }
