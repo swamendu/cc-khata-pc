@@ -1,45 +1,66 @@
 package com.swamendu.cckhata.pc
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
+import com.swamendu.cckhata.data.Db
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
+import java.net.URLEncoder
+import java.util.Base64
+import java.util.Locale
+import javax.imageio.ImageIO
 
 /**
- * The pairing code as a square a phone camera can read.
+ * The UPI payment code a customer scans to pay the bill.
  *
- * Drawn from the encoder the Android app also uses, so what this PC shows and what that phone
- * expects are the same thing. Error correction is M - the setting that survives a phone held at an
- * angle over a counter lamp without growing the code past what a cheap lens can resolve.
+ * Ported from the Android app's `upiLink` - same parameter names, same order, same two-decimal
+ * amount - so a code printed here and a code printed there carry the same instruction to the bank.
+ * The encoding itself is ZXing, which is what the Android app uses, so the picture is the same too.
  */
-@Composable
-fun QrCode(text: String, size: Int = 220) {
-    val modules = remember(text) {
-        try {
-            val hints = HashMap<EncodeHintType, Any>()
-            hints[EncodeHintType.ERROR_CORRECTION] = ErrorCorrectionLevel.M
-            hints[EncodeHintType.MARGIN] = 1
-            QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0, hints)
-        } catch (e: Exception) { null }
+object Qr {
+
+    /** The switch lives in the data layer, so it can be tested without a screen. */
+    fun isOn(db: Db): Boolean = com.swamendu.cckhata.data.InvoiceQr.effective(db)
+
+    fun setOn(db: Db, on: Boolean) = com.swamendu.cckhata.data.InvoiceQr.setOn(db, on)
+
+
+    /** upi://pay?pa=...&pn=...&am=...&cu=INR&tn=... */
+    fun upiLink(vpa: String, name: String, amountRupees: Double, note: String): String {
+        val pn = name.ifBlank { "cc khata" }
+        return "upi://pay?pa=" + enc(vpa) + "&pn=" + enc(pn) +
+            "&am=" + String.format(Locale.ENGLISH, "%.2f", amountRupees) +
+            "&cu=INR&tn=" + enc(note)
     }
-    val m = modules ?: return
-    Canvas(Modifier.size(size.dp)) {
-        val cell = this.size.minDimension / m.width
-        drawRect(Color.White, Offset.Zero, this.size)
-        for (y in 0 until m.height) {
-            for (x in 0 until m.width) {
-                if (m.get(x, y)) {
-                    drawRect(Color.Black, Offset(x * cell, y * cell), Size(cell + 0.5f, cell + 0.5f))
-                }
-            }
+
+    private fun enc(s: String): String = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
+
+    /** The black/white matrix, one boolean per module. */
+    fun matrix(text: String, size: Int = 240): Array<BooleanArray> {
+        val hints = mapOf(
+            EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M,
+            EncodeHintType.MARGIN to 1,
+            EncodeHintType.CHARACTER_SET to "UTF-8"
+        )
+        val bits = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size, hints)
+        return Array(bits.height) { y -> BooleanArray(bits.width) { x -> bits.get(x, y) } }
+    }
+
+    fun image(text: String, size: Int = 240): BufferedImage {
+        val m = matrix(text, size)
+        val img = BufferedImage(m[0].size, m.size, BufferedImage.TYPE_INT_RGB)
+        for (y in m.indices) for (x in m[y].indices) {
+            img.setRGB(x, y, if (m[y][x]) 0x000000 else 0xFFFFFF)
         }
+        return img
+    }
+
+    /** A PNG as a data URI, ready to drop into the printed page. */
+    fun pngDataUri(text: String, size: Int = 240): String {
+        val out = ByteArrayOutputStream()
+        ImageIO.write(image(text, size), "png", out)
+        return "data:image/png;base64," + Base64.getEncoder().encodeToString(out.toByteArray())
     }
 }

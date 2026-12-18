@@ -2139,7 +2139,7 @@ private fun ServerScreen(db: Db) {
                         } catch (e: Exception) { "" }
                         if (link.isNotBlank()) {
                             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                QrCode(link, 200)
+                                PairQrCanvas(link, 200)
                                 Column(Modifier.weight(1f)) {
                                     Text("Scan this on the phone", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                                     Text("It carries the address, the port, this hub's fingerprint and the code.",
