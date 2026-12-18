@@ -38,6 +38,9 @@ import java.net.NetworkInterface
 class Hub(private val db: Db) {
 
     private var server: EmbeddedServer<*, *>? = null
+    /** True when this hub runs at a name with an authority's certificate, not on the counter PC. */
+    var hosted: Boolean = false
+        private set
 
     @Volatile var pairing: PairingCode = PairingCode()
         private set
@@ -361,6 +364,46 @@ class Hub(private val db: Db) {
                     }
                 }
             }
+    }
+
+    /**
+     * Runs the hub as a server at a name, with a certificate from a real authority.
+     *
+     * This is the hosted half: no self-signed key is made here, because a phone reaching this hub
+     * over the internet must be able to check it the ordinary way. The certificate and its key are
+     * loaded from the file the shop's operator put on the machine; the password is read from the
+     * environment rather than a file beside the key, so a copy of the directory is not a copy of the
+     * password.
+     */
+    fun startHosted(cfg: com.swamendu.cckhata.data.HubMode.Config,
+                    passwordFromEnv: String? = System.getenv("CCKHATA_KEYSTORE_PASSWORD")): Int {
+        if (server != null) return port
+        com.swamendu.cckhata.data.HubMode.require(cfg)
+        val file = java.io.File(cfg.keystorePath)
+        if (!file.exists()) {
+            throw IllegalStateException("the certificate file is not at " + cfg.keystorePath)
+        }
+        val pw = passwordFromEnv?.takeIf { it.isNotBlank() }
+            ?: throw IllegalStateException("set CCKHATA_KEYSTORE_PASSWORD so the certificate can be opened")
+        val ks = try {
+            com.swamendu.cckhata.data.Tls.load(file, pw)
+        } catch (e: Exception) {
+            throw IllegalStateException("the certificate could not be opened with that password")
+        }
+        val alias = ks.aliases().asSequence().firstOrNull { ks.isKeyEntry(it) }
+            ?: throw IllegalStateException("that file holds no key and certificate")
+        val s = embeddedServer(Netty, port = cfg.port, host = "0.0.0.0") {
+            sslConnector(ks, alias, { pw.toCharArray() }, { pw.toCharArray() }) {
+                host = "0.0.0.0"
+                port = cfg.port
+            }
+        }
+        s.start(wait = false)
+        server = s
+        port = cfg.port
+        tlsOn = true
+        hosted = true
+        return port
     }
 
     fun stop() {
