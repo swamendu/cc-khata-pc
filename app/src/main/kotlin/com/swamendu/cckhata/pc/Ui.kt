@@ -5174,32 +5174,70 @@ private fun BranchesCard(db: Db, onChanged: () -> Unit) {
 
 
 /**
- * Which sheet to print. Both carry the same fields in the same order; only the ruling differs.
+ * Which sheet to print. All three carry the same fields in the same order - only the ruling differs,
+ * so nothing a GST officer needs goes missing whichever the shop picks.
  */
 @Composable
 private fun InvoiceTemplateCard(db: Db, onChanged: () -> Unit) {
-    var ledger by remember { mutableStateOf(com.swamendu.cckhata.data.InvoiceTemplate.isLedger(db)) }
+    var chosen by remember { mutableStateOf(com.swamendu.cckhata.data.InvoiceTemplate.current(db)) }
+    var note by remember { mutableStateOf("") }
+    val isModern = chosen == com.swamendu.cckhata.data.InvoiceTemplate.MODERN
+    val isLedger = chosen == com.swamendu.cckhata.data.InvoiceTemplate.LEDGER
+
+    fun preview(template: String) {
+        // a real bill from this shop, drawn on the paper being chosen - so the choice is made by
+        // looking, not by reading a description
+        val last = db.query("SELECT inv FROM bills WHERE IFNULL(cancelled,0)=0 ORDER BY ms DESC LIMIT 1")
+            .firstOrNull()?.get("inv") as? String
+        val shop = com.swamendu.cckhata.data.ShopSettings.load(db)
+        if (last == null || shop == null) {
+            note = "Print one bill first, then this can show it on each design."
+            return
+        }
+        val d = com.swamendu.cckhata.data.BillView.byInv(db, last)
+        if (d == null) { note = "That bill could not be read."; return }
+        Printing.open(InvoiceA4.render(d, shop, showQr = com.swamendu.cckhata.data.InvoiceQr.isOn(db),
+            ledger = template == com.swamendu.cckhata.data.InvoiceTemplate.LEDGER,
+            modern = template == com.swamendu.cckhata.data.InvoiceTemplate.MODERN), last + "-" + template)
+        note = "Preview opened for " + last
+    }
+
     ShopCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
             Text("Invoice design", fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Text(
-                if (ledger) "Ledger frame: ruled rows run down to the totals, so a two-line bill still " +
-                            "looks like a bill book."
-                else "Standard: the sheet that matches the Android app line for line. A short bill leaves " +
-                     "the middle of the page empty.",
+                when {
+                    isModern -> "Modern: no outer frame, hairline rules, and the grand total is the " +
+                                "loudest figure on the page."
+                    isLedger -> "Ledger frame: ruled rows run down to the totals, so a two-line bill still " +
+                                "looks like a bill book."
+                    else -> "Standard: the sheet that matches the Android app line for line."
+                },
                 fontSize = 14.sp, color = Muted)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = {
-                    ledger = false
-                    com.swamendu.cckhata.data.InvoiceTemplate.set(db, com.swamendu.cckhata.data.InvoiceTemplate.STANDARD)
-                    onChanged()
-                }, enabled = ledger, modifier = Modifier.testTag("tplStandard")) { Text("Standard", fontSize = 14.sp) }
+                    chosen = com.swamendu.cckhata.data.InvoiceTemplate.STANDARD
+                    com.swamendu.cckhata.data.InvoiceTemplate.set(db, chosen); note = ""; onChanged()
+                }, enabled = !isLedger && !isModern,
+                    modifier = Modifier.testTag("tplStandard")) { Text("Standard", fontSize = 14.sp) }
                 OutlinedButton(onClick = {
-                    ledger = true
-                    com.swamendu.cckhata.data.InvoiceTemplate.set(db, com.swamendu.cckhata.data.InvoiceTemplate.LEDGER)
-                    onChanged()
-                }, enabled = !ledger, modifier = Modifier.testTag("tplLedger")) { Text("Ledger frame", fontSize = 14.sp) }
+                    chosen = com.swamendu.cckhata.data.InvoiceTemplate.LEDGER
+                    com.swamendu.cckhata.data.InvoiceTemplate.set(db, chosen); note = ""; onChanged()
+                }, enabled = !isLedger, modifier = Modifier.testTag("tplLedger")) { Text("Ledger frame", fontSize = 14.sp) }
+                OutlinedButton(onClick = {
+                    chosen = com.swamendu.cckhata.data.InvoiceTemplate.MODERN
+                    com.swamendu.cckhata.data.InvoiceTemplate.set(db, chosen); note = ""; onChanged()
+                }, enabled = !isModern, modifier = Modifier.testTag("tplModern")) { Text("Modern", fontSize = 14.sp) }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { preview(chosen) },
+                    modifier = Modifier.testTag("tplPreview")) { Text("See this design on a real bill", fontSize = 14.sp) }
+            }
+            if (note.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(note, fontSize = 13.sp, color = Muted)
             }
         }
     }
