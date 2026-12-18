@@ -120,8 +120,20 @@ class Hub(private val db: Db) {
                         call.respondText(o.toString(), ContentType.Application.Json, status)
                     } else {
                         val token = Pairing.newToken()
+                        val role = com.swamendu.cckhata.domain.Role.CASHIER
                         Devices.pair(db, name, token)
-                        val o = JSONObject(); o.put("token", token); o.put("name", name)
+                        // the phone is told who it is, so it opens the right screen instead of guessing
+                        val me = com.swamendu.cckhata.data.WhoAmI.of(db, name, role)
+                        val o = JSONObject()
+                        o.put("token", token)
+                        o.put("name", me.name)
+                        o.put("role", me.role.name)
+                        o.put("roleLabel", me.role.label)
+                        o.put("outlet", me.outlet)
+                        o.put("shop", me.shop)
+                        o.put("shell", com.swamendu.cckhata.data.WhoAmI.shellFor(role))
+                        o.put("canWriteQuote", me.canWriteQuote)
+                        o.put("canDecideDiscount", me.canDecideDiscount)
                         call.respondText(o.toString(), ContentType.Application.Json)
                     }
                 }
@@ -160,6 +172,28 @@ class Hub(private val db: Db) {
                             arr.put(o)
                         }
                         call.respondText(arr.toString(), ContentType.Application.Json)
+                    }
+                }
+
+                // a phone that has restarted asks who it is, rather than trusting a stale memory
+                get("/me") {
+                    val dev = authorised(call.request.headers["Authorization"])
+                    if (dev == null) {
+                        val o = JSONObject(); o.put("error", "pair first")
+                        call.respondText(o.toString(), ContentType.Application.Json, HttpStatusCode.Unauthorized)
+                    } else {
+                        val me = com.swamendu.cckhata.data.WhoAmI.of(db, dev.name, dev.role)
+                        val o = JSONObject()
+                        o.put("name", me.name)
+                        o.put("role", me.role.name)
+                        o.put("roleLabel", me.role.label)
+                        o.put("outlet", me.outlet)
+                        o.put("shop", me.shop)
+                        o.put("shell", com.swamendu.cckhata.data.WhoAmI.shellFor(me.role))
+                        o.put("canWriteQuote", me.canWriteQuote)
+                        o.put("canDecideDiscount", me.canDecideDiscount)
+                        o.put("canReadDevices", me.canReadDevices)
+                        call.respondText(o.toString(), ContentType.Application.Json)
                     }
                 }
 
