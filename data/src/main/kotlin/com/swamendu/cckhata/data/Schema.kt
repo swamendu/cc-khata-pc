@@ -15,13 +15,6 @@ object Schema {
            invCode TEXT DEFAULT '', serialMonth TEXT DEFAULT '')""",
         """CREATE TABLE IF NOT EXISTS people(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT,
            role TEXT, branch TEXT, phone TEXT, active INTEGER DEFAULT 1, brand TEXT DEFAULT '')""",
-        // A stock audit is a brand's rep counting that brand's shelf, and a manager countersigning
-        // it. It is kept apart from the stock ledger: an audit records what was found, not a movement.
-        """CREATE TABLE IF NOT EXISTS audits(id INTEGER PRIMARY KEY AUTOINCREMENT, outlet TEXT,
-           startedMs INTEGER, byName TEXT, brand TEXT, state TEXT, verifiedBy TEXT,
-           verifiedMs INTEGER, note TEXT)""",
-        """CREATE TABLE IF NOT EXISTS audit_lines(id INTEGER PRIMARY KEY AUTOINCREMENT,
-           auditId INTEGER, serial TEXT, model TEXT, brand TEXT, scannedMs INTEGER, result TEXT)""",
         """CREATE TABLE IF NOT EXISTS bills(ms INTEGER PRIMARY KEY, quote INTEGER, inv TEXT, date TEXT,
            payMode TEXT, buyer TEXT, bgst TEXT, bphone TEXT, bstate TEXT,
            baddr1 TEXT DEFAULT '', baddr2 TEXT DEFAULT '', blmk TEXT DEFAULT '', bpin TEXT DEFAULT '',
@@ -201,6 +194,15 @@ object Schema {
     private val ADDED_COLUMNS = listOf(
         // a sales rep belongs to one brand; a manager belongs to none
         "ALTER TABLE people ADD COLUMN brand TEXT DEFAULT ''",
+        // the brand rule and the second signature, on the audit tables that already exist
+        "ALTER TABLE audits ADD COLUMN brand TEXT DEFAULT ''",
+        "ALTER TABLE audits ADD COLUMN state TEXT DEFAULT ''",
+        "ALTER TABLE audits ADD COLUMN verifiedBy TEXT DEFAULT ''",
+        "ALTER TABLE audits ADD COLUMN verifiedMs INTEGER DEFAULT 0",
+        "ALTER TABLE audit_lines ADD COLUMN serial TEXT DEFAULT ''",
+        "ALTER TABLE audit_lines ADD COLUMN brand TEXT DEFAULT ''",
+        "ALTER TABLE audit_lines ADD COLUMN scannedMs INTEGER DEFAULT 0",
+        "ALTER TABLE audit_lines ADD COLUMN result TEXT DEFAULT ''",
         // what the paired phone is allowed to do, decided by the person it belongs to
         "ALTER TABLE devices ADD COLUMN role TEXT DEFAULT 'CASHIER'",
         "ALTER TABLE units ADD COLUMN mrp INTEGER DEFAULT 0",
