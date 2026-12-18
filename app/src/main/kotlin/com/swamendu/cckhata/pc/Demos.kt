@@ -63,7 +63,7 @@ object Demos {
             ))
 
             val bill = NewBill(
-                salesman = "Ramesh Roy",
+                salesman = "Rehan Khan (Samsung rep)",
                 buyerName = "Sandhyarani Samal",
                 buyerPhone = "9776124931",
                 buyerAddr1 = "Kumarpada, Nuabazar",
@@ -100,6 +100,33 @@ object Demos {
                     File(dir, "demo-print-a5.png"))
                 javax.imageio.ImageIO.write(PrintDirect.preview(detail, shop, a5 = false, dpi = 300), "png",
                     File(dir, "demo-print-a4-300dpi.png"))
+            }
+
+            // the quotation the floor sends to the counter: no invoice number, nothing charged,
+            // and the goods still on the shelf
+            val quoteBill = NewBill(
+                quote = true,
+                salesman = "Rehan Khan (Samsung rep)",
+                buyerName = "Sandhyarani Samal", buyerPhone = "9776124931",
+                buyerAddr1 = "Kumarpada, Nuabazar", buyerLandmark = "Near Nua Bazar",
+                buyerPin = "753004", buyerState = "21",
+                lines = listOf(
+                    NewBillLine(model = "GALAXY A57", qty = 1.0, rate = 21999.0, cost = 18500.0,
+                        serial = "", brand = "SAMSUNG", hsn = "85171300", gstRate = 18.0)
+                ),
+                billDiscount = 0.0, cash = 0.0
+            )
+            try {
+                val q = Billing.saveBill(db, "S01", quoteBill)
+                val qd = com.swamendu.cckhata.data.BillView.byInv(db, q.inv)
+                val qshop = com.swamendu.cckhata.data.ShopSettings.load(db)
+                if (qd != null && qshop != null) {
+                    File(dir, "demo-quote-a4.html").writeText(InvoiceA4.render(qd, qshop, showQr = false))
+                    javax.imageio.ImageIO.write(PrintDirect.preview(qd, qshop, a5 = false), "png",
+                        File(dir, "demo-quote-a4.png"))
+                }
+            } catch (e: Exception) {
+                File(dir, "demo-quote-error.txt").writeText(e.message ?: e.toString())
             }
 
             // a second bill with enough lines to run onto a second page, so pagination is proved
