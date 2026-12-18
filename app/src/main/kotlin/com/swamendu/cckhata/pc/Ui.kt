@@ -2263,14 +2263,41 @@ private fun DevicesCard(db: Db, running: Boolean) {
                     fontSize = 14.sp, color = Muted)
             }
             devices.forEach { d ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                    Text(d.name, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                    Text(if (d.revoked) "revoked" else "paired", fontSize = 14.sp,
-                        color = if (d.revoked) Muted else ShopGreen, modifier = Modifier.width(80.dp))
+                val silentDays = if (d.lastSeenMs > 0L)
+                    (System.currentTimeMillis() - d.lastSeenMs) / 86_400_000L else 999L
+                val stale = com.swamendu.cckhata.data.DeviceTrust.isStale(d.lastSeenMs)
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(d.name, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            d.role.label +
+                                (if (d.lastSeenMs > 0L)
+                                    "  ·  last seen " + (if (silentDays < 1L) "today" else silentDays.toString() + " day(s) ago")
+                                 else "  ·  never seen"),
+                            fontSize = 13.sp, color = Muted)
+                        if (!d.revoked && stale) {
+                            Text("Silent too long - this phone is already refused. Remove it and pair again.",
+                                fontSize = 13.sp, color = Warn)
+                        }
+                    }
+                    Text(
+                        when {
+                            d.revoked -> "removed"
+                            stale -> "silent"
+                            else -> "active"
+                        },
+                        fontSize = 14.sp,
+                        color = when {
+                            d.revoked -> Muted
+                            stale -> Warn
+                            else -> ShopGreen
+                        },
+                        modifier = Modifier.width(90.dp))
                     if (!d.revoked) {
                         OutlinedButton(onClick = {
                             com.swamendu.cckhata.data.Devices.revoke(db, d.id); tick++
-                        }) { Text("revoke", fontSize = 14.sp) }
+                        }, modifier = Modifier.testTag("remove" + d.name)) { Text("Remove", fontSize = 14.sp) }
                     }
                 }
             }
