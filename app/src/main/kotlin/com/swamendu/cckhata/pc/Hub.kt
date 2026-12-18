@@ -261,6 +261,33 @@ class Hub(private val db: Db) {
                     }
                 }
 
+                // the counter asks the owner for a price; the owner decides on his own phone
+                post("/discounts/request") {
+                    val dev = authorised(call.request.headers["Authorization"])
+                    if (dev == null) {
+                        val o = JSONObject(); o.put("error", "pair first")
+                        call.respondText(o.toString(), ContentType.Application.Json, HttpStatusCode.Unauthorized)
+                    } else if (!HubAccess.allowed(dev.role, HubAccess.Call.WRITE_QUOTE)) {
+                        val o = JSONObject(); o.put("error", HubAccess.refusal(dev.role, HubAccess.Call.WRITE_QUOTE))
+                        call.respondText(o.toString(), ContentType.Application.Json, HttpStatusCode.Forbidden)
+                    } else {
+                        try {
+                            val j = JSONObject(call.receiveText())
+                            val outlet = com.swamendu.cckhata.data.Branches.active(db)?.code ?: "S01"
+                            val listPaise = Math.round(j.optDouble("list", 0.0) * 100.0)
+                            val askedPaise = Math.round(j.optDouble("asked", 0.0) * 100.0)
+                            val id = com.swamendu.cckhata.data.Discounts.request(db,
+                                j.optLong("quoteId"), outlet, j.optString("model"), j.optString("serial"),
+                                listPaise, askedPaise, dev.name)
+                            val o = JSONObject(); o.put("ok", true); o.put("id", id)
+                            call.respondText(o.toString(), ContentType.Application.Json)
+                        } catch (e: Exception) {
+                            val o = JSONObject(); o.put("error", e.message ?: "that request could not be taken")
+                            call.respondText(o.toString(), ContentType.Application.Json, HttpStatusCode.BadRequest)
+                        }
+                    }
+                }
+
                 // what is waiting for a decision - the owner's first screen on the phone
                 get("/discounts") {
                     val dev = authorised(call.request.headers["Authorization"])
