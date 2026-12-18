@@ -104,6 +104,12 @@ object Demos {
 
             // the quotation the floor sends to the counter: no invoice number, nothing charged,
             // and the goods still on the shelf
+            // a handset set aside for the quotation, so the stock gate has something real to check
+            Purchase.receive(db, GrnDraft(
+                distributor = "Sri Mobiles", invoiceNo = "SM/2026/0413", branch = "S01",
+                lines = listOf(GrnLine(model = "GALAXY A57", qty = 1.0, costRupees = 18500.0,
+                    serials = "350600000000312"))
+            ))
             val quoteBill = NewBill(
                 quote = true,
                 salesman = "Rehan Khan (Samsung rep)",
@@ -112,7 +118,7 @@ object Demos {
                 buyerPin = "753004", buyerState = "21",
                 lines = listOf(
                     NewBillLine(model = "GALAXY A57", qty = 1.0, rate = 21999.0, cost = 18500.0,
-                        serial = "", brand = "SAMSUNG", hsn = "85171300", gstRate = 18.0)
+                        serial = "350600000000312", brand = "SAMSUNG", hsn = "85171300", gstRate = 18.0)
                 ),
                 billDiscount = 0.0, cash = 0.0
             )
