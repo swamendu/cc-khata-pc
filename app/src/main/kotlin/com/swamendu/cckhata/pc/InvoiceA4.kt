@@ -139,13 +139,13 @@ object InvoiceA4 {
 <!doctype html><html><head><meta charset="utf-8"><title>${esc(d.inv)}</title>
 <style>
   @page {
-    size: ${if (a5) "A5" else "A4"}; margin: ${if (a5) "6mm 6mm 11mm 6mm" else "10mm 10mm 16mm 10mm"};
+    size: ${if (a5) "A5" else "A4"}; margin: ${if (a5) "6mm 6mm 11mm 6mm" else "7mm 7mm 7mm 7mm"};
     @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 7.5pt; }
     @bottom-center { content: "Computer generated invoice."; font-size: 7.5pt; }
   }
   * { box-sizing: border-box; }
   body { font-family: "Segoe UI", Arial, sans-serif; font-size: ${if (a5) "7.2pt" else "9pt"}; color: #000; margin: 0; }
-  .sheet { width: ${if (a5) "136mm" else "190mm"}; border: 1px solid #000; }
+  .sheet { width: ${if (a5) "136mm" else "196mm"}; ${if (a5) "" else "min-height: 283mm; display: flex; flex-direction: column;"} border: 1px solid #000; }
   .keep { page-break-inside: avoid; break-inside: avoid; }
   .title { text-align: center; font-weight: bold; font-size: ${if (a5) "11pt" else "14pt"}; padding: ${if (a5) "2px 0" else "4px 0 3px"}; border-bottom: 1px solid #000; }
   table.head { width: 100%; border-collapse: collapse; table-layout: fixed; }
@@ -165,7 +165,7 @@ object InvoiceA4 {
   table.items td:not(:last-child) { border-right: 1px solid #000; }
   .c { text-align: center; } .r { text-align: right; }
   .sub { font-size: ${if (a5) "6.2pt" else "7.5pt"}; color: #222; }
-  .mid-area { min-height: ${if (a5) "55mm" else "92mm"}; }
+  .mid-area { ${if (a5) "min-height: 55mm;" else "flex: 1 1 auto; min-height: 20mm;"} }
   .bottom { display: flex; border-top: 1px solid #000; }
   .bottom .left { width: 62%; padding: 5px 6px; border-right: 1px solid #000; }
   .bottom .right { width: 38%; }
