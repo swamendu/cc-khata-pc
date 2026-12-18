@@ -47,6 +47,8 @@ fun main(args: Array<String>) {
     // before anything else: if the app falls over, there must be something to read afterwards
     com.swamendu.cckhata.data.CrashLog.install(
         file.absoluteFile.parentFile ?: java.io.File("."), APP_VERSION)
+    // and a trail of ordinary events, so "it did not print" has something to read afterwards
+    com.swamendu.cckhata.data.Diag.install(file.absoluteFile.parentFile ?: java.io.File("."))
     application {
         val db = remember { Db.open(file.absolutePath).also { Schema.create(it); Schema.migrateToPaise(it) } }
         var user by remember { mutableStateOf<com.swamendu.cckhata.data.UserRow?>(null) }
