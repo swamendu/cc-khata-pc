@@ -2,8 +2,6 @@ package com.swamendu.cckhata.data
 
 import java.io.File
 import java.text.SimpleDateFormat
-import java.util.ArrayDeque
-import java.util.Collections
 import java.util.Date
 import java.util.Locale
 
@@ -26,7 +24,9 @@ object Diag {
     }
 
     private const val MAX = 400
-    private val ring = Collections.synchronizedList(ArrayDeque<Event>())
+    // a plain list guarded by its own lock: ArrayDeque is not a List, and a synchronised wrapper
+    // around the wrong type compiles into a surprise at run time
+    private val ring = ArrayList<Event>()
 
     @Volatile private var logFile: File? = null
 
@@ -39,8 +39,10 @@ object Diag {
 
     fun note(kind: String, text: String) {
         val e = Event(System.currentTimeMillis(), kind, text.replace('\n', ' '))
-        ring.add(e)
-        while (ring.size > MAX) ring.removeAt(0)
+        synchronized(ring) {
+            ring.add(e)
+            while (ring.size > MAX) ring.removeAt(0)
+        }
         try {
             logFile?.appendText(e.line() + "\n")
         } catch (ignored: Exception) {
@@ -49,12 +51,13 @@ object Diag {
     }
 
     /** Most recent first: the last thing that happened is the thing being asked about. */
-    fun recent(n: Int = 120): List<Event> = synchronized(ring) { ring.toList() }.takeLast(n).reversed()
+    fun recent(n: Int = 120): List<Event> =
+        synchronized(ring) { ArrayList(ring) }.takeLast(n).reversed()
 
-    fun count(): Int = ring.size
+    fun count(): Int = synchronized(ring) { ring.size }
 
     fun clear() {
-        ring.clear()
+        synchronized(ring) { ring.clear() }
         try { logFile?.writeText("") } catch (ignored: Exception) { }
     }
 
@@ -71,7 +74,7 @@ object Diag {
         sb.appendLine("java: " + System.getProperty("java.version"))
         sb.appendLine()
         sb.appendLine("--- last events ---")
-        val all = synchronized(ring) { ring.toList() }
+        val all = synchronized(ring) { ArrayList(ring) }
         if (all.isEmpty()) sb.appendLine("(nothing recorded)") else all.forEach { sb.appendLine(it.line()) }
         to.parentFile?.mkdirs()
         to.writeText(sb.toString())
