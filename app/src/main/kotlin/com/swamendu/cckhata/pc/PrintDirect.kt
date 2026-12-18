@@ -223,6 +223,9 @@ object PrintDirect {
             // footer
             g.drawLine(0, (h - 60).toInt(), w.toInt(), (h - 60).toInt())
             g.font = font(6.5f)
+            if (d.salesman.isNotBlank()) {
+                g.drawString("Served by: " + d.salesman, 4, (h - 62).toInt())
+            }
             g.drawString("Declaration: We declare this invoice shows the actual price of goods.", 4, (h - 48).toInt())
             g.drawString("Subject to " + shop.jurisdiction.ifBlank { "the local" } + " Jurisdiction", 4, (h - 39).toInt())
             g.drawString("Goods are covered by the manufacturer's warranty.", 4, (h - 30).toInt())

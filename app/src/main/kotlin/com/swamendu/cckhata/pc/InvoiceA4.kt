@@ -246,6 +246,7 @@ object InvoiceA4 {
       <div style="margin-top:4px"><b>Goods are covered by the manufacturer's warranty. DOA units are replaced as per brand policy.</b></div>
     </div>
     <div class="sign">
+      ${if (d.salesman.isBlank()) "" else "<div>Served by: <b>" + esc(d.salesman) + "</b></div>"}
       <div class="for">For, ${esc(shop.name)}</div>
       <div class="sig">Authorised Signatory</div>
     </div>
