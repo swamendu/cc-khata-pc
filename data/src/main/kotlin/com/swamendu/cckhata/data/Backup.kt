@@ -32,7 +32,7 @@ object Backup {
     /** What a backup carries, table by table. Read by the test that guards it. */
     val TABLES: Map<String, List<String>> = mapOf(
         "branches" to listOf("code", "name", "address", "pincode", "gstin", "phone", "state", "series", "nextSerial", "invCode", "serialMonth", "address2", "landmark", "email", "upi", "bank", "ifsc", "jurisdiction", "defaultTax", "divisor"),
-        "people" to listOf("id", "name", "role", "branch", "phone", "active"),
+        "people" to listOf("id", "name", "role", "branch", "phone", "active", "brand"),
         "customers" to listOf("phone", "name", "addr1", "addr2", "pin", "gst", "state", "firstMs", "lastMs", "bills"),
         "stock" to listOf("id", "model", "imei", "hsn", "cost", "mrp", "qty", "supplier", "addedOn", "brand", "cls", "branch"),
         "units" to listOf("id", "grnId", "lineId", "sku", "serial1", "serial2", "cost", "dateIn", "status", "billMs", "branch", "mrp", "qty", "cls"),
@@ -72,8 +72,10 @@ object Backup {
         "expenses" to listOf("id", "ms", "note", "amount"),
         "settlements" to listOf("utr", "bank", "date", "amount", "mode", "note", "createdMs"),
         "stock_adjust" to listOf("id", "ms", "model", "brand", "delta", "reason", "by", "branch"),
-        "audits" to listOf("id", "ms", "date", "branch", "countedBy", "note", "bookUnits", "countedUnits", "varianceUnits"),
-        "audit_lines" to listOf("id", "auditId", "model", "bookQty", "countedQty", "cost"),
+        "audits" to listOf("id", "ms", "date", "branch", "countedBy", "note", "bookUnits", "countedUnits", "varianceUnits",
+                           "brand", "state", "verifiedBy", "verifiedMs"),
+        "audit_lines" to listOf("id", "auditId", "model", "bookQty", "countedQty", "cost",
+                                "serial", "brand", "scannedMs", "result"),
         "trade_ins" to listOf("id", "imei", "model", "buyback", "sellerName", "sellerPhone", "condition", "vendor", "vendorRate",
             "declaration", "ms", "resaleMs", "resalePrice", "vendorId", "vendorRate", "note", "branch"),
         "hsn_tax_rates" to listOf("id", "hsn", "rate", "validFrom", "validTo", "note"),

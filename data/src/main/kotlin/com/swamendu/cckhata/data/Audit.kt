@@ -123,15 +123,14 @@ object BrandAudit {
             return Outcome(false, "That serial is already in this audit.")
         }
 
-        val row = db.query("SELECT IFNULL(brand,'') AS brand, IFNULL(sku,'') AS model FROM units WHERE serial1 = ?", s)
+        // a unit carries no brand of its own: the brand belongs to the model it is a unit of
+        val row = db.query(
+            "SELECT IFNULL(u.sku,'') AS model, IFNULL(m.brand,'') AS brand FROM units u " +
+            "LEFT JOIN models m ON m.name = u.sku WHERE u.serial1 = ?", s)
             .firstOrNull() ?: return Outcome(false, "No handset with serial " + s + " is on the shelf.")
 
-        var model = row["model"] as? String ?: ""
-        var brand = row["brand"] as? String ?: ""
-        if (brand.isBlank() && model.isNotBlank()) {
-            brand = db.query("SELECT IFNULL(brand,'') AS b FROM models WHERE name = ?", model)
-                .firstOrNull()?.get("b") as? String ?: ""
-        }
+        val model = row["model"] as? String ?: ""
+        val brand = row["brand"] as? String ?: ""
 
         if (!brand.equals(mine, true)) {
             record(db, auditId, s, model, brand, now, "refused")
