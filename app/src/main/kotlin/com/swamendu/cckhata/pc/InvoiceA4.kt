@@ -70,7 +70,7 @@ object InvoiceA4 {
     // the caller forgets to say so. A quotation that looks like a tax invoice is not a small
     // mistake - it is a document a customer could hand to a GST officer.
     fun render(d: BillDetail, shop: Shop, quotation: Boolean = d.quote, paper: String = "A4",
-               showQr: Boolean = false, ledger: Boolean = false): String {
+               showQr: Boolean = false, ledger: Boolean = false, modern: Boolean = false): String {
         val a5 = paper.equals("A5", true)
         val sellerState = shop.state.ifBlank { com.swamendu.cckhata.domain.stateFromGstin(shop.gstin) ?: "" }
         val sellerDistrict = Pincodes.district(shop.pincode)
@@ -141,9 +141,21 @@ object InvoiceA4 {
   @page {
     size: ${if (a5) "A5" else "A4"}; margin: ${if (a5) "6mm 6mm 11mm 6mm" else "7mm 7mm 7mm 7mm"};
     @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 7.5pt; }
-    @bottom-center { content: "Computer generated invoice."; font-size: 7.5pt; }
   }
   * { box-sizing: border-box; }
+  ${if (modern) """
+  .sheet { border: 0 !important; }
+  .title { border-bottom: 2px solid #4A3B8C !important; color: #4A3B8C !important;
+           text-align: left !important; padding-left: 0 !important; letter-spacing: 1px; }
+  .head, .head td, .buyer-row, table.items, table.items th, table.items td, .tot, .tot td {
+    border-color: #D9D6E8 !important; }
+  .head td, table.items th { border-left: 0 !important; border-right: 0 !important; }
+  table.items th { border-bottom: 1.5px solid #4A3B8C !important; font-weight: 600; }
+  .tot { border-left: 0 !important; border-right: 0 !important; border-top: 1px solid #D9D6E8 !important; }
+  .tot tr:last-child td { font-size: 12.5pt !important; font-weight: 700; color: #4A3B8C;
+                          border-top: 2px solid #4A3B8C !important; padding-top: 5px !important; }
+  .foot { border-top: 1px solid #D9D6E8 !important; }
+  """ else ""}
   body { font-family: "Segoe UI", Arial, sans-serif; font-size: ${if (a5) "7.2pt" else "9pt"}; color: #000; margin: 0; }
   .sheet { width: ${if (a5) "136mm" else "196mm"}; ${if (a5) "" else "min-height: 283mm; display: flex; flex-direction: column;"} border: 1px solid #000; }
   .keep { page-break-inside: avoid; break-inside: avoid; }
@@ -254,8 +266,7 @@ object InvoiceA4 {
       <div class="sig">Authorised Signatory</div>
     </div>
   </div>
-
-
+  <div class="genline" style="text-align:center;font-size:7.5pt;padding:2px 0 3px;">Computer generated invoice.</div>
 </div>
 </body></html>
 """.trimIndent()

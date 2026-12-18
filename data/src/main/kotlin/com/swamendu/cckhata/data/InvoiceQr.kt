@@ -56,14 +56,21 @@ object InvoiceTemplate {
     const val SETTING = "invoice.template"
     const val STANDARD = "standard"
     const val LEDGER = "ledger"
+    /** The restyled paper: hairline rules, no outer frame, the total the loudest figure. */
+    const val MODERN = "modern"
 
     fun current(db: Db): String {
         val v = db.query("SELECT v FROM meta WHERE k = ?", SETTING).firstOrNull()?.get("v") as? String
-        return if (v == LEDGER) LEDGER else STANDARD
+        return when (v) {
+            LEDGER -> LEDGER
+            MODERN -> MODERN
+            else -> STANDARD
+        }
     }
 
     fun set(db: Db, template: String) =
         db.update("INSERT OR REPLACE INTO meta(k, v) VALUES(?, ?)", SETTING, template)
 
     fun isLedger(db: Db): Boolean = current(db) == LEDGER
+    fun isModern(db: Db): Boolean = current(db) == MODERN
 }
