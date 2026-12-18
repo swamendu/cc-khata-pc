@@ -19,10 +19,25 @@ object PairPayload {
      * The pin is the 43-character Base64URL SHA-256 of the hub's public key - never a 64-character
      * hex fingerprint, which nobody can compare by eye and everybody gets wrong.
      */
-    fun uri(host: String, port: Int, hubId: String, pin: String, code: String): String {
+    /**
+     * How the phone should decide it is talking to the right machine.
+     *
+     * PIN - the hub has no public name and signs its own certificate, so the phone remembers the
+     * fingerprint. CA - the hub is reachable at a name and holds a certificate from a real authority,
+     * so the phone uses the ordinary check. Pinning a CA certificate would be worse than useless:
+     * it would break the day the certificate is renewed.
+     */
+    const val MODE_PIN = "pin"
+    const val MODE_CA = "ca"
+
+    fun uri(host: String, port: Int, hubId: String, pin: String, code: String,
+            mode: String = MODE_PIN): String {
         require(host.isNotBlank()) { "the hub has no address to give" }
         require(port in 1..65535) { "the port is not a port: " + port }
-        require(pin.length == 43) { "a pin is 43 characters, this one is " + pin.length }
+        require(mode == MODE_PIN || mode == MODE_CA) { "the trust mode is pin or ca, not " + mode }
+        // a CA-issued certificate has no fingerprint to carry; a pinned one must have exactly one
+        if (mode == MODE_PIN) require(pin.length == 43) { "a pin is 43 characters, this one is " + pin.length }
+        if (mode == MODE_CA) require(host.any { it.isLetter() }) { "a CA hub is reached by name, not by a bare address" }
         require(pin.all { it.isLetterOrDigit() || it == '-' || it == '_' }) { "the pin is not Base64URL" }
         require(code.length == 6 && code.all { it.isDigit() }) { "the pairing code is six digits" }
         return SCHEME + "?v=" + VERSION +
@@ -30,7 +45,8 @@ object PairPayload {
             "&p=" + port +
             "&id=" + enc(hubId) +
             "&pin=" + pin +
-            "&c=" + code
+            "&c=" + code +
+            "&m=" + mode
     }
 
     /** What the phone reads back, so a half-scanned code can be rejected rather than guessed at. */

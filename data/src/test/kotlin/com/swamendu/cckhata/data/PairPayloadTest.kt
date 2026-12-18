@@ -60,4 +60,32 @@ class PairPayloadTest {
             java.io.File("build/data-failures.txt").apply { parentFile?.mkdirs() }.appendText(findings.toString())
         }
     }
+
+    @Test fun theSquareSaysHowToTrustTheHub() {
+        val u = PairPayload.uri("192.168.1.42", 8787, "S01", pin, "847291")
+        if (PairPayload.parse(u)["m"] != "pin") fail("a self-signed hub is not pinned", u)
+
+        // a hub with a real certificate is reached by name and checked the ordinary way
+        val c = PairPayload.uri("shop.example.in", 443, "S01", "", "847291", PairPayload.MODE_CA)
+        if (PairPayload.parse(c)["m"] != "ca") fail("a named hub is not CA-checked", c)
+    }
+
+    @Test fun aCaHubMustBeReachedByName() {
+        var refused = false
+        try { PairPayload.uri("192.168.1.42", 443, "S01", "", "847291", PairPayload.MODE_CA) }
+        catch (e: Exception) { refused = true }
+        if (!refused) fail("a bare address was accepted as a CA hub", "a certificate names a host")
+    }
+
+    @Test fun anUnknownTrustModeIsRefused() {
+        var refused = false
+        try { PairPayload.uri("h", 1, "S01", pin, "123456", "trust-me") } catch (e: Exception) { refused = true }
+        if (!refused) fail("an invented trust mode was accepted", "")
+    }
+
+    @kotlin.test.AfterTest fun reportMode() {
+        if (findings.isNotEmpty()) {
+            java.io.File("build/data-failures.txt").apply { parentFile?.mkdirs() }.appendText(findings.toString())
+        }
+    }
 }
