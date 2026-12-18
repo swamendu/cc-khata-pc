@@ -261,6 +261,34 @@ class Hub(private val db: Db) {
                     }
                 }
 
+                // what is waiting for a decision - the owner's first screen on the phone
+                get("/discounts") {
+                    val dev = authorised(call.request.headers["Authorization"])
+                    if (dev == null) {
+                        val o = JSONObject(); o.put("error", "pair first")
+                        call.respondText(o.toString(), ContentType.Application.Json, HttpStatusCode.Unauthorized)
+                    } else if (!HubAccess.allowed(dev.role, HubAccess.Call.DECIDE_DISCOUNT)) {
+                        val o = JSONObject(); o.put("error", HubAccess.refusal(dev.role, HubAccess.Call.DECIDE_DISCOUNT))
+                        call.respondText(o.toString(), ContentType.Application.Json, HttpStatusCode.Forbidden)
+                    } else {
+                        val arr = JSONArray()
+                        for (d in com.swamendu.cckhata.data.Discounts.pending(db)) {
+                            val o = JSONObject()
+                            o.put("id", d.id)
+                            o.put("model", d.model)
+                            o.put("serial", d.serial)
+                            o.put("outlet", d.outlet)
+                            o.put("list", d.listPaise / 100.0)
+                            o.put("asked", d.askedPaise / 100.0)
+                            // the owner approves a rupee figure, so he is told what it costs him in rupees
+                            o.put("effectivePercent", Math.round(d.effectivePercent * 100.0) / 100.0)
+                            o.put("requestedBy", d.requestedBy)
+                            arr.put(o)
+                        }
+                        call.respondText(arr.toString(), ContentType.Application.Json)
+                    }
+                }
+
                 // the owner or a cluster manager decides a discount from the phone
                 post("/discounts/decide") {
                     val dev = authorised(call.request.headers["Authorization"])
