@@ -178,6 +178,62 @@ class Hub(private val db: Db) {
                     }
                 }
 
+                // the audits a rep may add to: his own brand's, still open
+                get("/audits") {
+                    val dev = authorised(call.request.headers["Authorization"])
+                    if (dev == null) {
+                        val o = JSONObject(); o.put("error", "pair first")
+                        call.respondText(o.toString(), ContentType.Application.Json, HttpStatusCode.Unauthorized)
+                    } else {
+                        val outlet = com.swamendu.cckhata.data.Branches.active(db)?.code ?: "S01"
+                        // the rep's brand comes from the person the phone belongs to, not the phone
+                        val repBrand = com.swamendu.cckhata.data.Users.brandOf(db, dev.name)
+                        val arr = JSONArray()
+                        val rows = db.query(
+                            "SELECT id FROM audits WHERE branch = ? AND IFNULL(state,'') = ? ORDER BY id DESC",
+                            outlet, com.swamendu.cckhata.data.BrandAudit.OPEN)
+                        for (r in rows) {
+                            val id = (r["id"] as Number).toLong()
+                            val brand = com.swamendu.cckhata.data.BrandAudit.brandOfAudit(db, id)
+                            // a rep is shown his own brand only: the phone must not offer what the PC refuses
+                            if (repBrand.isNotBlank() && brand.isNotBlank() && !brand.equals(repBrand, true)) continue
+                            val (found, refused) = com.swamendu.cckhata.data.BrandAudit.summary(db, id)
+                            val o = JSONObject()
+                            o.put("id", id)
+                            o.put("brand", brand)
+                            o.put("found", found)
+                            o.put("refused", refused)
+                            o.put("expected", com.swamendu.cckhata.data.BrandAudit.expected(db, outlet, brand))
+                            arr.put(o)
+                        }
+                        call.respondText(arr.toString(), ContentType.Application.Json)
+                    }
+                }
+
+                // one handset scanned into an audit, checked against the brand on the PC
+                post("/audits/scan") {
+                    val dev = authorised(call.request.headers["Authorization"])
+                    if (dev == null) {
+                        val o = JSONObject(); o.put("error", "pair first")
+                        call.respondText(o.toString(), ContentType.Application.Json, HttpStatusCode.Unauthorized)
+                    } else if (!HubAccess.allowed(dev.role, HubAccess.Call.WRITE_QUOTE)) {
+                        val o = JSONObject(); o.put("error", HubAccess.refusal(dev.role, HubAccess.Call.WRITE_QUOTE))
+                        call.respondText(o.toString(), ContentType.Application.Json, HttpStatusCode.Forbidden)
+                    } else {
+                        try {
+                            val j = JSONObject(call.receiveText())
+                            val r = com.swamendu.cckhata.data.BrandAudit.scan(db, j.optLong("auditId"), j.optString("serial"))
+                            com.swamendu.cckhata.data.Diag.note("audit",
+                                (if (r.ok) "phone found " else "phone refused ") + j.optString("serial"))
+                            val o = JSONObject(); o.put("ok", r.ok); o.put("text", r.text)
+                            call.respondText(o.toString(), ContentType.Application.Json)
+                        } catch (e: Exception) {
+                            val o = JSONObject(); o.put("ok", false); o.put("text", e.message ?: "that scan could not be taken")
+                            call.respondText(o.toString(), ContentType.Application.Json, HttpStatusCode.BadRequest)
+                        }
+                    }
+                }
+
                 // a phone that has restarted asks who it is, rather than trusting a stale memory
                 get("/me") {
                     val dev = authorised(call.request.headers["Authorization"])
