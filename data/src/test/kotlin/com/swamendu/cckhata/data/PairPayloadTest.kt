@@ -10,7 +10,8 @@ class PairPayloadTest {
 
     private val findings = StringBuilder()
     private fun fail(what: String, detail: String) { findings.append("  - " + what + ": " + detail + "\n") }
-    private val pin = "Zm9vYmFyYmF6cXV1eGNvcmdlZ3JhdWx0Z2FycGx5aA"
+    // a real pin: Base64URL of a SHA-256 digest is exactly 43 characters
+    private val pin = "0kc5B0vQl4bUOxoAggFzNSyHHYIOD4qk1EYIuI6bQiM"
 
     @Test fun theUriCarriesEverythingAPhoneNeeds() {
         val u = PairPayload.uri("192.168.1.42", 8787, "S01", pin, "847291")
