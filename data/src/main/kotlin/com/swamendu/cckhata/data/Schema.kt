@@ -194,6 +194,8 @@ object Schema {
     private val ADDED_COLUMNS = listOf(
         // a sales rep belongs to one brand; a manager belongs to none
         "ALTER TABLE people ADD COLUMN brand TEXT DEFAULT ''",
+        // the People screen writes to users, so the brand a rep is assigned lives there too
+        "ALTER TABLE users ADD COLUMN brand TEXT DEFAULT ''",
         // the brand rule and the second signature, on the audit tables that already exist
         "ALTER TABLE audits ADD COLUMN brand TEXT DEFAULT ''",
         "ALTER TABLE audits ADD COLUMN state TEXT DEFAULT ''",

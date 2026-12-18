@@ -2516,6 +2516,7 @@ private fun UsersScreen(db: Db, reload: Int, me: UserRow, onChanged: () -> Unit)
     val people = remember(reload) { Users.list(db) }
     var name by remember { mutableStateOf("") }
     var pin by remember { mutableStateOf("") }
+    var brand by remember { mutableStateOf("") }
     var role by remember { mutableStateOf(Role.CASHIER) }
     var msg by remember { mutableStateOf("") }
     var ok by remember { mutableStateOf(true) }
@@ -2532,11 +2533,13 @@ private fun UsersScreen(db: Db, reload: Int, me: UserRow, onChanged: () -> Unit)
                             singleLine = true, modifier = Modifier.weight(1.4f))
                         OutlinedTextField(pin, { pin = it }, label = { Text("PIN") },
                             singleLine = true, modifier = Modifier.width(120.dp))
+                        OutlinedTextField(brand, { brand = it }, label = { Text("Brand (rep only)") },
+                            singleLine = true, modifier = Modifier.width(170.dp).testTag("personBrand"))
                         Button(onClick = {
                             try {
-                                Users.create(db, name, pin, role)
-                                ok = true; msg = "Added " + name
-                                name = ""; pin = ""; onChanged()
+                                Users.create(db, name, pin, role, brand = brand)
+                                ok = true; msg = "Added " + name + (if (brand.isBlank()) "" else " for " + brand)
+                                name = ""; pin = ""; brand = ""; onChanged()
                             } catch (e: Exception) {
                                 ok = false; msg = "Could not add: " + (e.message ?: e.toString())
                             }

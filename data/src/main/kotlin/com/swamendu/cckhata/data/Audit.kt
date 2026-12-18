@@ -85,9 +85,13 @@ object BrandAudit {
     data class Outcome(val ok: Boolean, val text: String)
 
     /** What a rep is assigned to. Blank means he is not a brand rep and may not audit at all. */
-    fun brandOf(db: Db, name: String): String =
-        db.query("SELECT IFNULL(brand,'') AS b FROM people WHERE name = ?", name)
+    fun brandOf(db: Db, name: String): String {
+        // the People screen keeps people in `users`; older rows and demo data live in `people`
+        val fromUsers = Users.brandOf(db, name)
+        if (fromUsers.isNotBlank()) return fromUsers
+        return db.query("SELECT IFNULL(brand,'') AS b FROM people WHERE name = ?", name.trim())
             .firstOrNull()?.get("b") as? String ?: ""
+    }
 
     fun stateOf(db: Db, auditId: Long): String =
         db.query("SELECT IFNULL(state,'') AS s FROM audits WHERE id = ?", auditId)

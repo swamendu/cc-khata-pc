@@ -33,6 +33,9 @@ object Backup {
     val TABLES: Map<String, List<String>> = mapOf(
         "branches" to listOf("code", "name", "address", "pincode", "gstin", "phone", "state", "series", "nextSerial", "invCode", "serialMonth", "address2", "landmark", "email", "upi", "bank", "ifsc", "jurisdiction", "defaultTax", "divisor"),
         "people" to listOf("id", "name", "role", "branch", "phone", "active", "brand"),
+        // every login. It was not carried at all, so a restore used to leave the shop with no one
+        // able to sign in - found while adding the brand to a person.
+        "users" to listOf("id", "name", "role", "salt", "hash", "active", "createdMs", "lastLoginMs", "brand"),
         "customers" to listOf("phone", "name", "addr1", "addr2", "pin", "gst", "state", "firstMs", "lastMs", "bills"),
         "stock" to listOf("id", "model", "imei", "hsn", "cost", "mrp", "qty", "supplier", "addedOn", "brand", "cls", "branch"),
         "units" to listOf("id", "grnId", "lineId", "sku", "serial1", "serial2", "cost", "dateIn", "status", "billMs", "branch", "mrp", "qty", "cls"),

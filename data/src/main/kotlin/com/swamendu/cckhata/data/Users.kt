@@ -6,7 +6,9 @@ import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
 
-data class UserRow(val id: Long, val name: String, val role: Role, val active: Boolean)
+data class UserRow(val id: Long, val name: String, val role: Role, val active: Boolean,
+                   /** The brand this person represents. Blank for anyone who is not a brand rep. */
+                   val brand: String = "")
 
 /**
  * People, not a device PIN.
@@ -29,7 +31,8 @@ object Users {
         return hex(SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded)
     }
 
-    fun create(db: Db, name: String, pin: String, role: Role, now: Long = System.currentTimeMillis()): Long {
+    fun create(db: Db, name: String, pin: String, role: Role, now: Long = System.currentTimeMillis(),
+               brand: String = ""): Long {
         require(name.isNotBlank()) { "a person needs a name" }
         require(pin.length >= 4) { "a PIN is at least four digits" }
         require(pin.all { it.isDigit() }) { "a PIN is digits only" }
@@ -37,8 +40,8 @@ object Users {
         SecureRandom().nextBytes(saltBytes)
         val salt = hex(saltBytes)
         db.update(
-            "INSERT INTO users(name, role, salt, hash, active, createdMs) VALUES(?,?,?,?,1,?)",
-            name.trim(), role.name, salt, hash(pin, salt), now
+            "INSERT INTO users(name, role, salt, hash, active, createdMs, brand) VALUES(?,?,?,?,1,?,?)",
+            name.trim(), role.name, salt, hash(pin, salt), now, brand.trim().uppercase()
         )
         return (db.query("SELECT last_insert_rowid() AS id").firstOrNull()?.get("id") as? Number)?.toLong() ?: 0L
     }
@@ -56,14 +59,24 @@ object Users {
         return UserRow(id, r["name"] as? String ?: "", roleOf(r["role"] as? String), true)
     }
 
+    /** Sets the brand a person represents. Blank clears it. */
+    fun setBrand(db: Db, id: Long, brand: String) {
+        db.update("UPDATE users SET brand = ? WHERE id = ?", brand.trim().uppercase(), id)
+    }
+
+    fun brandOf(db: Db, name: String): String =
+        db.query("SELECT IFNULL(brand,'') AS b FROM users WHERE name = ?", name.trim())
+            .firstOrNull()?.get("b") as? String ?: ""
+
     fun list(db: Db): List<UserRow> =
-        db.query("SELECT id, name, role, active FROM users ORDER BY active DESC, name")
+        db.query("SELECT id, name, role, active, IFNULL(brand,'') AS brand FROM users ORDER BY active DESC, name")
             .map {
                 UserRow(
                     (it["id"] as? Number)?.toLong() ?: 0L,
                     it["name"] as? String ?: "",
                     roleOf(it["role"] as? String),
-                    ((it["active"] as? Number)?.toInt() ?: 0) != 0
+                    ((it["active"] as? Number)?.toInt() ?: 0) != 0,
+                    it["brand"] as? String ?: ""
                 )
             }
 
