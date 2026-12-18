@@ -2051,6 +2051,9 @@ private fun AuditScreen(db: Db, reload: Int, onChanged: () -> Unit) {
             }
         }
         Spacer(Modifier.height(14.dp))
+        BrandAuditCard(db, reload, onChanged)
+
+        Spacer(Modifier.height(14.dp))
         ShopCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp)) {
                 if (lines.isEmpty()) Text("No counts yet for this audit", fontSize = 14.sp, color = Muted, modifier = Modifier.padding(8.dp))
@@ -5779,6 +5782,133 @@ fun TrailCard() {
             } else {
                 events.forEach { e ->
                     Text(e.line(), fontSize = 12.sp, color = Ink)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The brand audit: a rep scans serials, and a manager signs it off.
+ *
+ * This sits on the same screen as the quantity count, because a shop should not have to remember
+ * which of two audits it opened. A rep scans his own brand; a handset of another brand is refused
+ * with the reason, and the refusal is kept so the manager can see it was attempted.
+ */
+@Composable
+private fun BrandAuditCard(db: Db, reload: Int, onChanged: () -> Unit) {
+    val branch = remember { com.swamendu.cckhata.data.Branches.active(db)?.code ?: "S01" }
+    var byName by remember { mutableStateOf("") }
+    var auditId by remember { mutableStateOf(0L) }
+    var serial by remember { mutableStateOf("") }
+    var verifyBy by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf("") }
+
+    val state = remember(reload, auditId) { if (auditId > 0) com.swamendu.cckhata.data.BrandAudit.stateOf(db, auditId) else "" }
+    val brand = remember(reload, auditId) { if (auditId > 0) com.swamendu.cckhata.data.BrandAudit.brandOfAudit(db, auditId) else "" }
+    val lines = remember(reload, auditId) {
+        if (auditId > 0) com.swamendu.cckhata.data.BrandAudit.lines(db, auditId) else emptyList()
+    }
+    val counts = remember(reload, auditId) {
+        if (auditId > 0) com.swamendu.cckhata.data.BrandAudit.summary(db, auditId) else (0 to 0)
+    }
+    val expected = remember(reload, auditId, brand) {
+        if (brand.isNotBlank()) com.swamendu.cckhata.data.BrandAudit.expected(db, branch, brand) else 0
+    }
+
+    ShopCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text("Brand audit", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text("A sales rep audits the brand he is assigned, and no other. A manager signs it off.",
+                fontSize = 13.sp, color = Muted)
+
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(byName, { byName = it }, label = { Text("Sales rep") },
+                    singleLine = true, modifier = Modifier.weight(1f).testTag("baRep"))
+                Button(
+                    onClick = {
+                        try {
+                            auditId = com.swamendu.cckhata.data.BrandAudit.start(db, branch, byName.trim())
+                            val b = com.swamendu.cckhata.data.BrandAudit.brandOfAudit(db, auditId)
+                            msg = "Audit started for " + b
+                            onChanged()
+                        } catch (e: Exception) { msg = e.message ?: "Could not start" }
+                    },
+                    modifier = Modifier.testTag("baStart")
+                ) { Text("Start") }
+            }
+
+            if (auditId > 0L) {
+                Spacer(Modifier.height(8.dp))
+                Text("Auditing " + brand + "  ·  " + state +
+                    "  ·  found " + counts.first + " of " + expected + " on the shelf" +
+                    (if (counts.second > 0) "  ·  refused " + counts.second else ""),
+                    fontSize = 14.sp, fontWeight = FontWeight.Bold)
+
+                if (state == com.swamendu.cckhata.data.BrandAudit.OPEN) {
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(serial, { serial = it.trim() }, label = { Text("Serial / IMEI") },
+                            singleLine = true, modifier = Modifier.weight(1f).testTag("baSerial"))
+                        Button(
+                            onClick = {
+                                val r = com.swamendu.cckhata.data.BrandAudit.scan(db, auditId, serial)
+                                msg = r.text
+                                if (r.ok) serial = ""
+                                com.swamendu.cckhata.data.Diag.note("audit",
+                                    (if (r.ok) "found " else "refused ") + serial + " on audit " + auditId)
+                                onChanged()
+                            },
+                            modifier = Modifier.testTag("baScan")
+                        ) { Text("Scan") }
+                    }
+
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(verifyBy, { verifyBy = it }, label = { Text("Manager") },
+                            singleLine = true, modifier = Modifier.weight(1f).testTag("baManager"))
+                        OutlinedTextField(note, { note = it }, label = { Text("Note") },
+                            singleLine = true, modifier = Modifier.weight(1f))
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = {
+                                val why = com.swamendu.cckhata.data.BrandAudit.verify(db, auditId, verifyBy.trim(), true, note)
+                                msg = why ?: "Verified by " + verifyBy
+                                onChanged()
+                            },
+                            modifier = Modifier.testTag("baVerify")
+                        ) { Text("Verify") }
+                        OutlinedButton(
+                            onClick = {
+                                val why = com.swamendu.cckhata.data.BrandAudit.verify(db, auditId, verifyBy.trim(), false, note)
+                                msg = why ?: "Disputed by " + verifyBy
+                                onChanged()
+                            }
+                        ) { Text("Dispute") }
+                    }
+                }
+
+                if (msg.isNotBlank()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(msg, fontSize = 14.sp, color = Muted)
+                }
+
+                Spacer(Modifier.height(8.dp))
+                if (lines.isEmpty()) {
+                    Text("Nothing scanned yet.", fontSize = 13.sp, color = Muted)
+                } else {
+                    lines.takeLast(12).reversed().forEach { l ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                            Text(l.serial, fontSize = 13.sp, modifier = Modifier.weight(1.2f))
+                            Text(l.model, fontSize = 13.sp, modifier = Modifier.weight(1.4f))
+                            Text(if (l.result == "found") "found" else "refused",
+                                fontSize = 13.sp, color = if (l.result == "found") Success else Warn)
+                        }
+                    }
                 }
             }
         }
