@@ -34,6 +34,8 @@ class AuditsTest {
         db.update("INSERT INTO people(name, role, branch, phone, active, brand) VALUES('Rehan','Sales rep','S01','9000000001',1,'SAMSUNG')")
         db.update("INSERT INTO people(name, role, branch, phone, active, brand) VALUES('Ramesh','Manager','S01','9000000002',1,'')")
         db.update("INSERT INTO people(name, role, branch, phone, active, brand) VALUES('Sunita','Sales rep','S01','9000000003',1,'VIVO')")
+        // a model belongs to a category, and the database enforces that
+        Master.addCategory(db, "mobile")
         Master.addModel(db, "SAMSUNG", "mobile", "GALAXY A57", hsn = "85171300")
         Master.addModel(db, "VIVO", "mobile", "V27", hsn = "85171300")
         Purchase.receive(db, GrnDraft(distributor = "Mobiworld", invoiceNo = "G1", branch = "S01",
