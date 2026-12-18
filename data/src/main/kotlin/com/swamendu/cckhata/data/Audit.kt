@@ -62,3 +62,137 @@ object Audit {
                 )
             }
 }
+
+/**
+ * The brand rule, and the second signature.
+ *
+ * A shop asked for this in as many words: **a Samsung rep audits Samsung, and no other brand.** He
+ * may quote a Vivo handset - quoting promises nothing - but he has no standing to certify that a
+ * Vivo handset is on the shelf, and an audit that accepted it would be a false statement with his
+ * name under it.
+ *
+ * So the brand is checked on every scan against the brand the rep is *assigned*, never against what
+ * the handset happens to say. And the audit is closed by a second person, because a signature that
+ * only one person gives is not a second signature.
+ */
+object BrandAudit {
+
+    const val OPEN = "open"
+    const val VERIFIED = "verified"
+    const val DISPUTED = "disputed"
+
+    data class Found(val serial: String, val model: String, val brand: String, val result: String)
+    data class Outcome(val ok: Boolean, val text: String)
+
+    /** What a rep is assigned to. Blank means he is not a brand rep and may not audit at all. */
+    fun brandOf(db: Db, name: String): String =
+        db.query("SELECT IFNULL(brand,'') AS b FROM people WHERE name = ?", name)
+            .firstOrNull()?.get("b") as? String ?: ""
+
+    fun stateOf(db: Db, auditId: Long): String =
+        db.query("SELECT IFNULL(state,'') AS s FROM audits WHERE id = ?", auditId)
+            .firstOrNull()?.get("s") as? String ?: ""
+
+    fun brandOfAudit(db: Db, auditId: Long): String =
+        db.query("SELECT IFNULL(brand,'') AS b FROM audits WHERE id = ?", auditId)
+            .firstOrNull()?.get("b") as? String ?: ""
+
+    fun startedBy(db: Db, auditId: Long): String =
+        db.query("SELECT IFNULL(countedBy,'') AS c FROM audits WHERE id = ?", auditId)
+            .firstOrNull()?.get("c") as? String ?: ""
+
+    /**
+     * Scans one handset into the audit.
+     *
+     * Every refusal is a sentence the rep can act on: a serial that is not on the shelf, a handset
+     * of another brand, the same serial twice. A refusal is written down too - a manager wants to
+     * see that a rep tried to certify another brand, not only that he did not.
+     */
+    fun scan(db: Db, auditId: Long, serial: String, now: Long = System.currentTimeMillis()): Outcome {
+        if (auditId <= 0L) return Outcome(false, "Start an audit first.")
+        val state = stateOf(db, auditId)
+        if (state.isBlank()) return Outcome(false, "That audit does not exist.")
+        if (state != OPEN) return Outcome(false, "This audit is closed - it has already been " + state + ".")
+        val mine = brandOfAudit(db, auditId)
+        if (mine.isBlank()) return Outcome(false, "This audit has no brand against it.")
+
+        val s = serial.trim()
+        if (s.isBlank()) return Outcome(false, "Type or scan a serial first.")
+
+        if (db.query("SELECT 1 FROM audit_lines WHERE auditId = ? AND serial = ?", auditId, s).isNotEmpty()) {
+            return Outcome(false, "That serial is already in this audit.")
+        }
+
+        val row = db.query("SELECT IFNULL(brand,'') AS brand, IFNULL(sku,'') AS model FROM units WHERE serial1 = ?", s)
+            .firstOrNull() ?: return Outcome(false, "No handset with serial " + s + " is on the shelf.")
+
+        var model = row["model"] as? String ?: ""
+        var brand = row["brand"] as? String ?: ""
+        if (brand.isBlank() && model.isNotBlank()) {
+            brand = db.query("SELECT IFNULL(brand,'') AS b FROM models WHERE name = ?", model)
+                .firstOrNull()?.get("b") as? String ?: ""
+        }
+
+        if (!brand.equals(mine, true)) {
+            record(db, auditId, s, model, brand, now, "refused")
+            return Outcome(false,
+                (model.ifBlank { "That handset" }) + " is " + brand.ifBlank { "another brand" } +
+                    ". You audit " + mine + " only.")
+        }
+
+        record(db, auditId, s, model, brand, now, "found")
+        return Outcome(true, (model.ifBlank { s }) + " found on the shelf.")
+    }
+
+    private fun record(db: Db, auditId: Long, serial: String, model: String, brand: String, now: Long, result: String) {
+        db.update("INSERT INTO audit_lines(auditId, model, bookQty, countedQty, cost, serial, brand, scannedMs, result) " +
+                  "VALUES(?,?,0,1,0,?,?,?,?)", auditId, model, serial, brand, now, result)
+    }
+
+    fun lines(db: Db, auditId: Long): List<Found> =
+        db.query("SELECT IFNULL(serial,'') AS s, IFNULL(model,'') AS m, IFNULL(brand,'') AS b, " +
+                 "IFNULL(result,'') AS r FROM audit_lines WHERE auditId = ? ORDER BY id", auditId)
+            .map { Found(it["s"] as? String ?: "", it["m"] as? String ?: "", it["b"] as? String ?: "", it["r"] as? String ?: "") }
+
+    /** Found, and refused. A manager needs both numbers. */
+    fun summary(db: Db, auditId: Long): Pair<Int, Int> {
+        fun n(what: String) = (db.query("SELECT COUNT(*) AS c FROM audit_lines WHERE auditId = ? AND result = ?",
+            auditId, what).firstOrNull()?.get("c") as? Number)?.toInt() ?: 0
+        return n("found") to n("refused")
+    }
+
+    /** What the shelf should hold for that brand, so the manager sees what the rep never reached. */
+    fun expected(db: Db, branch: String, brand: String): Int =
+        (db.query("SELECT COUNT(*) AS c FROM units WHERE branch = ? AND status <> 'SOLD' " +
+                  "AND UPPER(IFNULL(brand,'')) = UPPER(?)", branch, brand)
+            .firstOrNull()?.get("c") as? Number)?.toInt() ?: 0
+
+    /**
+     * The manager countersigns, or disputes. A rep may not verify his own audit, and a rep may not
+     * verify anyone's - the second signature is a second person, not a second tap.
+     */
+    fun verify(db: Db, auditId: Long, byName: String, approve: Boolean, note: String,
+               now: Long = System.currentTimeMillis()): String? {
+        val state = stateOf(db, auditId)
+        if (state.isBlank()) return "That audit does not exist."
+        if (state != OPEN) return "This audit is already " + state + "."
+        if (byName.equals(startedBy(db, auditId), true)) return "A rep cannot verify his own audit."
+        val role = db.query("SELECT IFNULL(role,'') AS r FROM people WHERE name = ?", byName)
+            .firstOrNull()?.get("r") as? String ?: ""
+        if (!role.equals("Manager", true) && !role.equals("Owner", true)) {
+            return byName + " is not a manager, so cannot verify an audit."
+        }
+        db.update("UPDATE audits SET state = ?, verifiedBy = ?, verifiedMs = ?, note = ? WHERE id = ?",
+            if (approve) VERIFIED else DISPUTED, byName, now, note, auditId)
+        return null
+    }
+
+    /** Starts an audit for the brand this person is assigned to, and refuses anyone without one. */
+    fun start(db: Db, branch: String, byName: String, now: Long = System.currentTimeMillis()): Long {
+        val brand = brandOf(db, byName)
+        require(brand.isNotBlank()) { byName + " is not assigned to a brand, so cannot audit" }
+        val id = Audit.start(db, branch, byName, "", now)
+        db.update("UPDATE audits SET brand = ?, state = ? WHERE id = ?", brand, OPEN, id)
+        return id
+    }
+}

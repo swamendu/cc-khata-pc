@@ -50,7 +50,7 @@ class AuditsTest {
         val db = open()
         try {
             var refused = false
-            try { Audits.start(db, "S01", "Ramesh", 1_780_000_000_000L) } catch (e: Exception) { refused = true }
+            try { BrandAudit.start(db, "S01", "Ramesh", 1_780_000_000_000L) } catch (e: Exception) { refused = true }
             if (!refused) fail("a manager with no brand started an audit", "")
         } finally { db.close() }
     }
@@ -58,22 +58,22 @@ class AuditsTest {
     @Test fun theRepFindsHisOwnBrand() {
         val db = open()
         try {
-            val id = Audits.start(db, "S01", "Rehan", 1_780_000_000_000L)
-            val r = Audits.scan(db, id, "111111111111111", 1_780_000_000_001L)
+            val id = BrandAudit.start(db, "S01", "Rehan", 1_780_000_000_000L)
+            val r = BrandAudit.scan(db, id, "111111111111111", 1_780_000_000_001L)
             if (!r.ok) fail("a Samsung rep could not audit a Samsung handset", r.text)
-            if (Audits.summary(db, id) != (1 to 0)) fail("the count is wrong", Audits.summary(db, id).toString())
+            if (BrandAudit.summary(db, id) != (1 to 0)) fail("the count is wrong", BrandAudit.summary(db, id).toString())
         } finally { db.close() }
     }
 
     @Test fun aSamsungRepCannotCertifyAVivo() {
         val db = open()
         try {
-            val id = Audits.start(db, "S01", "Rehan", 1_780_000_000_000L)
-            val r = Audits.scan(db, id, "222222222222222", 1_780_000_000_001L)
+            val id = BrandAudit.start(db, "S01", "Rehan", 1_780_000_000_000L)
+            val r = BrandAudit.scan(db, id, "222222222222222", 1_780_000_000_001L)
             if (r.ok) fail("a Samsung rep certified a Vivo handset", r.text)
             if (!r.text.contains("VIVO")) fail("the refusal did not name the brand", r.text)
             if (!r.text.contains("SAMSUNG")) fail("the refusal did not say which brand he audits", r.text)
-            val (found, refused) = Audits.summary(db, id)
+            val (found, refused) = BrandAudit.summary(db, id)
             if (found != 0) fail("a refused scan was counted as found", found.toString())
             if (refused != 1) fail("the refusal was not recorded", refused.toString())
         } finally { db.close() }
@@ -82,9 +82,9 @@ class AuditsTest {
     @Test fun theSameSerialTwiceIsRefused() {
         val db = open()
         try {
-            val id = Audits.start(db, "S01", "Rehan", 1_780_000_000_000L)
-            Audits.scan(db, id, "111111111111111", 1L)
-            val again = Audits.scan(db, id, "111111111111111", 2L)
+            val id = BrandAudit.start(db, "S01", "Rehan", 1_780_000_000_000L)
+            BrandAudit.scan(db, id, "111111111111111", 1L)
+            val again = BrandAudit.scan(db, id, "111111111111111", 2L)
             if (again.ok) fail("the same serial was counted twice", again.text)
         } finally { db.close() }
     }
@@ -92,8 +92,8 @@ class AuditsTest {
     @Test fun aSerialThatIsNotOnTheShelfIsRefused() {
         val db = open()
         try {
-            val id = Audits.start(db, "S01", "Rehan", 1_780_000_000_000L)
-            val r = Audits.scan(db, id, "999999999999999", 1L)
+            val id = BrandAudit.start(db, "S01", "Rehan", 1_780_000_000_000L)
+            val r = BrandAudit.scan(db, id, "999999999999999", 1L)
             if (r.ok) fail("a serial that does not exist was accepted", r.text)
         } finally { db.close() }
     }
@@ -101,8 +101,8 @@ class AuditsTest {
     @Test fun aRepCannotVerifyHisOwnAudit() {
         val db = open()
         try {
-            val id = Audits.start(db, "S01", "Rehan", 1_780_000_000_000L)
-            val why = Audits.verify(db, id, "Rehan", true, "ok", 2L)
+            val id = BrandAudit.start(db, "S01", "Rehan", 1_780_000_000_000L)
+            val why = BrandAudit.verify(db, id, "Rehan", true, "ok", 2L)
             if (why == null) fail("a rep verified his own audit", "")
         } finally { db.close() }
     }
@@ -110,12 +110,12 @@ class AuditsTest {
     @Test fun aManagerVerifiesAndTheAuditCloses() {
         val db = open()
         try {
-            val id = Audits.start(db, "S01", "Rehan", 1_780_000_000_000L)
-            Audits.scan(db, id, "111111111111111", 1L)
-            val why = Audits.verify(db, id, "Ramesh", true, "counted", 2L)
+            val id = BrandAudit.start(db, "S01", "Rehan", 1_780_000_000_000L)
+            BrandAudit.scan(db, id, "111111111111111", 1L)
+            val why = BrandAudit.verify(db, id, "Ramesh", true, "counted", 2L)
             if (why != null) fail("a manager could not verify", why)
-            if (Audits.of(db, id)?.state != Audits.VERIFIED) fail("the audit did not close", Audits.of(db, id)?.state ?: "?")
-            val after = Audits.scan(db, id, "111111111111111", 3L)
+            if (BrandAudit.stateOf(db, id) != Audits.VERIFIED) fail("the audit did not close", BrandAudit.stateOf(db, id) ?: "?")
+            val after = BrandAudit.scan(db, id, "111111111111111", 3L)
             if (after.ok) fail("a closed audit still accepted a scan", after.text)
         } finally { db.close() }
     }
@@ -123,8 +123,8 @@ class AuditsTest {
     @Test fun aNonManagerCannotVerify() {
         val db = open()
         try {
-            val id = Audits.start(db, "S01", "Rehan", 1_780_000_000_000L)
-            val why = Audits.verify(db, id, "Sunita", true, "ok", 2L)
+            val id = BrandAudit.start(db, "S01", "Rehan", 1_780_000_000_000L)
+            val why = BrandAudit.verify(db, id, "Sunita", true, "ok", 2L)
             if (why == null) fail("another rep verified an audit", "")
         } finally { db.close() }
     }
@@ -132,8 +132,8 @@ class AuditsTest {
     @Test fun theShelfCountIsPerBrand() {
         val db = open()
         try {
-            val samsung = Audits.expected(db, "S01", "SAMSUNG")
-            val vivo = Audits.expected(db, "S01", "VIVO")
+            val samsung = BrandAudit.expected(db, "S01", "SAMSUNG")
+            val vivo = BrandAudit.expected(db, "S01", "VIVO")
             if (samsung != 1) fail("the Samsung shelf count is wrong", samsung.toString())
             if (vivo != 1) fail("the Vivo shelf count is wrong", vivo.toString())
         } finally { db.close() }
