@@ -182,8 +182,12 @@ object BrandAudit {
         if (state.isBlank()) return "That audit does not exist."
         if (state != OPEN) return "This audit is already " + state + "."
         if (byName.equals(startedBy(db, auditId), true)) return "A rep cannot verify his own audit."
-        val role = db.query("SELECT IFNULL(role,'') AS r FROM people WHERE name = ?", byName)
-            .firstOrNull()?.get("r") as? String ?: ""
+        // the People screen keeps people in `users`; reading `people` here would refuse a real
+        // manager and tell him he is not one
+        fun roleIn(table: String): String =
+            db.query("SELECT IFNULL(role,'') AS r FROM " + table + " WHERE name = ?", byName.trim())
+                .firstOrNull()?.get("r") as? String ?: ""
+        val role = roleIn("users").ifBlank { roleIn("people") }
         if (!role.equals("Manager", true) && !role.equals("Owner", true)) {
             return byName + " is not a manager, so cannot verify an audit."
         }

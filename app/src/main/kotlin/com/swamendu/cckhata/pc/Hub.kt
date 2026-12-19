@@ -178,6 +178,33 @@ class Hub(private val db: Db) {
                     }
                 }
 
+                // the manager countersigns from his own phone; the PC decides whether he may
+                post("/audits/verify") {
+                    val dev = authorised(call.request.headers["Authorization"])
+                    if (dev == null) {
+                        val o = JSONObject(); o.put("error", "pair first")
+                        call.respondText(o.toString(), ContentType.Application.Json, HttpStatusCode.Unauthorized)
+                    } else if (!HubAccess.allowed(dev.role, HubAccess.Call.DECIDE_DISCOUNT)) {
+                        val o = JSONObject(); o.put("error", HubAccess.refusal(dev.role, HubAccess.Call.DECIDE_DISCOUNT))
+                        call.respondText(o.toString(), ContentType.Application.Json, HttpStatusCode.Forbidden)
+                    } else {
+                        try {
+                            val j = JSONObject(call.receiveText())
+                            val why = com.swamendu.cckhata.data.BrandAudit.verify(db, j.optLong("auditId"),
+                                dev.name, j.optBoolean("approve", true), j.optString("note"))
+                            com.swamendu.cckhata.data.Diag.note("audit",
+                                "phone " + (if (j.optBoolean("approve", true)) "verified " else "disputed ") + j.optLong("auditId"))
+                            val o = JSONObject()
+                            o.put("ok", why == null)
+                            o.put("text", why ?: ("Audit " + (if (j.optBoolean("approve", true)) "verified" else "disputed") + " by " + dev.name))
+                            call.respondText(o.toString(), ContentType.Application.Json)
+                        } catch (e: Exception) {
+                            val o = JSONObject(); o.put("ok", false); o.put("text", e.message ?: "that could not be taken")
+                            call.respondText(o.toString(), ContentType.Application.Json, HttpStatusCode.BadRequest)
+                        }
+                    }
+                }
+
                 // the audits a rep may add to: his own brand's, still open
                 get("/audits") {
                     val dev = authorised(call.request.headers["Authorization"])
