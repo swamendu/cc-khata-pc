@@ -4452,7 +4452,7 @@ private fun DeveloperScreen(db: Db, reload: Int, who: String, dbPath: String, on
         ChangeLogCard(db)
 
         Spacer(Modifier.height(12.dp))
-        TrailCard()
+        TrailCard(db)
 
         Spacer(Modifier.height(12.dp))
         CrashCard(java.io.File(dbPath).absoluteFile.parentFile ?: java.io.File("."))
@@ -5786,7 +5786,7 @@ private fun PenDriveCard(db: Db) {
  * got nothing - which is the question that actually gets asked on a counter.
  */
 @Composable
-fun TrailCard() {
+fun TrailCard(db: Db) {
     var tick by remember { mutableStateOf(0) }
     var msg by remember { mutableStateOf("") }
     val events = remember(tick) { com.swamendu.cckhata.data.Diag.recent(80) }
