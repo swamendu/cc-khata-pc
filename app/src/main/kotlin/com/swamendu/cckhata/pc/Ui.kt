@@ -2010,6 +2010,9 @@ private fun AuditScreen(db: Db, reload: Int, onChanged: () -> Unit) {
     var model by remember { mutableStateOf("") }
     var counted by remember { mutableStateOf("") }
     var msg by remember { mutableStateOf("") }
+    // two ways of counting live here: a rep scanning serials for his brand, and a whole-shelf
+    // quantity count. Shown together they read as one list with two meanings.
+    var tab by remember { mutableStateOf("brand") }
     val audits = remember(reload) { com.swamendu.cckhata.data.Audit.list(db) }
     val lines = remember(reload, auditId) {
         if (auditId > 0) com.swamendu.cckhata.data.Audit.lines(db, auditId) else emptyList()
@@ -2017,7 +2020,20 @@ private fun AuditScreen(db: Db, reload: Int, onChanged: () -> Unit) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Heading("Stock audit", "Count the shelf. The variance is recorded, never quietly adjusted.")
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { tab = "brand" }, modifier = Modifier.testTag("tabBrand")) {
+                Text((if (tab == "brand") "\u25CF " else "\u25CB ") + "Brand audit (serials)", fontSize = 14.sp)
+            }
+            OutlinedButton(onClick = { tab = "qty" }, modifier = Modifier.testTag("tabQty")) {
+                Text((if (tab == "qty") "\u25CF " else "\u25CB ") + "Quantity count (whole shelf)", fontSize = 14.sp)
+            }
+        }
         Spacer(Modifier.height(12.dp))
+        if (tab == "brand") {
+            BrandAuditCard(db, reload, onChanged)
+            Spacer(Modifier.height(14.dp))
+        }
         ShopCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2050,10 +2066,7 @@ private fun AuditScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                 }
             }
         }
-        Spacer(Modifier.height(14.dp))
-        BrandAuditCard(db, reload, onChanged)
-
-        Spacer(Modifier.height(14.dp))
+        if (tab == "qty") {
         ShopCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp)) {
                 if (lines.isEmpty()) Text("No counts yet for this audit", fontSize = 14.sp, color = Muted, modifier = Modifier.padding(8.dp))
@@ -2085,6 +2098,7 @@ private fun AuditScreen(db: Db, reload: Int, onChanged: () -> Unit) {
                     }
                 }
             }
+        }
         }
     }
 }
