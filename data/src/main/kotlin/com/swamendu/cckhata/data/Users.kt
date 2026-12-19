@@ -59,9 +59,24 @@ object Users {
         return UserRow(id, r["name"] as? String ?: "", roleOf(r["role"] as? String), true)
     }
 
-    /** Sets the brand a person represents. Blank clears it. */
-    fun setBrand(db: Db, id: Long, brand: String) {
-        db.update("UPDATE users SET brand = ? WHERE id = ?", brand.trim().uppercase(), id)
+    /**
+     * Sets the brand a person represents. Blank clears it.
+     *
+     * A brand decides which shelf a person may certify, so a change to it is a change to what he is
+     * allowed to do. It is written to the shop's change log with the old value, because "who moved
+     * this rep to that brand, and when" is exactly the question asked after a bad audit.
+     */
+    fun setBrand(db: Db, id: Long, brand: String, who: String = "") {
+        val before = db.query("SELECT IFNULL(brand,'') AS b, IFNULL(name,'') AS n FROM users WHERE id = ?", id)
+            .firstOrNull()
+        val old = before?.get("b") as? String ?: ""
+        val name = before?.get("n") as? String ?: ""
+        val now = brand.trim().uppercase()
+        db.update("UPDATE users SET brand = ? WHERE id = ?", now, id)
+        if (!old.equals(now, true)) {
+            ShopSettings.log(db, who.ifBlank { "unknown" }, "person.brand",
+                name + ": " + old.ifBlank { "(none)" } + " -> " + now.ifBlank { "(none)" })
+        }
     }
 
     fun brandOf(db: Db, name: String): String =

@@ -2598,7 +2598,7 @@ private fun UsersScreen(db: Db, reload: Int, me: UserRow, onChanged: () -> Unit)
                                 singleLine = true, modifier = Modifier.width(150.dp).testTag("brand" + p.id))
                             OutlinedButton(
                                 onClick = {
-                                    com.swamendu.cckhata.data.Users.setBrand(db, p.id, b)
+                                    com.swamendu.cckhata.data.Users.setBrand(db, p.id, b, me.name)
                                     onChanged()
                                 },
                                 modifier = Modifier.testTag("brandSave" + p.id)
