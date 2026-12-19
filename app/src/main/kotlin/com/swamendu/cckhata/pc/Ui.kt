@@ -2576,6 +2576,22 @@ private fun UsersScreen(db: Db, reload: Int, me: UserRow, onChanged: () -> Unit)
                         Text(p.role.label, fontSize = 14.sp, color = Muted, modifier = Modifier.width(180.dp))
                         Text(if (p.active) "active" else "left", fontSize = 14.sp,
                             color = if (p.active) ShopGreen else Muted, modifier = Modifier.width(80.dp))
+                        // a brand changes: a rep moves to another company, or the shop takes one on.
+                        // Setting it only at creation would leave the shop with no way to correct it.
+                        if (mayManage) {
+                            var b by remember(p.id, p.brand) { mutableStateOf(p.brand) }
+                            OutlinedTextField(b, { b = it.uppercase() }, label = { Text("Brand") },
+                                singleLine = true, modifier = Modifier.width(150.dp).testTag("brand" + p.id))
+                            OutlinedButton(
+                                onClick = {
+                                    com.swamendu.cckhata.data.Users.setBrand(db, p.id, b)
+                                    onChanged()
+                                },
+                                modifier = Modifier.testTag("brandSave" + p.id)
+                            ) { Text("save", fontSize = 13.sp) }
+                        } else {
+                            Text(p.brand, fontSize = 13.sp, color = Muted, modifier = Modifier.width(150.dp))
+                        }
                         if (mayManage && p.active && p.id != me.id) {
                             OutlinedButton(onClick = { Users.deactivate(db, p.id); onChanged() }) {
                                 Text("deactivate", fontSize = 14.sp)
