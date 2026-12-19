@@ -4449,6 +4449,9 @@ private fun DeveloperScreen(db: Db, reload: Int, who: String, dbPath: String, on
         RepairCard(db) { onChanged() }
 
         Spacer(Modifier.height(12.dp))
+        ChangeLogCard(db)
+
+        Spacer(Modifier.height(12.dp))
         TrailCard()
 
         Spacer(Modifier.height(12.dp))
@@ -5955,6 +5958,43 @@ private fun BrandAuditCard(db: Db, reload: Int, onChanged: () -> Unit) {
                             Text(if (l.result == "found") "found" else "refused",
                                 fontSize = 13.sp, color = if (l.result == "found") Success else Warn)
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * What was changed, by whom, and when.
+ *
+ * The shop already wrote this down - a settings change, a person's brand - but nothing showed it, so
+ * the record existed and nobody could read it. A trail no one can open is a trail that answers no
+ * question.
+ */
+@Composable
+private fun ChangeLogCard(db: Db) {
+    var tick by remember { mutableStateOf(0) }
+    val entries = remember(tick) { com.swamendu.cckhata.data.ShopSettings.changes(db, 60) }
+    ShopCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp)) {
+            Text("What was changed", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text("Settings and people, as they were altered. Nothing here is ever edited or deleted.",
+                fontSize = 13.sp, color = Muted)
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = { tick++ }, modifier = Modifier.testTag("changesRefresh")) { Text("Refresh") }
+            Spacer(Modifier.height(8.dp))
+            if (entries.isEmpty()) {
+                Text("Nothing has been changed yet.", fontSize = 13.sp, color = Muted)
+            } else {
+                val fmt = java.text.SimpleDateFormat("dd/MM/yy HH:mm", java.util.Locale.ENGLISH)
+                entries.forEach { e ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                        Text(fmt.format(java.util.Date(e.ms)), fontSize = 12.sp, color = Muted,
+                            modifier = Modifier.width(110.dp))
+                        Text(e.who, fontSize = 12.sp, modifier = Modifier.width(120.dp))
+                        Text(e.action, fontSize = 12.sp, color = Muted, modifier = Modifier.width(130.dp))
+                        Text(e.detail, fontSize = 12.sp, modifier = Modifier.weight(1f))
                     }
                 }
             }
