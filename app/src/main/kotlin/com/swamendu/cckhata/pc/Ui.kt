@@ -2551,7 +2551,7 @@ private fun UsersScreen(db: Db, reload: Int, me: UserRow, onChanged: () -> Unit)
                             singleLine = true, modifier = Modifier.width(170.dp).testTag("personBrand"))
                         Button(onClick = {
                             try {
-                                Users.create(db, name, pin, role, brand = brand)
+                                Users.create(db, name, pin, role, brand = brand, who = me.name)
                                 ok = true; msg = "Added " + name + (if (brand.isBlank()) "" else " for " + brand)
                                 name = ""; pin = ""; brand = ""; onChanged()
                             } catch (e: Exception) {
@@ -2607,7 +2607,7 @@ private fun UsersScreen(db: Db, reload: Int, me: UserRow, onChanged: () -> Unit)
                             Text(p.brand, fontSize = 13.sp, color = Muted, modifier = Modifier.width(150.dp))
                         }
                         if (mayManage && p.active && p.id != me.id) {
-                            OutlinedButton(onClick = { Users.deactivate(db, p.id); onChanged() }) {
+                            OutlinedButton(onClick = { Users.deactivate(db, p.id, me.name); onChanged() }) {
                                 Text("deactivate", fontSize = 14.sp)
                             }
                         }

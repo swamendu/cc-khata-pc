@@ -32,7 +32,7 @@ object Users {
     }
 
     fun create(db: Db, name: String, pin: String, role: Role, now: Long = System.currentTimeMillis(),
-               brand: String = ""): Long {
+               brand: String = "", who: String = ""): Long {
         require(name.isNotBlank()) { "a person needs a name" }
         require(pin.length >= 4) { "a PIN is at least four digits" }
         require(pin.all { it.isDigit() }) { "a PIN is digits only" }
@@ -43,6 +43,9 @@ object Users {
             "INSERT INTO users(name, role, salt, hash, active, createdMs, brand) VALUES(?,?,?,?,1,?,?)",
             name.trim(), role.name, salt, hash(pin, salt), now, brand.trim().uppercase()
         )
+        // who took this person on, and for which brand - a shop asking later has an answer
+        ShopSettings.log(db, who.ifBlank { "unknown" }, "person.add",
+            name.trim() + " as " + role.label + (if (brand.isBlank()) "" else " for " + brand.trim().uppercase()), now)
         return (db.query("SELECT last_insert_rowid() AS id").firstOrNull()?.get("id") as? Number)?.toLong() ?: 0L
     }
 
@@ -95,8 +98,11 @@ object Users {
                 )
             }
 
-    fun deactivate(db: Db, id: Long) {
+    fun deactivate(db: Db, id: Long, who: String = "", now: Long = System.currentTimeMillis()) {
+        val row = db.query("SELECT IFNULL(name,'') AS n FROM users WHERE id = ?", id).firstOrNull()
+        val name = row?.get("n") as? String ?: ""
         db.update("UPDATE users SET active = 0 WHERE id = ?", id)
+        ShopSettings.log(db, who.ifBlank { "unknown" }, "person.left", name, now)
     }
 
     fun count(db: Db): Int =

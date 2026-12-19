@@ -64,4 +64,27 @@ class BrandChangeTest {
             if (b != "VIVO") fail("the audit still sees the old brand", b)
         } finally { db.close() }
     }
+
+    @Test fun takingSomeoneOnIsRecorded() {
+        val db = open()
+        try {
+            Users.create(db, "Sunita", "1234", Role.CASHIER, brand = "VIVO", who = "Ramesh")
+            val e = ShopSettings.changes(db, 10).firstOrNull { it.action == "person.add" }
+            if (e == null) { fail("adding a person was not recorded", ""); return }
+            if (!e.detail.contains("Sunita")) fail("the name is not in the record", e.detail)
+            if (!e.detail.contains("VIVO")) fail("the brand is not in the record", e.detail)
+            if (e.who != "Ramesh") fail("the record does not say who did it", e.who)
+        } finally { db.close() }
+    }
+
+    @Test fun someoneLeavingIsRecorded() {
+        val db = open()
+        try {
+            val id = Users.create(db, "Sunita", "1234", Role.CASHIER, brand = "VIVO", who = "Ramesh")
+            Users.deactivate(db, id, "Ramesh")
+            val e = ShopSettings.changes(db, 10).firstOrNull { it.action == "person.left" }
+            if (e == null) { fail("a person leaving was not recorded", ""); return }
+            if (!e.detail.contains("Sunita")) fail("the name is not in the record", e.detail)
+        } finally { db.close() }
+    }
 }
