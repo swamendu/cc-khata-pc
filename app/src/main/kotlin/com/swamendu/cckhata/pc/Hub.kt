@@ -178,6 +178,32 @@ class Hub(private val db: Db) {
                     }
                 }
 
+                // closing a count that was never signed off, from the manager's phone
+                post("/audits/close") {
+                    val dev = authorised(call.request.headers["Authorization"])
+                    if (dev == null) {
+                        val o = JSONObject(); o.put("error", "pair first")
+                        call.respondText(o.toString(), ContentType.Application.Json, HttpStatusCode.Unauthorized)
+                    } else if (!HubAccess.allowed(dev.role, HubAccess.Call.DECIDE_DISCOUNT)) {
+                        val o = JSONObject(); o.put("error", HubAccess.refusal(dev.role, HubAccess.Call.DECIDE_DISCOUNT))
+                        call.respondText(o.toString(), ContentType.Application.Json, HttpStatusCode.Forbidden)
+                    } else {
+                        try {
+                            val j = JSONObject(call.receiveText())
+                            val why = com.swamendu.cckhata.data.BrandAudit.close(db, j.optLong("auditId"),
+                                dev.name, j.optString("reason"))
+                            com.swamendu.cckhata.data.Diag.note("audit", "phone closed " + j.optLong("auditId"))
+                            val o = JSONObject()
+                            o.put("ok", why == null)
+                            o.put("text", why ?: ("Closed unfinished by " + dev.name))
+                            call.respondText(o.toString(), ContentType.Application.Json)
+                        } catch (e: Exception) {
+                            val o = JSONObject(); o.put("ok", false); o.put("text", e.message ?: "that could not be taken")
+                            call.respondText(o.toString(), ContentType.Application.Json, HttpStatusCode.BadRequest)
+                        }
+                    }
+                }
+
                 // the manager countersigns from his own phone; the PC decides whether he may
                 post("/audits/verify") {
                     val dev = authorised(call.request.headers["Authorization"])
@@ -224,13 +250,15 @@ class Hub(private val db: Db) {
                             val brand = com.swamendu.cckhata.data.BrandAudit.brandOfAudit(db, id)
                             // a rep is shown his own brand only: the phone must not offer what the PC refuses
                             if (repBrand.isNotBlank() && brand.isNotBlank() && !brand.equals(repBrand, true)) continue
-                            val (found, refused) = com.swamendu.cckhata.data.BrandAudit.summary(db, id)
+                            val v = com.swamendu.cckhata.data.BrandAudit.variance(db, id)
                             val o = JSONObject()
                             o.put("id", id)
                             o.put("brand", brand)
-                            o.put("found", found)
-                            o.put("refused", refused)
-                            o.put("expected", com.swamendu.cckhata.data.BrandAudit.expected(db, outlet, brand))
+                            o.put("found", v.found)
+                            o.put("refused", v.refused)
+                            o.put("expected", v.expected)
+                            o.put("missing", v.missing)
+                            o.put("line", v.line())
                             arr.put(o)
                         }
                         call.respondText(arr.toString(), ContentType.Application.Json)
