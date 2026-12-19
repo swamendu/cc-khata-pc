@@ -5811,6 +5811,8 @@ private fun PenDriveCard(db: Db) {
 fun TrailCard(db: Db) {
     var tick by remember { mutableStateOf(0) }
     var msg by remember { mutableStateOf("") }
+    // the file the shop just wrote, so it can be opened instead of hunted for
+    var lastFile by remember { mutableStateOf<java.io.File?>(null) }
     val events = remember(tick) { com.swamendu.cckhata.data.Diag.recent(80) }
     ShopCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp)) {
@@ -5828,7 +5830,8 @@ fun TrailCard(db: Db) {
                             .joinToString("") { e ->
                                 fmt.format(java.util.Date(e.ms)) + "  " + e.who + "  " + e.action + "  " + e.detail + "\n"
                             }
-                        val n = com.swamendu.cckhata.data.Diag.export(out, "1.0.0", "PP26.11", trail)
+                        val n = com.swamendu.cckhata.data.Diag.export(out, "1.0.0", "PP26.13", trail)
+                        lastFile = out
                         msg = "Wrote " + n + " event(s) to " + out.absolutePath
                     } catch (e: Exception) {
                         msg = "Could not write the file: " + (e.message ?: e.toString())
@@ -5837,6 +5840,30 @@ fun TrailCard(db: Db) {
                 OutlinedButton(onClick = {
                     com.swamendu.cckhata.data.Diag.clear(); tick++
                 }) { Text("Clear") }
+                // a path on screen is not a file anyone can send; open the folder instead
+                lastFile?.let { f ->
+                    OutlinedButton(
+                        onClick = {
+                            try {
+                                if (java.awt.Desktop.isDesktopSupported()) {
+                                    java.awt.Desktop.getDesktop().open(f.absoluteFile.parentFile)
+                                } else msg = "This machine cannot open a folder; the file is at " + f.absolutePath
+                            } catch (e: Exception) { msg = "Could not open the folder: " + (e.message ?: e.toString()) }
+                        },
+                        modifier = Modifier.testTag("trailFolder")
+                    ) { Text("Show in folder") }
+                    OutlinedButton(
+                        onClick = {
+                            try {
+                                val uri = java.net.URI("mailto:?subject=cc%20khata%20diagnostics&body=" +
+                                    java.net.URLEncoder.encode(
+                                        "The diagnostics file is attached by hand from: " + f.absolutePath, "UTF-8"))
+                                java.awt.Desktop.getDesktop().mail(uri)
+                            } catch (e: Exception) { msg = "Could not open mail: " + (e.message ?: e.toString()) }
+                        },
+                        modifier = Modifier.testTag("trailMail")
+                    ) { Text("Mail it") }
+                }
             }
             if (msg.isNotBlank()) { Spacer(Modifier.height(6.dp)); Text(msg, fontSize = 13.sp) }
             Spacer(Modifier.height(8.dp))
