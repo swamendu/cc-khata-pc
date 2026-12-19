@@ -43,10 +43,15 @@ object Users {
             "INSERT INTO users(name, role, salt, hash, active, createdMs, brand) VALUES(?,?,?,?,1,?,?)",
             name.trim(), role.name, salt, hash(pin, salt), now, brand.trim().uppercase()
         )
+        // read the new person's id BEFORE writing anything else: last_insert_rowid() answers for the
+        // most recent insert on this connection, and the log entry would have taken its place. That
+        // returned the log's id instead of the person's, so a caller that then set a brand, a role or
+        // deactivated "that person" was aiming at the wrong row - or at nothing at all.
+        val id = (db.query("SELECT last_insert_rowid() AS id").firstOrNull()?.get("id") as? Number)?.toLong() ?: 0L
         // who took this person on, and for which brand - a shop asking later has an answer
         ShopSettings.log(db, who.ifBlank { "unknown" }, "person.add",
             name.trim() + " as " + role.label + (if (brand.isBlank()) "" else " for " + brand.trim().uppercase()), now)
-        return (db.query("SELECT last_insert_rowid() AS id").firstOrNull()?.get("id") as? Number)?.toLong() ?: 0L
+        return id
     }
 
     /** The person behind this name and PIN, or null. A deactivated person is nobody. */
