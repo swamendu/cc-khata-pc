@@ -2531,6 +2531,7 @@ private fun UsersScreen(db: Db, reload: Int, me: UserRow, onChanged: () -> Unit)
     var name by remember { mutableStateOf("") }
     var pin by remember { mutableStateOf("") }
     var brand by remember { mutableStateOf("") }
+    var roleFor by remember { mutableStateOf("") }
     var role by remember { mutableStateOf(Role.CASHIER) }
     var msg by remember { mutableStateOf("") }
     var ok by remember { mutableStateOf(true) }
@@ -2570,6 +2571,27 @@ private fun UsersScreen(db: Db, reload: Int, me: UserRow, onChanged: () -> Unit)
                     if (msg.isNotBlank()) {
                         Spacer(Modifier.height(8.dp))
                         OutcomeLine(msg, ok)
+                    }
+
+                    // a promotion is a change of authority, and the app records it like one
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(roleFor, { roleFor = it }, label = { Text("Change role of") },
+                            singleLine = true, modifier = Modifier.weight(1.2f).testTag("roleFor"))
+                        Button(
+                            onClick = {
+                                val p = people.firstOrNull { it.name.equals(roleFor.trim(), true) }
+                                if (p == null) { ok = false; msg = "No one here is called " + roleFor }
+                                else {
+                                    val why = com.swamendu.cckhata.data.Users.setRole(db, p.id, role, me.name)
+                                    ok = why == null
+                                    msg = why ?: (p.name + " is now " + role.label)
+                                    roleFor = ""
+                                    onChanged()
+                                }
+                            },
+                            modifier = Modifier.testTag("roleSave")
+                        ) { Text("Set role") }
                     }
                 }
             }

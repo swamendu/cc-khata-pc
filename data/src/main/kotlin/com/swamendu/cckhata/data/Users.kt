@@ -82,6 +82,23 @@ object Users {
         }
     }
 
+    /**
+     * Changes what a person may do. A role is the whole of a person's authority - a cashier who
+     * becomes a manager may verify audits and decide discounts - so a change to it is recorded with
+     * the old value, like a brand change.
+     */
+    fun setRole(db: Db, id: Long, role: Role, who: String = "", now: Long = System.currentTimeMillis()): String? {
+        val row = db.query("SELECT IFNULL(name,'') AS n, IFNULL(role,'') AS r FROM users WHERE id = ?", id)
+            .firstOrNull() ?: return "That person does not exist."
+        val name = row["n"] as? String ?: ""
+        val old = roleOf(row["r"] as? String)
+        if (old == role) return null
+        db.update("UPDATE users SET role = ? WHERE id = ?", role.name, id)
+        ShopSettings.log(db, who.ifBlank { "unknown" }, "person.role",
+            name + ": " + old.label + " -> " + role.label, now)
+        return null
+    }
+
     fun brandOf(db: Db, name: String): String =
         db.query("SELECT IFNULL(brand,'') AS b FROM users WHERE name = ?", name.trim())
             .firstOrNull()?.get("b") as? String ?: ""

@@ -87,4 +87,27 @@ class BrandChangeTest {
             if (!e.detail.contains("Sunita")) fail("the name is not in the record", e.detail)
         } finally { db.close() }
     }
+
+    @Test fun aPromotionIsRecorded() {
+        val db = open()
+        try {
+            val id = Users.create(db, "Sunita", "1234", Role.CASHIER, brand = "VIVO", who = "Ramesh")
+            val why = Users.setRole(db, id, Role.MANAGER, "Ramesh")
+            if (why != null) fail("a role could not be changed", why)
+            val e = ShopSettings.changes(db, 10).firstOrNull { it.action == "person.role" }
+            if (e == null) { fail("a promotion was not recorded", ""); return }
+            if (!e.detail.contains("Cashier")) fail("the old role is not in the record", e.detail)
+            if (!e.detail.contains("Manager")) fail("the new role is not in the record", e.detail)
+        } finally { db.close() }
+    }
+
+    @Test fun theSameRoleWritesNothing() {
+        val db = open()
+        try {
+            val id = Users.create(db, "Sunita", "1234", Role.CASHIER, who = "Ramesh")
+            Users.setRole(db, id, Role.CASHIER, "Ramesh")
+            val entries = ShopSettings.changes(db, 10).filter { it.action == "person.role" }
+            if (entries.isNotEmpty()) fail("an unchanged role was written to the log", entries.toString())
+        } finally { db.close() }
+    }
 }
