@@ -138,4 +138,36 @@ class AuditsTest {
             if (vivo != 1) fail("the Vivo shelf count is wrong", vivo.toString())
         } finally { db.close() }
     }
+
+    @Test fun anAbandonedAuditIsClosedWithAReason() {
+        val db = open()
+        try {
+            val id = BrandAudit.start(db, "S01", "Rehan", 1_780_000_000_000L)
+            val why = BrandAudit.close(db, id, "Ramesh", "rep went home at 8", 2L)
+            if (why != null) fail("a manager could not close an audit", why)
+            if (BrandAudit.stateOf(db, id) != BrandAudit.ABANDONED) {
+                fail("the audit was not marked abandoned", BrandAudit.stateOf(db, id))
+            }
+            val after = BrandAudit.scan(db, id, "111111111111111", 3L)
+            if (after.ok) fail("a closed audit still accepted a scan", after.text)
+        } finally { db.close() }
+    }
+
+    @Test fun closingNeedsAReason() {
+        val db = open()
+        try {
+            val id = BrandAudit.start(db, "S01", "Rehan", 1_780_000_000_000L)
+            val why = BrandAudit.close(db, id, "Ramesh", "   ", 2L)
+            if (why == null) fail("an audit was closed with no reason", "")
+        } finally { db.close() }
+    }
+
+    @Test fun aRepCannotCloseHisOwnAudit() {
+        val db = open()
+        try {
+            val id = BrandAudit.start(db, "S01", "Rehan", 1_780_000_000_000L)
+            val why = BrandAudit.close(db, id, "Rehan", "nothing here", 2L)
+            if (why == null) fail("a rep closed his own audit", "")
+        } finally { db.close() }
+    }
 }

@@ -5892,6 +5892,16 @@ private fun BrandAuditCard(db: Db, reload: Int, onChanged: () -> Unit) {
                                 onChanged()
                             }
                         ) { Text("Dispute") }
+                        // an abandoned count must be closable, or two open audits of one shelf sit
+                        // beside each other and neither is the truth
+                        OutlinedButton(
+                            onClick = {
+                                val why = com.swamendu.cckhata.data.BrandAudit.close(db, auditId, verifyBy.trim(), note)
+                                msg = why ?: "Closed unfinished by " + verifyBy
+                                onChanged()
+                            },
+                            modifier = Modifier.testTag("baClose")
+                        ) { Text("Close unfinished") }
                     }
                 }
 

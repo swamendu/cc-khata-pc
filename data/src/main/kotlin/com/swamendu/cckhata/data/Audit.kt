@@ -80,6 +80,8 @@ object BrandAudit {
     const val OPEN = "open"
     const val VERIFIED = "verified"
     const val DISPUTED = "disputed"
+    /** Closed without a signature - the rep went home, or the count was abandoned. */
+    const val ABANDONED = "abandoned"
 
     data class Found(val serial: String, val model: String, val brand: String, val result: String)
     data class Outcome(val ok: Boolean, val text: String)
@@ -193,6 +195,32 @@ object BrandAudit {
         }
         db.update("UPDATE audits SET state = ?, verifiedBy = ?, verifiedMs = ?, note = ? WHERE id = ?",
             if (approve) VERIFIED else DISPUTED, byName, now, note, auditId)
+        return null
+    }
+
+    /**
+     * Closes an audit that was never signed off.
+     *
+     * Without this an abandoned count stays open for ever, and a fresh count of the same brand sits
+     * beside it - two open audits of one shelf, neither of them the truth. A manager closes it, with
+     * a reason, and it is kept: the shop can still see that a count was started and dropped.
+     */
+    fun close(db: Db, auditId: Long, byName: String, reason: String,
+              now: Long = System.currentTimeMillis()): String? {
+        val state = stateOf(db, auditId)
+        if (state.isBlank()) return "That audit does not exist."
+        if (state != OPEN) return "This audit is already " + state + "."
+        if (reason.isBlank()) return "Say why it is being closed - a shop will ask later."
+        fun roleIn(table: String): String =
+            db.query("SELECT IFNULL(role,'') AS r FROM " + table + " WHERE name = ?", byName.trim())
+                .firstOrNull()?.get("r") as? String ?: ""
+        val role = roleIn("users").ifBlank { roleIn("people") }
+        if (!role.equals("Manager", true) && !role.equals("Owner", true)) {
+            return byName + " is not a manager, so cannot close an audit."
+        }
+        if (byName.equals(startedBy(db, auditId), true)) return "A rep cannot close his own audit."
+        db.update("UPDATE audits SET state = ?, verifiedBy = ?, verifiedMs = ?, note = ? WHERE id = ?",
+            ABANDONED, byName, now, reason, auditId)
         return null
     }
 
