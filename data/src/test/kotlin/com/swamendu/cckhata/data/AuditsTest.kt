@@ -170,4 +170,30 @@ class AuditsTest {
             if (why == null) fail("a rep closed his own audit", "")
         } finally { db.close() }
     }
+
+    @Test fun theVarianceCountsWhatIsMissing() {
+        val db = open()
+        try {
+            val id = BrandAudit.start(db, "S01", "Rehan", 1_780_000_000_000L)
+            BrandAudit.scan(db, id, "111111111111111", 1L)
+            val v = BrandAudit.variance(db, id)
+            // one Samsung handset on the shelf, one found, nothing missing
+            if (v.expected != 1) fail("the shelf count is wrong", v.expected.toString())
+            if (v.found != 1) fail("the found count is wrong", v.found.toString())
+            if (v.missing != 0) fail("a complete count shows a gap", v.missing.toString())
+        } finally { db.close() }
+    }
+
+    @Test fun theFiguresAreWrittenOntoTheAuditWhenItCloses() {
+        val db = open()
+        try {
+            val id = BrandAudit.start(db, "S01", "Rehan", 1_780_000_000_000L)
+            BrandAudit.verify(db, id, "Ramesh", true, "counted", 2L)
+            val note = db.query("SELECT IFNULL(note,'') AS n FROM audits WHERE id = ?", id)
+                .firstOrNull()?.get("n") as? String ?: ""
+            // the shelf changes tomorrow; the figures at signing must not
+            if (!note.contains("shelf 1")) fail("the figures were not written onto the audit", note)
+            if (!note.contains("found 0")) fail("the found count was not written", note)
+        } finally { db.close() }
+    }
 }

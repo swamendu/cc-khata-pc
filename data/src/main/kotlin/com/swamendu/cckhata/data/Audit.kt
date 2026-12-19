@@ -193,8 +193,11 @@ object BrandAudit {
         if (!role.equals("Manager", true) && !role.equals("Owner", true)) {
             return byName + " is not a manager, so cannot verify an audit."
         }
+        // the shelf will change; the figures at the moment of signing must not
+        val figures = variance(db, auditId).line()
+        val kept = (note.trim() + (if (note.isBlank()) "" else "  |  ") + figures).trim()
         db.update("UPDATE audits SET state = ?, verifiedBy = ?, verifiedMs = ?, note = ? WHERE id = ?",
-            if (approve) VERIFIED else DISPUTED, byName, now, note, auditId)
+            if (approve) VERIFIED else DISPUTED, byName, now, kept, auditId)
         return null
     }
 
@@ -219,9 +222,30 @@ object BrandAudit {
             return byName + " is not a manager, so cannot close an audit."
         }
         if (byName.equals(startedBy(db, auditId), true)) return "A rep cannot close his own audit."
+        val figures = variance(db, auditId).line()
+        val kept = (reason.trim() + "  |  " + figures).trim()
         db.update("UPDATE audits SET state = ?, verifiedBy = ?, verifiedMs = ?, note = ? WHERE id = ?",
-            ABANDONED, byName, now, reason, auditId)
+            ABANDONED, byName, now, kept, auditId)
         return null
+    }
+
+    /**
+     * The difference, as figures: what the shelf should hold, what the rep reached, and what is
+     * missing. A note that says "checked, all fine" is an opinion; four numbers are a record.
+     */
+    data class Variance(val expected: Int, val found: Int, val refused: Int) {
+        val missing: Int get() = (expected - found).coerceAtLeast(0)
+        fun line(): String =
+            "shelf " + expected + " · found " + found + " · missing " + missing +
+                (if (refused > 0) " · refused " + refused else "")
+    }
+
+    fun variance(db: Db, auditId: Long): Variance {
+        val branch = db.query("SELECT IFNULL(branch,'') AS b FROM audits WHERE id = ?", auditId)
+            .firstOrNull()?.get("b") as? String ?: ""
+        val brand = brandOfAudit(db, auditId)
+        val (found, refused) = summary(db, auditId)
+        return Variance(if (brand.isBlank()) 0 else expected(db, branch, brand), found, refused)
     }
 
     /** Starts an audit for the brand this person is assigned to, and refuses anyone without one. */

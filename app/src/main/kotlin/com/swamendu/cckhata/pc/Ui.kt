@@ -5845,10 +5845,14 @@ private fun BrandAuditCard(db: Db, reload: Int, onChanged: () -> Unit) {
 
             if (auditId > 0L) {
                 Spacer(Modifier.height(8.dp))
-                Text("Auditing " + brand + "  ·  " + state +
-                    "  ·  found " + counts.first + " of " + expected + " on the shelf" +
-                    (if (counts.second > 0) "  ·  refused " + counts.second else ""),
-                    fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                val v = remember(reload, auditId) {
+                    if (auditId > 0) com.swamendu.cckhata.data.BrandAudit.variance(db, auditId) else null
+                }
+                Text("Auditing " + brand + "  ·  " + state, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                if (v != null) {
+                    Text(v.line() + (if (v.missing > 0) "   ← " + v.missing + " unaccounted" else "   ← nothing missing"),
+                        fontSize = 14.sp, color = if (v.missing > 0) Warn else Success)
+                }
 
                 if (state == com.swamendu.cckhata.data.BrandAudit.OPEN) {
                     Spacer(Modifier.height(8.dp))
