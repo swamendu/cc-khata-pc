@@ -65,7 +65,7 @@ object Diag {
      * Writes everything a person would need into one file, so it can be mailed without asking the
      * shop to find four different folders.
      */
-    fun export(to: File, version: String, stage: String): Int {
+    fun export(to: File, version: String, stage: String, also: String = ""): Int {
         val sb = StringBuilder()
         sb.appendLine("cc khata diagnostics")
         sb.appendLine("version: " + version + "  stage: " + stage)
@@ -76,6 +76,12 @@ object Diag {
         sb.appendLine("--- last events ---")
         val all = synchronized(ring) { ArrayList(ring) }
         if (all.isEmpty()) sb.appendLine("(nothing recorded)") else all.forEach { sb.appendLine(it.line()) }
+        // a shop mailing this file should send the whole story, not half of it
+        if (also.isNotBlank()) {
+            sb.appendLine()
+            sb.appendLine("--- what was changed ---")
+            sb.append(also)
+        }
         to.parentFile?.mkdirs()
         to.writeText(sb.toString())
         return all.size

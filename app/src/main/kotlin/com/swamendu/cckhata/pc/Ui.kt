@@ -5801,7 +5801,12 @@ fun TrailCard() {
                 Button(onClick = {
                     try {
                         val out = java.io.File(System.getProperty("java.io.tmpdir"), "cc-khata-what-happened.txt")
-                        val n = com.swamendu.cckhata.data.Diag.export(out, "1.0.0", "PP24")
+                        val fmt = java.text.SimpleDateFormat("dd/MM/yy HH:mm", java.util.Locale.ENGLISH)
+                        val trail = com.swamendu.cckhata.data.ShopSettings.changes(db, 200)
+                            .joinToString("") { e ->
+                                fmt.format(java.util.Date(e.ms)) + "  " + e.who + "  " + e.action + "  " + e.detail + "\n"
+                            }
+                        val n = com.swamendu.cckhata.data.Diag.export(out, "1.0.0", "PP26.11", trail)
                         msg = "Wrote " + n + " event(s) to " + out.absolutePath
                     } catch (e: Exception) {
                         msg = "Could not write the file: " + (e.message ?: e.toString())
