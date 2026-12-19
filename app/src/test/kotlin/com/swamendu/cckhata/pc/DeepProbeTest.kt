@@ -61,7 +61,7 @@ class DeepProbeTest {
         return db
     }
 
-    private fun bill(db: Db, inv: String = "350600000000312") = Billing.saveBill(db, "S01", NewBill(
+    private fun bill(db: Db, inv: String = "111111111111111") = Billing.saveBill(db, "S01", NewBill(
         buyerName = "Sandhyarani Samal", buyerPhone = "9776124931", buyerState = "21",
         buyerAddr1 = "Kumarpada", cash = 21999.0, salesman = "Rehan Khan (Samsung rep)",
         lines = listOf(NewBillLine(model = "GALAXY A57", qty = 1.0, rate = 21999.0, cost = 18000.0,
@@ -189,7 +189,11 @@ class DeepProbeTest {
         try {
             val id = Users.create(db, "Sunita", "1234", Role.CASHIER, brand = "VIVO", who = "Ramesh")
             Users.setBrand(db, id, "SAMSUNG", "Ramesh")
-            Users.setRole(db, id, Role.MANAGER, "Ramesh")
+            val why = Users.setRole(db, id, Role.MANAGER, "Ramesh")
+            if (why != null) fail("the role could not be changed", why)
+            val stored = db.query("SELECT IFNULL(role,'') AS r FROM users WHERE id = ?", id)
+                .firstOrNull()?.get("r") as? String ?: ""
+            if (stored != Role.MANAGER.name) fail("the role was not stored", stored)
             Users.deactivate(db, id, "Ramesh")
             val actions = ShopSettings.changes(db, 50).map { it.action }.toSet()
             for (a in listOf("person.add", "person.brand", "person.role", "person.left")) {
